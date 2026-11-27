@@ -1,0 +1,989 @@
+/* ===== data.js : all game data (ingredients, lines, prices) ===== */
+const START_BUDGET = 15, LOW_BUDGET = 2, SAVE_VERSION = 1;
+
+const TIN_ROWS = [
+ ['saemidori','Kagoshima','Saemidori','Everyday usucha / latte','#BFE0D6','#8DB77A','bright, sweet, a little tangy',4,2,3,2,4,0.40,0],
+ ['yabukita','Shizuoka','Yabukita','Latte & baking','#A9C79B','#7FB35A','herbal, bittersweet, bold in milk',3,4,2,3,5,0.35,0],
+ ['asahi','Nishio','Asahi','Usucha','#F6E7C8','#B9D69A','creamy, soft, mild umami',4,2,3,5,2,0.55,0],
+ ['samidori','Uji','Samidori','Usucha','#D5E6B8','#84AA62','umami, sweet, hint of citrus',4,2,4,3,3,0.65,0],
+ ['gokou','Uji','Gokou','Top-grade usucha','#E4DDF5','#A6CF7E','elegant sweet, long finish, barely bitter',5,1,4,4,2,0.80,0],
+ ['okumidori','Uji','Okumidori','Koicha (thick tea)','#F6D5D8','#7C9F5E','rich, creamy, savory like nori',4,2,5,5,2,1.00,0],
+ ['hikari','Uji','Hikari','Limited, first harvest','#EDE8F7','#9CCB86','silky, floral, sweet',5,1,4,5,1,1.20,60],
+ ['ichibancha','Uji','Ichibancha','Sample, 15 g','#DDF0C8','#8FC770','bright, sweet, fresh-cut grass',4,2,3,3,4,1.20,40]];
+const TINS = TIN_ROWS.map(([id,region,cult,grade,tin,pow,note,sweet,bitter,umami,creamy,grassy,price,unlock]) =>
+  ({id,region,cult,name:region+' · '+cult,grade,tin,pow,note,sweet,bitter,umami,creamy,grassy,price,unlock}));
+
+/* id, name, short, color, band, sweet, creamy, foam, $/100ml, line */
+const MILK_ROWS = [
+ ['water','Cold water','Water','#E4EEF2','#BFE0D6',0,0,.35,0,'clean, little foam'],
+ ['whole','Whole milk','Whole','#FBF6EA','#9CC3E6',1.5,3,1,.45,'rich and creamy'],
+ ['nonfat','Non-fat milk','Non-fat','#EEF3F6','#CFE6F7',1.2,1,.8,.45,'light, bitter shows'],
+ ['lf','Lactose-free','Lact-free','#FFF8E1','#F2C879',1.8,3,1,.45,'creamy, a bit sweeter'],
+ ['oat','Oat milk','Oat','#EBDDBF','#E3C48E',2.5,3,.9,.60,'sweet and round'],
+ ['almond','Almond milk','Almond','#F3E3D3','#E8B7A0',.8,1.2,.55,.70,'light and nutty'],
+ ['soy','Soy milk','Soy','#F2EBC8','#E6D58C',.8,2,.85,.60,'earthy, foams well'],
+ ['coconut','Coconut milk','Coconut','#F7F7F2','#D8EBD0',1.5,3.5,.5,.70,'rich and tropical']];
+const MILKS = MILK_ROWS.map(([id,name,short,color,band,sweet,creamy,foam,price,line]) => ({id,name,short,color,band,sweet,creamy,foam,price,line}));
+const milkById = id => MILKS.find(m => m.id === id);
+
+/* id, name, group, color, sweet, tag, $/pump */
+const SYRUP_ROWS = [
+ ['earlgrey','Earl Grey','Tea & floral','#B9A98E',1,'bergamot, citrusy',.20],['lavender','Lavender','Tea & floral','#CDB8E6',.9,'soft floral calm',.15],
+ ['rose','Rose','Tea & floral','#F4B6C8',.9,'perfumey petals',.15],['osmanthus','Osmanthus','Tea & floral','#F2C879',1,'apricot blossom',.20],
+ ['sakura','Sakura','Tea & floral','#F8C9D6',.9,'cherry blossom',.20],['jasmine','Jasmine','Tea & floral','#E8F0C8',.9,'light and fragrant',.15],
+ ['honey','Honey','Sweet classics','#EBC252',1,'golden, floral',.15],['hothoney','Hot honey','Sweet classics','#E58B3A',1,'sweet with heat',.20],
+ ['brownsugar','Brown sugar','Sweet classics','#B8865B',1.1,'caramel, molasses',.15],['kuromitsu','Kuromitsu','Sweet classics','#6E4E3A',1.1,'black sugar, smoky',.20],
+ ['vanilla','Vanilla','Sweet classics','#F6E7C8',1,'warm, creamy',.15],['caramel','Caramel','Sweet classics','#D29A4E',1.2,'buttery',.15],
+ ['maple','Maple','Sweet classics','#C98A4B',1.1,'woody sweet',.15],['whitechoc','White chocolate','Sweet classics','#F3E8D6',1.2,'very sweet, milky',.15],
+ ['hazelnut','Hazelnut','Sweet classics','#B98B63',1,'toasty nutty',.20],
+ ['cinnamon','Cinnamon','Warm spice','#C77B4A',.9,'warm, cozy',.15],['cardamom','Cardamom','Warm spice','#C9B48A',.9,'sweet spice',.20],['gingerhoney','Ginger honey','Warm spice','#E2B04A',1,'zingy, warming',.20],
+ ['ube','Ube','Asian favorites','#B9A0D8',1,'creamy purple yam',.20],['pandan','Pandan','Asian favorites','#9BC98B',1,'vanilla-coconut',.20],
+ ['sesame','Black sesame','Asian favorites','#6E6A66',.9,'nutty roasted',.20],['redbean','Red bean','Asian favorites','#B5655B',.9,'mellow, sweet beans',.15],
+ ['yuzu','Yuzu','Asian favorites','#F2DE7A',.9,'bright citrus',.20],['lychee','Lychee','Asian favorites','#F6D9DD',1,'floral fruity',.15],['hojicha','Hojicha','Asian favorites','#A67B5B',.8,'roasty, toasty',.20],
+ ['strawberry','Strawberry','Fruit','#F2A7B5',1,'jammy, sweet',.15],['blueberry','Blueberry','Fruit','#8C94D6',1,'tart berry',.15],['mango','Mango','Fruit','#F6B64A',1,'tropical, ripe',.15],
+ ['banana','Banana','Fruit','#F4E08A',1,'creamy, candy-like',.15],['peach','Peach','Fruit','#F8C3A0',1,'soft and juicy',.15],['coconutsyr','Coconut','Fruit','#F4F1E8',.9,'sunny, creamy',.15]];
+const SYRUPS = SYRUP_ROWS.map(([id,name,group,color,sweet,tag,price]) => ({id,name,group,color,sweet,tag,price}));
+const syrById = id => SYRUPS.find(s => s.id === id);
+
+/* id, name, short, color, sweet, creamy, tag */
+const FOAM_ROWS = [
+ ['matchafoam','Matcha foam','Matcha','#CFE3B5',1,2.5,'earthy, sweet cream'],['seasalt','Sea salt cream','Sea Salt Cream','#F6F1E1',.8,3,'salty-sweet'],
+ ['vanillacream','Vanilla sweet cream','Vanilla Cream','#FBF3DA',1.3,3,'vanilla, silky'],['earlgreycream','Earl Grey cream','Earl Grey Cream','#E2D8C4',1.1,3,'bergamot cream'],
+ ['honeycream','Honey cream','Honey Cream','#F4E3B0',1.3,3,'golden, silky'],['ubefoam','Ube foam','Ube','#D9C3EE',1.2,3,'purple yam, nutty'],
+ ['strawfoam','Strawberry foam','Strawberry','#F8C9D2',1.4,2.5,'fruity cream'],['cookiefoam','Cookie butter foam','Cookie Butter','#E3C097',1.5,3,'spiced biscuit'],
+ ['cocofoam','Coconut cream (vegan)','Coconut Cream','#F7F7F2',.9,3.5,'tropical, rich'],['whitecfoam','White chocolate foam','White Choc','#F3E8D6',1.6,3,'dessert sweet'],
+ ['chocfoam','Chocolate cream foam','Chocolate Cream','#9A6B4F',1.4,3,'cocoa cream']];
+const FOAMS = FOAM_ROWS.map(([id,name,short,color,sweet,creamy,tag]) => ({id,name,short,color,sweet,creamy,tag}));
+const foamById = id => FOAMS.find(f => f.id === id);
+
+/* id, name, short, color, tag */
+const TOP_ROWS = [
+ ['cinnamonpow','Cinnamon powder','Cinnamon','#B5683C','warm spice'],['cocoa','Cocoa dust','Cocoa','#5A3A2A','bittersweet cocoa'],['dust','Matcha dust','Matcha Dust','#8DB77A','grassy finish'],
+ ['coconut','Toasted coconut','Toasted Coconut','#EFE2C2','toasty coconut'],['sesame','Black sesame','Black Sesame','#4A4543','nutty'],['salt','Sea salt flakes','Sea Salt','#FFFFFF','salty pop'],
+ ['cookie','Cookie crumbs','Cookie Crumbs','#B98B5E','spiced biscuit'],['choccookie','Chocolate cookie crumbs','Choc Crumbs','#4B3F3A','chocolatey crunch'],
+ ['strawdry','Freeze-dried strawberry','Dried Strawberry','#E86F83','tart fruit'],['pistachio','Crushed pistachio','Pistachio','#9DBE6A','green, nutty'],
+ ['rosepetal','Dried rose petals','Rose Petals','#D96A8A','floral'],['bananachip','Banana chips','Banana Chips','#E8C95A','crunchy sweet'],['boba','Boba pearls','Boba','#3B2F2B','chewy brown sugar']];
+const TOPS = TOP_ROWS.map(([id,name,short,color,tag]) => ({id,name,short,color,tag}));
+const topById = id => TOPS.find(t => t.id === id);
+
+/* Extras tray. kind pour = hold to pour (ml per second), pump = tap (ml per tap). price per ml-unit noted in cost() */
+const EXTRA_ROWS = [
+ ['espresso','Espresso shot','Espresso','#4A3226','pour',30,.02,'bold coffee, bitter'],['tonic','Tonic water','Tonic','#E9F2F4','pour',50,.003,'fizzy, bittersweet'],
+ ['coconutwater','Coconut water','Coconut Water','#F0F0E6','pour',50,.004,'light, sweet, tropical'],
+ ['strawpuree','Strawberry puree','Strawberry Puree','#F0657A','pump',15,.013,'real fruit, jammy'],['mangopuree','Mango puree','Mango Puree','#F6B64A','pump',15,.013,'ripe, tropical'],
+ ['blueberrypuree','Blueberry puree','Blueberry Puree','#6C6FD0','pump',15,.013,'tart berry'],['bananapuree','Banana puree','Banana Puree','#F4E08A','pump',15,.013,'creamy, candy-like'],
+ ['pistachiosauce','Pistachio sauce','Pistachio Sauce','#A9C97B','pump',10,.02,'nutty, sweet'],['chocsauce','Chocolate sauce','Chocolate Sauce','#5A3A2A','pump',10,.015,'rich cocoa']];
+const EXTRAS = EXTRA_ROWS.map(([id,name,short,color,kind,amt,price,tag]) => ({id,name,short,color,kind,amt,price,tag}));
+const extraById = id => EXTRAS.find(e => e.id === id);
+
+/* ---------- voice lines (random, 6+ each) ---------- */
+const STAR_LINES = {
+ 5:["Perfect!","Best matcha ever!","Café-level magic!","I'm framing this one.","Ten out of five!","Chef's kiss!"],
+ 4:["So good.","Really nice!","Ooh, yes.","That hits the spot.","Smooth and tasty.","Almost perfect!"],
+ 3:["Nice!","Pretty good.","Solid cup.","Not bad at all.","I'd drink it again.","Getting there!"],
+ 2:["Hmm.","It's okay...","Needs a little work.","Close, but not yet.","Interesting...","Room to improve."],
+ 1:["Water, please?","Uh... wow.","We don't speak of this.","Back to practice.","Brave attempt.","My tastebuds are confused."]};
+const CAUSE_LINES = {
+ bitter:["Too bitter!","Whoa, so bitter!","Bitter face activated.","Add milk next time.","Bitter bite!","Ouch, bitter!"],
+ sweet:["So sweet!","Sugar overload!","My teeth hurt!","Sweet tooth won.","Way too sweet!","Dessert, not tea!"],
+ weak:["Tastes like milk.","Where's the matcha?","Needs more matcha.","So mild...","A whisper of green.","Pale and shy."],
+ strong:["Whoa, strong!","Matcha punch!","Bold! Very bold.","That woke me up.","Intense!","Strong like thunder."],
+ lumps:["Chunky! Sift it.","Crunchy bits?!","Was this sifted?","Lumps everywhere!","Powder clumps!","Furui next time!"],
+ silky:["Silky!","Smooth as silk.","So velvety!","What a foam!","Creamy cloud!","Silky perfection."]};
+const WASTE_TITLES = ["WAIT!","HEY!","REALLY?","NOOO!","OH NO!"];
+const WASTE_LINES = ["A tea farmer sighed.","The whisk is judging you.","Uji grandma gasped.","The tin is crying.","Matcha will remember this.","The sifter is shocked.","Somewhere, a tea leaf wept.","That was a good scoop!"];
+const NAMES = ['Zuri','Amara','Mateo','Priya','Kai','Noor','Sofia','Hiro','Lina','Omar','Aiko','Tariq','Mei','Joon','Ana','Kofi','Yara','Leo','Ines','Dev'];
+if(typeof module !== 'undefined') module.exports = {START_BUDGET, LOW_BUDGET, TINS, MILKS, SYRUPS, FOAMS, TOPS, EXTRAS, STAR_LINES, CAUSE_LINES, WASTE_LINES, milkById, syrById, foamById, topById, extraById};
+
+/* ===== logic.js : costs, flavor engine, real-drink recipes, rewards, save files (no DOM) ===== */
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const rnd = a => a[Math.floor(Math.random()*a.length)];
+const money = n => '$' + (Math.round(n*100)/100).toFixed(2);
+const STARTERS = {chawan:'raku', furui:'steel', chasen:'natural', chashaku:'bamboo'};
+
+/* ---------- costs (only wasted things are charged) ---------- */
+const COST = {
+  matcha:(g,tin) => g*tin.price,
+  milk:(id,ml) => ml/100*milkById(id).price,
+  syrup:id => syrById(id).price,
+  foam:d => d*0.40,
+  top:n => n/17*0.10,
+  extra:(id,amt) => { const e = extraById(id); return e.kind === 'pump' ? e.price*e.amt : e.price*amt; }
+};
+
+/* ---------- describing a drink from the glass ---------- */
+function describe(gl, w, tin){
+  const poured = gl.poured, total = gl.layers.reduce((a,l) => a+l.ml, 0);
+  const milkMl = {...gl.milkMl}; const bm = w.mode === 'cold' && w.liquid !== 'water' ? w.liquid : null;
+  if(bm) milkMl[bm] = (milkMl[bm]||0) + poured;
+  const milk = Object.values(milkMl).reduce((a,b) => a+b, 0);
+  const ex = gl.extras || {}, pumps = gl.pumps || {};
+  const pumpsTotal = Object.values(pumps).reduce((a,b) => a+b, 0);
+  const grams = w.grams*(w.ml ? poured/w.ml : 0);
+  const foamIds = Object.entries(gl.foamParts||{}).filter(([,v]) => v > 0.05).map(([k]) => k);
+  const onlyBase = milk < 1 && !pumpsTotal && !Object.keys(ex).length && gl.foamDepth < .05 && !Object.keys(gl.tops||{}).length && !(gl.layers.some(l => l.type.startsWith('milk')));
+  return {tin, w, mode:gl.mode, grams, poured, total, milk, milkMl, pumps, pumpsTotal, ex, tops:gl.tops||{}, ice:gl.ice, foamD:gl.foamDepth, foamIds, foamParts:gl.foamParts||{},
+          hot:w.mode === 'hot', avgTemp:w.avgTemp||0, conc:total ? grams/(total + (gl.mode==='iced' ? gl.ice*8 : 0))*100 : 0, onlyBase, order:gl.layers.map(l => l.type), lumps:w.lumps||0, fine:w.fine||0, bitterHot:w.bitter||0};
+}
+const pc = (D,id) => D.pumps[id]||0, ex = (D,id) => D.ex[id]||0, hasFoam = (D,id) => D.foamIds.includes(id) && D.foamD >= .3;
+const SWEET_SYR = ['honey','vanilla','brownsugar','maple','caramel','kuromitsu','hothoney'];
+
+/* ---------- real drinks: first check is the signature, the rest are tolerances ---------- */
+const RECIPES = [
+ {id:'dubai', name:'Dubai-Style Matcha', era:'trend', styled:true, hint:'pistachio + chocolate cream', checks:[['pistachio sauce (2 pumps)',D => ex(D,'pistachiosauce') >= 2],['chocolate cream foam',D => hasFoam(D,'chocfoam')],['milk',D => D.milk >= 100],['iced',D => D.mode === 'iced']]},
+ {id:'dirty', name:'Dirty Matcha', era:'trend', styled:true, hint:'matcha latte + espresso on top', checks:[['espresso',D => ex(D,'espresso') >= 30],['milk',D => D.milk >= 100],['matcha',D => D.grams > .5]]},
+ {id:'tonic', name:'Matcha Tonic', era:'trend', hint:'matcha over tonic and ice, no milk', checks:[['tonic water',D => ex(D,'tonic') >= 100],['no milk',D => D.milk < 1],['ice',D => D.ice >= 2],['matcha on top',D => D.order[D.order.length-1] === 'matcha' || D.order.includes('matcha')]]},
+ {id:'strawberry', name:'Strawberry Matcha', era:'trend', styled:true, hint:'strawberry + milk + matcha', checks:[['strawberry',D => ex(D,'strawpuree') >= 15 || pc(D,'strawberry') >= 2 || hasFoam(D,'strawfoam')],['milk',D => D.milk >= 100],['matcha',D => D.grams > .5]]},
+ {id:'ube', name:'Ube Matcha Latte', era:'trend', styled:true, hint:'ube + matcha latte', checks:[['ube',D => pc(D,'ube') >= 2 || hasFoam(D,'ubefoam')],['milk',D => D.milk >= 100]]},
+ {id:'earlgrey', name:'Earl Grey Matcha Latte', era:'trend', styled:true, hint:'Earl Grey + matcha latte', checks:[['Earl Grey',D => pc(D,'earlgrey') >= 2 || hasFoam(D,'earlgreycream')],['milk',D => D.milk >= 100]]},
+ {id:'honeycin', name:'Honey Cinnamon Matcha', era:'trend', styled:true, hint:'honey + cinnamon on top', checks:[['honey',D => pc(D,'honey') >= 1],['cinnamon',D => (D.tops.cinnamonpow||0) > 0 || pc(D,'cinnamon') >= 1],['milk',D => D.milk >= 100]]},
+ {id:'cloud', name:'Cloud Matcha', era:'trend', styled:true, hint:'a floating cream on top', checks:[['cream on top',D => D.foamD >= .5 && D.foamIds.some(f => ['cocofoam','ubefoam','vanillacream','honeycream','whitecfoam','earlgreycream','matchafoam','seasalt'].includes(f))],['base',D => D.milk >= 100 || ex(D,'coconutwater') >= 100]]},
+ {id:'coconut', name:'Coconut Matcha', era:'trend', styled:true, hint:'coconut milk or water', checks:[['coconut',D => (D.milkMl.coconut||0) >= 100 || ex(D,'coconutwater') >= 100 || pc(D,'coconutsyr') >= 2],['matcha',D => D.grams > .5]]},
+ {id:'sweetlatte', name:'Sweet Matcha Latte', era:'classic', styled:true, hint:'a latte with one sweet syrup', checks:[['sweet syrup',D => SWEET_SYR.some(s => pc(D,s) >= 1)],['milk',D => D.milk >= 100],['no extras',D => !Object.keys(D.ex).length]]},
+ {id:'icedlatte', name:'Iced Matcha Latte', era:'classic', hint:'matcha, cold milk and ice', checks:[['iced',D => D.mode === 'iced' && D.ice >= 2],['milk',D => D.milk >= 120],['plain',D => !D.pumpsTotal && !Object.keys(D.ex).length && D.foamD < .3]]},
+ {id:'hotlatte', name:'Hot Matcha Latte', era:'classic', hint:'matcha and steamed milk', checks:[['hot',D => D.mode === 'hot'],['milk',D => D.milk >= 150],['plain',D => !D.pumpsTotal && !Object.keys(D.ex).length && D.foamD < .3]]},
+ {id:'shot', name:'Matcha Shot', era:'classic', hint:'a small, strong concentrate', checks:[['only matcha',D => D.onlyBase],['small',D => D.total <= 45],['grams',D => D.grams >= .8 && D.grams <= 2.6]]},
+ {id:'koicha', name:'Koicha (thick tea)', era:'traditional', hint:'4 g in 30-40 ml, hot, no milk', checks:[['only matcha',D => D.onlyBase],['thick',D => D.total <= 60 && D.grams >= 3],['hot whisk',D => D.hot]]},
+ {id:'usucha', name:'Usucha (thin tea)', era:'traditional', hint:'2 g in 70 ml, hot, no milk', checks:[['only matcha',D => D.onlyBase],['thin',D => D.total >= 55 && D.total <= 115 && D.grams >= 1.2 && D.grams <= 3.3],['hot whisk',D => D.hot]]}
+];
+function matchRecipe(D){
+  if(!D || D.grams < .3) return {recipe:null, hint:null};
+  for(const r of RECIPES){ if(r.checks.every(([,f]) => f(D))) return {recipe:r, hint:null}; }
+  let best = null;                                           // almost-match: signature passes, exactly one other check fails
+  for(const r of RECIPES){ const fails = r.checks.filter(([,f]) => !f(D)); if(r.checks[0][1](D) && fails.length === 1 && !best) best = `${r.name} needs ${fails[0][0]}`; }
+  return {recipe:null, hint:best};
+}
+const REAL_SETS = {traditional:['usucha','koicha'], classic:['hotlatte','icedlatte','sweetlatte','shot'], trend:['dirty','tonic','strawberry','ube','earlgrey','honeycin','cloud','coconut','dubai']};
+const SET_BONUS = {traditional:5, classic:8, trend:15};
+
+/* ---------- naming ---------- */
+function drinkName(D, rec){
+  const style = D.mode === 'iced' ? 'Iced' : 'Hot';
+  if(rec) return rec.styled ? `${style} ${rec.name}` : rec.name;
+  if(D.onlyBase) return D.hot ? 'Matcha Tea' : `${style} Matcha`;
+  const syr = Object.entries(D.pumps).sort((a,b) => b[1]-a[1]).slice(0,2).map(([id]) => syrById(id).name);
+  const mk = Object.entries(D.milkMl).sort((a,b) => b[1]-a[1])[0], mkn = mk && mk[0] !== 'whole' ? milkById(mk[0]).short + ' ' : '';
+  const foam = D.foamD > .1 ? foamById(Object.entries(D.foamParts).sort((a,b) => b[1]-a[1])[0][0]) : null;
+  const top = Object.entries(D.tops).sort((a,b) => b[1]-a[1])[0]; const tp = top ? topById(top[0]) : null;
+  let n = `${style} ${syr.length ? syr.join(' & ')+' ' : ''}${mkn}Matcha${D.milk >= 5 ? ' Latte' : ''}`;
+  if(foam) n += ` with ${foam.short}${/Cream$/.test(foam.short) ? '' : ' Foam'}`;
+  if(tp) n += ` & ${tp.short}`;
+  return n;
+}
+
+/* ---------- flavor engine (0-10 scores) ---------- */
+function flavor(D){
+  const t = D.tin, total = Math.max(1,D.total), cN = D.conc/1.1, share = D.milk/total, f = D.foamD;
+  let sw = 0, cr = 0; Object.entries(D.milkMl).forEach(([id,ml]) => { const k = milkById(id); sw += k.sweet*ml; cr += k.creamy*ml; });
+  const aSw = D.milk ? sw/D.milk : 0, aCr = D.milk ? cr/D.milk : 0;
+  const syrSweet = Object.entries(D.pumps).reduce((a,[id,n]) => a+n*syrById(id).sweet, 0);
+  const pt = Object.values(D.foamParts).reduce((a,b) => a+b, 0) || 1;
+  const fSw = Object.entries(D.foamParts).reduce((a,[id,v]) => a+foamById(id).sweet*v/pt, 0), fCr = Object.entries(D.foamParts).reduce((a,[id,v]) => a+foamById(id).creamy*v/pt, 0);
+  const esp = ex(D,'espresso')/30, tonic = ex(D,'tonic')/100, purees = Object.entries(D.ex).filter(([id]) => /puree/.test(id)).reduce((a,[,v]) => a+v, 0)/15, sauces = ex(D,'pistachiosauce')+ex(D,'chocsauce');
+  const traditional = D.onlyBase;
+  const sweet = clamp(t.sweet*0.5*cN*(traditional ? .5 : 1) + share*aSw*1.6 + syrSweet*0.9 + f*fSw*2 + purees*0.8 + sauces*0.9 + tonic*0.8, 0, 10);
+  const bitter = clamp(t.bitter*1.3*cN*(traditional ? .6 : 1) + D.bitterHot*3 + esp*2.2 + tonic*0.6 + (D.milkMl.nonfat ? .8*D.milkMl.nonfat/total : 0) - share*aCr*0.8 - Math.min(2.5, (syrSweet+purees)*0.35) + (D.lumps > 1 ? .5 : 0), 0, 10);
+  const umami = clamp(t.umami*1.2*cN*(traditional ? .6 : 1) - share*0.8, 0, 10);
+  const creamy = clamp(t.creamy*0.5*cN*(traditional ? .6 : 1) + share*aCr*2.2 + f*fCr*2.5 + D.fine*0.8, 0, 10);
+  const grassy = clamp(t.grassy*1.3*cN*(traditional ? .6 : 1) - share*1.4 - Math.min(1.5, syrSweet*0.2), 0, 10);
+  return {sweet,bitter,umami,creamy,grassy};
+}
+const strengthWord = c => c < .5 ? 'very weak' : c < .8 ? 'mild' : c <= 1.6 ? 'balanced' : c < 2.2 ? 'strong' : 'very strong';
+
+/* ---------- judging the finished drink ---------- */
+function evaluate(D){
+  const {recipe, hint} = matchRecipe(D), e = flavor(D), trad = recipe && ['traditional','classic'].includes(recipe.era) && D.onlyBase;
+  let strengthOk, strengthTip;
+  if(trad){ const mlg = D.total/Math.max(.1,D.grams); strengthOk = recipe.id === 'koicha' ? mlg >= 7 && mlg <= 13 : recipe.id === 'shot' ? mlg >= 20 && mlg <= 40 : mlg >= 25 && mlg <= 45; strengthTip = mlg < 20 ? 'Add more water.' : 'Use less water.'; if(!strengthOk && mlg > 45) strengthTip = 'Use less water.'; }
+  else { strengthOk = D.conc >= .8 && D.conc <= 1.6; strengthTip = D.conc < .8 ? 'Use more matcha.' : 'Use less matcha.'; }
+  const foamed = D.foamD > .1 || D.fine >= .45, topped = Object.keys(D.tops).length > 0;
+  const checks = [
+    {ok:strengthOk, good:'Strength is right.', tip:strengthTip},
+    {ok:e.sweet >= 3 && e.sweet <= 7.5 || (trad && e.sweet < 3), good:'Sweetness is right.', tip:e.sweet < 3 ? 'Add a pump of syrup.' : 'Too sweet, skip a pump.'},
+    {ok:e.bitter <= 5.5, good:'Bitterness is gentle.', tip:'Too bitter, add milk.'},
+    {ok:D.lumps <= 1 && (D.fine >= .45 || foamed || D.hot === false), good:'Smooth and silky.', tip:D.lumps > 1 ? 'Sift next time.' : 'Whisk faster for foam.'},
+    {ok:foamed || topped || !!recipe, good:'Looks lovely.', tip:'Try a foam or topping.'}];
+  const stars = checks.filter(c => c.ok).length;
+  return {D, e, recipe, hint, checks, stars, name:drinkName(D, recipe), strength:strengthWord(D.conc), caffeine:Math.round(D.grams*30), trad};
+}
+const BONUS = {1:1, 2:2, 3:4, 4:6, 5:8};
+const bonusFor = (stars, firstDrink, firstReal) => BONUS[stars] + (firstDrink ? 2 : 0) + (firstReal ? 3 : 0);
+
+/* ---------- reactions ---------- */
+function reactionFor(res){
+  const {D, e, stars} = res; let cause = null;
+  if(D.lumps > 1) cause = 'lumps'; else if(e.bitter > 5.5) cause = 'bitter'; else if(e.sweet > 7.5) cause = 'sweet'; else if(!res.trad && D.conc < .7) cause = 'weak'; else if(!res.trad && D.conc > 1.9) cause = 'strong'; else if(D.fine >= .7 && stars >= 4) cause = 'silky';
+  const mood = stars >= 5 || cause === 'silky' ? 'love' : (stars <= 2 || ['bitter','lumps','weak'].includes(cause)) ? 'yuck' : 'happy';
+  return {mood, cause, main:rnd(STAR_LINES[stars]), extra:cause ? rnd(CAUSE_LINES[cause]) : null};
+}
+
+/* ---------- game state & save file ---------- */
+function defaultGame(){
+  return {app:'matcha-game', v:SAVE_VERSION, player:null, budget:START_BUDGET, stage:0, screen:0, staff:false, sound:true, seen:{how:false},
+    cost:{bowl:0, whisk:0, glass:0}, owned:{chawan:[STARTERS.chawan], furui:[STARTERS.furui], chasen:[STARTERS.chasen], chashaku:[STARTERS.chashaku]}, equip:{...STARTERS},
+    tinsOwned:TINS.filter(t => !t.unlock).map(t => t.id), journal:[], collection:[], recipesMade:0, bowl:null, whisk:null, glass:null, drink:null, served:false};
+}
+const SAVE_KEYS = ['budget','stage','screen','owned','equip','tinsOwned','journal','collection','recipesMade','player'];
+function serializeGame(G){ return JSON.stringify({app:'matcha-game', v:SAVE_VERSION, savedAt:new Date().toISOString(), game:G}, null, 1); }
+function parseSave(text){
+  let o; try{ o = JSON.parse(text); }catch(e){ return {ok:false, error:'That file is not a save file.'}; }
+  if(!o || o.app !== 'matcha-game' || !o.game) return {ok:false, error:'That is not a Matcha Game save.'};
+  if(o.v > SAVE_VERSION) return {ok:false, error:'Save is from a newer version.'};
+  const base = defaultGame(), g = {...base, ...o.game};
+  for(const k of SAVE_KEYS) if(g[k] === undefined || g[k] === null) g[k] = base[k];
+  if(typeof g.budget !== 'number' || !isFinite(g.budget)) g.budget = START_BUDGET;
+  if(!Array.isArray(g.journal)) g.journal = []; if(!Array.isArray(g.collection)) g.collection = [];
+  g.owned = {...base.owned, ...(g.owned||{})}; g.equip = {...base.equip, ...(g.equip||{})}; g.cost = {...base.cost, ...(g.cost||{})};
+  return {ok:true, game:g};
+}
+if(typeof module !== 'undefined') module.exports = {COST, describe, matchRecipe, evaluate, reactionFor, bonusFor, defaultGame, serializeGame, parseSave, RECIPES, REAL_SETS, drinkName, flavor, STARTERS};
+
+/* ===== designs.js : 12 designs for each of the 4 tools (pure SVG strings) ===== */
+const D_INK = '#8A6F5A';
+const TIER_COLOR = {Starter:'#E9E4D8', Common:'#E4F0D8', Rare:'#CFE7F3', Epic:'#E4DDF5', Legendary:'#FFE7A8'};
+const dStar = (x,y,s=1) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -6l1.8 4 4.2.5-3.1 3 .8 4.3L0 3.6l-3.7 2.2.8-4.3-3.1-3 4.2-.5z" fill="#F2C94C" stroke="none"/>`;
+const dFlower = (x,y,c='#F4A6BE') => [0,1,2,3,4].map(a => `<circle cx="${(x+6*Math.cos(a*1.2566)).toFixed(1)}" cy="${(y+6*Math.sin(a*1.2566)).toFixed(1)}" r="4" fill="${c}" stroke="none"/>`).join('') + `<circle cx="${x}" cy="${y}" r="2.6" fill="#F2C94C" stroke="none"/>`;
+
+/* ---------- chawan (tea bowl) ---------- */
+const CHAWAN = [
+ ['raku','Everyday Raku','Starter',0,'#8A6A52','#7A5A44','drip'], ['sakura','Sakura Bloom','Common',10,'#FADADD','#F6C6CE','flowers'],
+ ['shino','Shino Speckle','Common',12,'#F3EEE2','#E6DFCF','speckle'], ['hagi','Hagi Blush','Common',15,'#F4D9D0','#EBC9BE','crackle1'],
+ ['indigo','Indigo Waves','Rare',25,'#4F6FA0','#46628E','waves'], ['celadon','Celadon Crackle','Rare',30,'#BFD9C4','#A8C9B0','crackle2'],
+ ['koi','Koi Pond','Rare',35,'#F6F2E8','#E9E2D0','koi'], ['fuji','Mount Fuji','Rare',40,'#9DB9DD','#8AA8CE','fuji'],
+ ['tenmoku','Tenmoku Oil Spot','Epic',60,'#3B2B25','#30231E','oilspot'], ['kintsugi','Kintsugi Gold','Epic',80,'#F3E9D6','#EADFC6','kintsugi'],
+ ['neko','Neko Cat Bowl','Legendary',110,'#F3E3C9','#EAD6B6','neko'], ['starry','Starry Night','Legendary',150,'#2F3B5A','#3A4870','starry']];
+const CHAWAN_DECO = {
+ drip:()=>'<path d="M-40 -8Q-36 14 -30 6Q-26 22 -20 8Q-14 20 -8 4" fill="#C9A27A" stroke="none" opacity=".75"/><path d="M14 0Q18 20 24 8Q30 24 36 4" fill="#C9A27A" stroke="none" opacity=".75"/>',
+ flowers:()=>dFlower(-30,10)+dFlower(8,22)+dFlower(34,2)+dFlower(-8,-4,'#FFFFFF'),
+ speckle:()=>[[-40,4],[-26,18],[-10,8],[6,24],[22,10],[38,20],[-34,28],[12,-2],[30,30],[-18,32],[0,14],[44,6]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#D98A4E" stroke="none"/>`).join(''),
+ crackle1:()=>'<path d="M-36 0l12 8l-4 12M-6 -4l8 10l12 -4M24 2l-4 12l12 6M-26 26l14 -2M12 28l10 -4" fill="none" stroke="rgba(176,122,106,.6)" stroke-width="1.1"/>',
+ waves:()=>[[2,0],[14,10],[26,0]].map(([y,o]) => [0,1,2,3,4].map(j => `<path d="M${-44+o+j*20} ${y}a10 10 0 0 1 20 0" fill="none" stroke="#DDE8F5" stroke-width="1.6"/>`).join('')).join(''),
+ crackle2:()=>'<path d="M-40 0l14 8l-6 14M-10 -6l8 12l14 -4M24 0l-6 14l14 8M-30 24l16 -2M10 28l12 -6M-4 18l6 10" fill="none" stroke="rgba(70,100,80,.55)" stroke-width="1.1"/>',
+ koi:()=>'<ellipse cx="-4" cy="12" rx="22" ry="9" fill="#F28A3C" stroke="none"/><path d="M18 12l14 -8v16z" fill="#F28A3C" stroke="none"/><circle cx="-18" cy="10" r="2" fill="#4A3B2F" stroke="none"/><circle cx="-6" cy="14" r="5" fill="#fff" stroke="none" opacity=".8"/><path d="M-44 26q10 6 20 0M20 28q10 6 20 0" fill="none" stroke="#9DB9DD" stroke-width="1.4"/>',
+ fuji:()=>'<path d="M-40 34L-8 0L6 14L20 4L48 34Z" fill="#fff" stroke="none" opacity=".9"/><path d="M-22 14L-8 0L6 14Z" fill="#E9F1FA" stroke="none"/><circle cx="26" cy="-4" r="7" fill="#E8625A" stroke="none"/>',
+ oilspot:()=>[[-30,6,6],[-4,18,8],[24,6,7],[34,24,5],[-22,28,5],[8,-2,4]].map(([x,y,r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#8A5A3A" stroke="none" opacity=".7"/><circle cx="${x}" cy="${y}" r="${r*.5}" fill="#C9A27A" stroke="none" opacity=".8"/>`).join(''),
+ kintsugi:()=>'<path d="M-20 -6L-12 8L-24 20L-8 34M14 -4L24 10L12 22L26 36" fill="none" stroke="#D4A72C" stroke-width="2.8"/><path d="M-58 -18Q0 -6 58 -18" fill="none" stroke="#D4A72C" stroke-width="2.4"/>',
+ neko:()=>'<circle cx="-16" cy="12" r="3" fill="#4A3B2F" stroke="none"/><circle cx="16" cy="12" r="3" fill="#4A3B2F" stroke="none"/><path d="M-3 18l3 3 3-3z" fill="#F4A6BE"/><path d="M-30 16l-14 -3M-30 22l-14 3M30 16l14 -3M30 22l14 3" fill="none" stroke-width="1.5"/><ellipse cx="-30" cy="24" rx="7" ry="4" fill="rgba(244,150,160,.55)" stroke="none"/><ellipse cx="30" cy="24" rx="7" ry="4" fill="rgba(244,150,160,.55)" stroke="none"/>',
+ starry:()=>dStar(-30,8,1.2)+dStar(6,22,1)+dStar(34,4,1.3)+dStar(-8,-4,.8)+'<circle cx="22" cy="28" r="1.6" fill="#F2C94C" stroke="none"/><circle cx="-34" cy="28" r="1.4" fill="#F2C94C" stroke="none"/>'};
+/* bowl body only (foot, body, deco, rim, inside). inside = color of what is in the bowl */
+function chawanSVG(id, inside = '#BFD8A5'){
+  const r = CHAWAN.find(x => x[0] === id) || CHAWAN[0], [,, , , C, R, deco] = r;
+  const ears = deco === 'neko' ? `<path d="M-52 -14L-46 -42L-22 -22Z" fill="${C}"/><path d="M52 -14L46 -42L22 -22Z" fill="${C}"/><path d="M-47 -24L-45 -36L-32 -26Z M47 -24L45 -36L32 -26Z" fill="#F4A6BE" stroke="none"/>` : '';
+  return `<path d="M-24 40h48v8q0 4-4 4h-40q-4 0-4-4z" fill="${C}"/>${ears}<path d="M-58 -18Q-60 34 0 44Q60 34 58 -18Z" fill="${C}"/>${CHAWAN_DECO[deco]()}`
+       + `<ellipse cy="-18" rx="58" ry="12" fill="${R}"/><ellipse cy="-17" rx="50" ry="8" fill="${inside}"/><ellipse cy="-18" rx="30" ry="3.6" fill="#EEF5DF" stroke="none"/>`;
+}
+
+/* ---------- furui (sifter). beads = shake it instead of using the press spoon ---------- */
+const FURUI = [
+ ['steel','Steel Mesh','Starter',0,'#C9D1D6','round',0,''], ['bamboo','Bamboo Rim','Common',10,'#D9C29A','round',0,'bamboo'],
+ ['pink','Pastel Enamel','Common',12,'#F4B6C8','round',0,'dots'], ['mint','Mint Polka','Common',14,'#BFE3D0','round',0,'dots'],
+ ['copper','Copper Rim','Rare',28,'#C98A5A','round',0,''], ['gold','Gold Rim','Rare',40,'#E0B03A','round',0,'gem'],
+ ['heart','Heart Sifter','Rare',45,'#F6B0C0','heart',0,''], ['flower','Flower Sifter','Epic',70,'#F4A6BE','flower',0,''],
+ ['cat','Cat-Ear Sifter','Epic',85,'#E9E4D8','cat',0,''], ['beadsteel','Bead Sifter, steel','Rare',55,'#C9D1D6','round',1,'#9AA4AB'],
+ ['beadpastel','Bead Sifter, pastel','Epic',90,'#F4B6C8','round',1,'pastel'], ['beadgold','Bead Sifter, gold','Legendary',130,'#E0B03A','round',1,'#E0B03A']];
+const furuiBeads = id => !!(FURUI.find(x => x[0] === id) || [])[6];
+const MESH = '<pattern id="meshp" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0L5 5M5 0L0 5" stroke="#8A6F5A" stroke-width=".7" opacity=".55"/></pattern>';
+/* centered on the mesh; handle points right. seed lets beads move while shaking */
+function furuiSVG(id, seed = 0){
+  const r = FURUI.find(x => x[0] === id) || FURUI[0], [, , , , ring, shape, beads, extra] = r;
+  const handle = `<path d="M54 -2L100 -14" stroke="${D_INK}" stroke-width="13"/><path d="M54 -2L100 -14" stroke="${ring}" stroke-width="8"/>`
+    + (extra === 'bamboo' ? '<path d="M72 -6v-9M86 -10v-9" stroke="#8C6A4A" stroke-width="1.6" fill="none"/>' : '')
+    + (extra === 'dots' ? '<circle cx="74" cy="-8" r="2" fill="#fff" stroke="none"/><circle cx="86" cy="-12" r="2" fill="#fff" stroke="none"/>' : '')
+    + (extra === 'gem' ? '<circle cx="96" cy="-14" r="5" fill="#B5523B"/>' : '');
+  let body;
+  if(shape === 'heart'){ const h = 'M0 24C-44 -4 -56 -38 -28 -38C-12 -38 0 -26 0 -18C0 -26 12 -38 28 -38C56 -38 44 -4 0 24Z';
+    return `<path d="M0 24L0 52" stroke="${D_INK}" stroke-width="12"/><path d="M0 24L0 52" stroke="${ring}" stroke-width="7"/><path d="${h}" fill="rgba(255,255,255,.5)"/><path d="${h}" fill="url(#meshp)"/><path d="${h}" fill="none" stroke="${ring}" stroke-width="5"/>`; }
+  if(shape === 'flower'){ const pet = [0,1,2,3,4,5].map(i => { const a = i*Math.PI/3; return [(30*Math.cos(a)).toFixed(1), (13*Math.sin(a)).toFixed(1)]; });
+    body = pet.map(([x,y]) => `<ellipse cx="${x}" cy="${y}" rx="26" ry="14" fill="rgba(255,255,255,.5)"/><ellipse cx="${x}" cy="${y}" rx="26" ry="14" fill="url(#meshp)"/>`).join('') + `<circle r="9" fill="#F2C94C"/>`; return handle + body; }
+  const ears = shape === 'cat' ? `<path d="M-46 -6L-42 -34L-18 -18Z" fill="${ring}"/><path d="M46 -6L42 -34L18 -18Z" fill="${ring}"/><path d="M-30 -12l4 -8M30 -12l-4 -8" fill="none" stroke-width="1.6"/>` : '';
+  body = `<ellipse rx="56" ry="18" fill="rgba(255,255,255,.5)"/><ellipse rx="56" ry="18" fill="url(#meshp)"/>`;
+  if(beads){ const cols = extra === 'pastel' ? ['#F4A6BE','#B8A1E3','#9ED08A','#F6D58A','#8DB7D6','#F4A6BE','#B8A1E3'] : [extra,extra,extra,extra,extra,extra,extra];
+    body += [[-30,0],[-12,-6],[8,4],[26,-4],[-20,8],[2,-2],[18,8]].map(([x,y],i) => { const dx = Math.sin(seed*5+i*2.1)*5, dy = Math.cos(seed*4+i*1.7)*2.5; return `<circle cx="${(x+dx).toFixed(1)}" cy="${(y+dy).toFixed(1)}" r="6.5" fill="${cols[i]}"/><circle cx="${(x+dx-2).toFixed(1)}" cy="${(y+dy-2).toFixed(1)}" r="1.6" fill="#fff" stroke="none" opacity=".8"/>`; }).join(''); }
+  return `${ears}${handle}${body}<ellipse rx="56" ry="18" fill="none" stroke="${D_INK}" stroke-width="9"/><ellipse rx="56" ry="18" fill="none" stroke="${ring}" stroke-width="5"/>`;
+}
+
+/* ---------- chasen (whisk): handle and tines are separate pieces, every tine is its own stroke ---------- */
+const CHASEN = [
+ ['natural','Natural Bamboo','Starter',0,'#E2CB9C','#F0E2BD',''], ['smoked','Smoked Bamboo','Common',10,'#8C6A4A','#C9A97A',''],
+ ['sakura','Sakura Dyed','Common',12,'#F6C6CE','#FAD9DE',''], ['mint','Mint Dyed','Common',14,'#BFE3D0','#DDF1E6',''],
+ ['moss','Moss Green','Rare',25,'#9ED08A','#C8E6B8',''], ['lavender','Lavender','Rare',30,'#CDB8E6','#E6DCF3',''],
+ ['ink','Ink Black','Rare',35,'#3F3A44','#8A8490',''], ['indigo','Indigo','Rare',40,'#4F6FA0','#A9BEDD',''],
+ ['ribbon','Ribbon White','Epic',60,'#F4EEDD','#FBF6EA','ribbon'], ['sunset','Sunset Tips','Epic',75,'#E2CB9C','#F6B07A','tips'],
+ ['rosegold','Rose Gold Band','Epic',90,'#E8B7A0','#F3D9CC','band'], ['gold','Gold Tip','Legendary',120,'#E2CB9C','#F0E2BD','gold']];
+function chasenSVG(id){
+  const r = CHASEN.find(x => x[0] === id) || CHASEN[0], [, , , , H, T, deco] = r, Hd = '#8A6F5A';
+  const outer = [-5,-4,-3,-2,-1,0,1,2,3,4,5].map(i => `M${i*2.8} -2Q${i*9.6} 18 ${i*5.8} 56`), inner = [-3,-2,-1,0,1,2,3].map(i => `M${i*2} -2Q${i*4.6} 24 ${i*3.4} 40Q${i*2.2} 49 ${i*1.2} 44`);
+  const tines = outer.concat(inner).map(d => `<path d="${d}" stroke="${D_INK}" stroke-width="5.4" fill="none"/>`).join('') + outer.concat(inner).map(d => `<path d="${d}" stroke="${T}" stroke-width="3" fill="none"/>`).join('');
+  const tips = deco === 'gold' ? [-5,-3,-1,0,1,3,5].map(i => `<circle cx="${i*5.8}" cy="56" r="2.8" fill="#E0B03A" stroke="none"/>`).join('') : deco === 'tips' ? [-5,-3,-1,0,1,3,5].map(i => `<circle cx="${i*5.8}" cy="56" r="3" fill="#F4A6BE" stroke="none"/>`).join('') : '';
+  const band = deco === 'ribbon' ? '<rect x="-14" y="-32" width="28" height="7" fill="#F4A6BE"/><path d="M0 -29l-10 -10v14zM0 -29l10 -10v14z" fill="#F4A6BE"/>' : deco === 'band' ? '<rect x="-14" y="-56" width="28" height="8" rx="4" fill="#D9A27A"/>' : deco === 'gold' ? '<rect x="-14" y="-56" width="28" height="9" rx="4" fill="#E0B03A"/>' : '';
+  return `${tines}<rect x="-16" y="-12" width="32" height="9" rx="4" fill="${H}"/><rect x="-13" y="-56" width="26" height="46" rx="9" fill="${H}"/><path d="M-6 -44v22" stroke="rgba(255,255,255,.4)" stroke-width="3" fill="none"/>${band}${tips}`;
+}
+
+/* ---------- chashaku (scoop). drawn in a 200 x 100 box, tip of the curl near (22,44) ---------- */
+const CHASHAKU = [
+ ['bamboo','Bamboo','Starter',0,'#E2CB9C',''], ['smoked','Smoked Bamboo','Common',8,'#8C6A4A',''], ['maple','Maple Wood','Common',10,'#D9A66B','grain'],
+ ['cherry','Cherry Wood','Rare',22,'#B96A4A','grain'], ['mint','Mint Lacquer','Rare',25,'#BFE3D0',''], ['rose','Rose Lacquer','Rare',28,'#F4A6BE','sparkle'],
+ ['ebony','Ebony','Rare',32,'#3F3A44',''], ['silver','Silver Inlay','Epic',50,'#C9D1D6','stripeS'], ['inlay','Gold Inlay','Epic',55,'#E2CB9C','stripeG'],
+ ['sakura','Sakura Inlay','Epic',65,'#F6C6CE','petals'], ['leaf','Leaf Curl','Legendary',90,'#9ED08A','leaf'], ['heartc','Heart Curl','Legendary',110,'#F4A6BE','heart']];
+const CHASHAKU_PATH = 'M190 62L78 22Q36 6 18 28Q8 48 34 54';
+function chashakuSVG(id){
+  const r = CHASHAKU.find(x => x[0] === id) || CHASHAKU[0], [, , , , col, deco] = r;
+  const ex = {grain:`<path d="${CHASHAKU_PATH}" fill="none" stroke="rgba(0,0,0,.22)" stroke-width="3" stroke-dasharray="16 10"/>`,
+    sparkle:'<circle cx="120" cy="40" r="2" fill="#fff" stroke="none"/><circle cx="150" cy="50" r="2" fill="#fff" stroke="none"/><circle cx="96" cy="30" r="2" fill="#fff" stroke="none"/>',
+    stripeS:'<path d="M190 62L90 26" fill="none" stroke="#8A949B" stroke-width="3.4"/>', stripeG:'<path d="M190 62L90 26" fill="none" stroke="#E0B03A" stroke-width="4"/>',
+    petals:'<circle cx="130" cy="42" r="3.4" fill="#F4A6BE" stroke="none"/><circle cx="160" cy="52" r="3" fill="#F4A6BE" stroke="none"/><circle cx="104" cy="32" r="3" fill="#fff" stroke="none"/>',
+    leaf:'<path d="M18 28Q2 42 26 58Q42 40 18 28Z" fill="#7DBB63"/><path d="M18 30L26 56" fill="none" stroke-width="1.4"/>',
+    heart:'<path d="M20 52C4 44 4 28 16 28C22 28 24 32 24 34C24 32 28 28 33 30C42 33 38 46 20 52Z" fill="#E8809C"/>'}[deco] || '';
+  return `<path d="${CHASHAKU_PATH}" fill="none" stroke="${D_INK}" stroke-width="17"/><path d="${CHASHAKU_PATH}" fill="none" stroke="${col}" stroke-width="12"/>${ex}`;
+}
+
+/* ---------- registry used by the shop ---------- */
+const TOOLS = [
+ {id:'chawan',  label:'Chawan',   sub:'tea bowl',      rows:CHAWAN,   draw:id => `<g transform="translate(0 4) scale(.8)">${chawanSVG(id)}</g>`},
+ {id:'furui',   label:'Furui',    sub:'sifter',        rows:FURUI,    draw:id => `<g transform="translate(-14 4) scale(.62)">${furuiSVG(id)}</g>`},
+ {id:'chasen',  label:'Chasen',   sub:'bamboo whisk',  rows:CHASEN,   draw:id => `<g transform="translate(0 0) scale(.62)">${chasenSVG(id)}</g>`},
+ {id:'chashaku',label:'Chashaku', sub:'bamboo scoop',  rows:CHASHAKU, draw:id => `<g transform="translate(-72 -40) scale(.72)">${chashakuSVG(id)}</g>`}];
+const designRow = (tool, id) => TOOLS.find(t => t.id === tool).rows.find(r => r[0] === id);
+const designName = (tool, id) => designRow(tool, id)[1];
+if(typeof module !== 'undefined') module.exports = {CHAWAN, FURUI, CHASEN, CHASHAKU, TOOLS, chawanSVG, furuiSVG, chasenSVG, chashakuSVG, TIER_COLOR, MESH, furuiBeads};
+
+/* ===== character.js : the chibi barista drawing (hair, face, outfit) + customizer panel helpers (extracted from the tested customizer) ===== */
+const SKIN  = ['#FDE7D6','#F9D5BC','#F3C3A0','#E9B089','#D99B6F','#C68656','#B0724A','#98603C','#7F4E31','#6A3F28','#553220','#3F2418'];
+const HAIRC = ['#1E1715','#3E322E','#6B4A3A','#8C5A32','#B5793C','#D9B26A','#E8D9B0','#B5523B','#9AA0A6','#F4F1EA','#F4A6BE','#B8A1E3','#7FC8C0','#8DB7D6'];
+const SHIRT = ['#FBF6EA','#CDE7F2','#F6D5D8','#E9D9B5','#D9D2EC','#DDEFD0'];
+const APRON = ['#A9C79B','#F6D5D8','#CDE7F2','#E9D9B5','#D9D2EC','#F2C879'];
+const COVER = ['#B8A1E3','#F2C879','#8DB7D6','#F6D5D8','#A9C79B','#E9E4D8'];
+const EYEC = ['#3A2E2A','#6B4A3A','#8C6A3A','#4F7F5A','#4E7FB5','#7C8A94'];
+const HAIRS = [['short','Short','straight'],['bob','Bob','straight'],['long','Long','straight'],['wavy','Wavy','wavy'],['curly','Curly','curly'],['afro','Afro','coily'],['puffs','Puffs','coily'],['braids','Braids','coily'],['locs','Locs','coily'],
+  ['sweep','Side sweep','straight'],['longcurly','Long curly','curly'],['cornrows','Cornrows','coily'],['knots','Bantu knots','coily'],['buns','Buns','any'],['pigtails','Pigtails','any'],['topknot','Top knot','any'],['undercut','Undercut','any'],['pony','Ponytail','any'],['fade','Fade','any'],['bald','Bald','any'],['hijab','Hijab','any'],['turban','Turban','any']];
+const PRESETS = {girl:{hair:'bob', hairC:2, shirt:0, apron:0, acc:'clip'}, boy:{hair:'short', hairC:1, shirt:1, apron:0, acc:'none'}, blank:{hair:'fade', hairC:1, shirt:4, apron:0, acc:'none'}};
+/* ---------- drawing the character ---------- */
+const hx = c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16));
+const mix = (a,b,t) => '#'+hx(a).map((v,i) => Math.round(v+(hx(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+const skinColor = () => { const b = SKIN[P.skin], u = P.under; return u < 50 ? mix(b,'#E8A9B0',(50-u)/50*0.14) : mix(b,'#E6B46A',(u-50)/50*0.14); };
+const INK = '#3A2E2A';
+const Ci = (x,y,r,f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const Pa = (d,f,x='') => `<path d="${d}" fill="${f}" ${x}/>`;
+const BANGS = 'M-50 -12Q-34 -44 0 -42Q34 -44 50 -12Q34 -26 14 -22Q0 -34 -16 -22Q-34 -26 -50 -12Z';
+const CAP = 'M-52 -8Q-58 -60 0 -60Q58 -60 52 -8Q44 -30 24 -30Q10 -22 -6 -32Q-30 -26 -52 -8Z';
+function hairParts(k, h, cov){
+  switch(k){
+    case 'short':  return ['', Pa(CAP,h) + '<path d="M-4 -58Q4 -76 16 -64" fill="none"/>'];
+    case 'bob':    return [Pa('M-56 6Q-62 -58 0 -60Q62 -58 56 6Q58 40 46 50L38 20H-38L-46 50Q-58 40 -56 6Z',h), Pa(BANGS,h)];
+    case 'long':   return [Pa('M-58 4Q-64 -60 0 -62Q64 -60 58 4L62 96Q40 104 36 70H-36Q-40 104 -62 96Z',h), Pa(BANGS,h)];
+    case 'wavy':   return [Pa('M-58 4Q-64 -60 0 -62Q64 -60 58 4Q66 30 52 46Q62 62 46 74Q40 56 38 40H-38Q-40 56 -46 74Q-62 62 -52 46Q-66 30 -58 4Z',h), Pa(BANGS,h)];
+    case 'curly':  return [[[-50,-8,16],[-56,18,14],[-46,42,12],[50,-8,16],[56,18,14],[46,42,12],[-30,-48,16],[0,-56,18],[30,-48,16],[-48,-30,15],[48,-30,15]].map(([x,y,r]) => Ci(x,y,r,h)).join(''),
+                          [[-30,-30],[-10,-36],[10,-36],[30,-30]].map(([x,y]) => Ci(x,y,9,h)).join('')];
+    case 'afro':   return [Ci(0,-12,78,h), Pa('M-46 -16Q-30 -40 0 -38Q30 -40 46 -16Q30 -24 0 -26Q-30 -24 -46 -16Z',h)];
+    case 'puffs':  return [Ci(-46,-50,26,h)+Ci(46,-50,26,h), Pa('M-50 -12Q-40 -48 0 -46Q40 -48 50 -12Q30 -26 0 -26Q-30 -26 -50 -12Z',h)];
+    case 'braids': return [[-66,-54,-42,31,43,55].map(x => `<rect x="${x}" y="-16" width="11" height="116" rx="5.5" fill="${h}"/><path d="M${x+5.5} -4V92" stroke="rgba(0,0,0,.35)" stroke-dasharray="2 5" fill="none"/>`).join(''), Pa(CAP,h)];
+    case 'locs':   return [[[-68,104],[-54,118],[-40,96],[26,96],[40,118],[54,104]].map(([x,l]) => `<rect x="${x}" y="-16" width="14" height="${l}" rx="7" fill="${h}"/>`).join(''), Pa(CAP,h)];
+    case 'buns':   return [Ci(-36,-58,17,h)+Ci(36,-58,17,h), Pa(CAP,h)];
+    case 'pony':   return [Pa('M30 -42Q74 -34 66 22Q58 76 40 66Q56 22 28 -20Z',h), Pa(CAP,h) + '<circle cx="40" cy="-34" r="5" fill="#F6D5D8"/>'];
+    case 'fade':   return ['', `<path d="M-46 -12Q-40 -44 0 -42Q40 -44 46 -12Q36 -26 0 -26Q-36 -26 -46 -12Z" fill="${h}" fill-opacity=".9"/>`];
+    case 'bald':   return ['', '<path d="M-22 -34Q-10 -42 6 -40" stroke="rgba(255,255,255,.7)" stroke-width="3" fill="none"/>'];
+    case 'hijab':  return ['', `<path fill-rule="evenodd" d="M-66 24Q-72 -72 0 -74Q72 -72 66 24Q68 76 44 98Q0 112 -44 98Q-68 76 -66 24ZM-40 -4Q-38 -40 0 -42Q38 -40 40 -4Q42 30 24 44Q0 54 -24 44Q-42 30 -40 -4Z" fill="${cov}"/>`];
+    case 'turban': return ['', Pa('M-54 -6Q-58 -64 0 -66Q58 -64 54 -6Q40 -22 0 -22Q-40 -22 -54 -6Z',cov) + '<path d="M-42 -40Q0 -24 42 -50M-48 -20Q0 -6 48 -34" fill="none"/>'];
+    case 'sweep':    return [Pa('M-56 6Q-62 -58 0 -60Q62 -58 56 6Q56 30 48 36L40 14H-40L-48 36Q-56 30 -56 6Z',h), Pa('M-52 -4Q-40 -50 8 -46Q40 -44 52 -10Q30 -30 6 -26Q-20 -22 -52 -4Z',h)];
+    case 'pigtails': return [Pa('M-44 -6Q-80 -10 -74 40Q-70 70 -54 62Q-60 30 -40 10Z',h)+Pa('M44 -6Q80 -10 74 40Q70 70 54 62Q60 30 40 10Z',h), Pa(CAP,h)+Ci(-50,2,5,'#F6D5D8')+Ci(50,2,5,'#F6D5D8')];
+    case 'topknot':  return [Ci(0,-70,18,h), Pa(CAP,h)+'<rect x="-9" y="-62" width="18" height="6" rx="3" fill="#F6D5D8"/>'];
+    case 'cornrows': return ['', Pa(CAP,h)+'<path d="M-36 -34Q-30 -10 -34 -2M-18 -40Q-14 -16 -16 -6M0 -42V-8M18 -40Q14 -16 16 -6M36 -34Q30 -10 34 -2" stroke="rgba(0,0,0,.4)" fill="none"/>'];
+    case 'knots':    return [[[-40,-46],[-14,-58],[14,-58],[40,-46],[-54,-20],[54,-20]].map(([x,y]) => Ci(x,y,11,h)+`<path d="M${x-5} ${y}h10" stroke="rgba(0,0,0,.3)" fill="none"/>`).join(''), Pa(CAP,h)];
+    case 'undercut': return ['', Pa('M-40 -20Q-30 -54 0 -52Q30 -54 40 -20Q24 -32 0 -32Q-24 -32 -40 -20Z',h)];
+    case 'longcurly':return [[[-58,10,16],[-62,36,15],[-56,62,14],[-46,84,13],[58,10,16],[62,36,15],[56,62,14],[46,84,13],[-30,-48,16],[0,-56,18],[30,-48,16],[-48,-30,15],[48,-30,15]].map(([x,y,r]) => Ci(x,y,r,h)).join(''),
+                            [[-30,-30],[-10,-36],[10,-36],[30,-30]].map(([x,y]) => Ci(x,y,9,h)).join('')];
+  } return ['',''];
+}
+function eyesSVG(m){ const ec = EYEC[P.eyeC] || INK;
+  if(m === 'love') return '<path d="M-28 10Q-20 -2 -12 10M12 10Q20 -2 28 10" fill="none" stroke-width="3"/>';
+  if(m === 'yuck') return '<path d="M-28 2L-12 8L-28 14M28 2L12 8L28 14" fill="none" stroke-width="3"/>';
+  switch(P.eyes){
+    case 'almond': return `<path d="M-30 8Q-20 -4 -10 8Q-20 18 -30 8Z" fill="${ec}"/><path d="M10 8Q20 -4 30 8Q20 18 10 8Z" fill="${ec}"/><circle cx="-18" cy="6" r="2" fill="#fff" stroke="none"/><circle cx="22" cy="6" r="2" fill="#fff" stroke="none"/>`;
+    case 'curved': return '<path d="M-29 11Q-20 -3 -11 11M11 11Q20 -3 29 11" fill="none" stroke-width="3.2"/>';
+    case 'sleepy': return `<path d="M-29 6H-11Q-13 18 -20 18Q-27 18 -29 6Z" fill="${ec}"/><path d="M11 6H29Q27 18 20 18Q13 18 11 6Z" fill="${ec}"/><path d="M-31 6H-9M9 6H31" fill="none" stroke-width="2"/>`;
+    default: return `<ellipse cx="-20" cy="8" rx="6.5" ry="8.5" fill="${ec}" stroke="none"/><ellipse cx="20" cy="8" rx="6.5" ry="8.5" fill="${ec}" stroke="none"/><circle cx="-18" cy="5" r="2.4" fill="#fff" stroke="none"/><circle cx="22" cy="5" r="2.4" fill="#fff" stroke="none"/>`;
+  }
+}
+function headShape(skin){
+  if(P.face === 'oval') return `<ellipse rx="46" ry="54" fill="${skin}"/>`;
+  if(P.face === 'square') return `<rect x="-50" y="-46" width="100" height="94" rx="32" fill="${skin}"/>`;
+  return `<ellipse rx="52" ry="48" fill="${skin}"/>`;
+}
+function charSVG(m, bust = true, tag = true){
+  const skin = skinColor(), isCov = P.hair === 'hijab' || P.hair === 'turban';
+  const h = HAIRC[P.hairC], cov = COVER[P.cover], [bk, fr] = hairParts(P.hair, h, cov);
+  const nm = (P.name || '').trim(), fs = Math.max(5.5, Math.min(11, 11 - Math.max(0, nm.length-5)*0.9));
+  const tagS = nm ? `<rect x="-6" y="92" width="44" height="17" rx="3" fill="#fff" stroke-width="1.2"/><text x="16" y="104.2" font-size="${fs}" text-anchor="middle" fill="#4A3B2F" stroke="none" font-family="Itim">${nm.replace(/[<>&]/g,'')}</text>` : '<rect x="12" y="98" width="18" height="11" rx="2" fill="#fff" stroke-width="1.2"/>';
+  const bs = {slim:.88, avg:1, broad:1.14}[P.build] || 1, sh = SHIRT[P.shirt];
+  const pat = P.pattern === 'stripes' ? '<g stroke="rgba(255,255,255,.75)" stroke-width="3"><path d="M-20 96V124M-8 96V124M4 96V124M16 96V124"/></g>'
+            : P.pattern === 'dots' ? [[-18,102],[-4,98],[10,104],[22,98],[-12,116],[4,114],[18,118]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="2.4" fill="rgba(255,255,255,.8)" stroke="none"/>`).join('') : '';
+  const topS = P.top === 'collar' ? '<path d="M-18 63L-3 80L-16 84Z M18 63L3 80L16 84Z" fill="#fff" stroke-width="1.6"/>' : P.top === 'turtle' ? `<rect x="-15" y="50" width="30" height="18" rx="7" fill="${sh}"/>` : '';
+  const body = bust ? `<rect x="-10" y="46" width="20" height="22" fill="${skin}"/><g transform="scale(${bs} 1)"><path d="M-64 124Q-64 66 0 62Q64 66 64 124Z" fill="${sh}"/><path d="M-32 124L-28 80Q0 92 28 80L32 124Z" fill="${APRON[P.apron]}"/>${pat}<path d="M-28 80L-22 64M28 80L22 64"/></g>${topS}${tag ? tagS : ''}` : '';
+  const noEars = P.hair === 'hijab';
+  const ears = noEars ? '' : `<circle cx="-52" cy="8" r="8" fill="${skin}"/><circle cx="52" cy="8" r="8" fill="${skin}"/>`;
+  const ear2 = noEars ? '' : P.ear === 'studs' ? '<circle cx="-52" cy="19" r="3" fill="#F2C94C"/><circle cx="52" cy="19" r="3" fill="#F2C94C"/>' : P.ear === 'hoops' ? '<circle cx="-53" cy="25" r="7" fill="none" stroke="#E0B03A" stroke-width="2.4"/><circle cx="53" cy="25" r="7" fill="none" stroke="#E0B03A" stroke-width="2.4"/>' : '';
+  const aid = P.hearing && !noEars ? '<path d="M58 0Q72 6 66 26Q60 32 55 22Z" fill="#E9D9B5"/><circle cx="62" cy="14" r="2" fill="#B8A98A" stroke="none"/>' : '';
+  const beard = P.fhair === 'beard' ? Pa('M-40 14Q-38 48 0 54Q38 48 40 14Q30 34 0 34Q-30 34 -40 14Z', h) : '';
+  const stub = P.fhair === 'stubble' ? [[-16,36],[-8,40],[0,42],[8,40],[16,36],[-22,30],[22,30],[0,36]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="rgba(60,40,35,.55)" stroke="none"/>`).join('') : '';
+  const must = P.fhair === 'mustache' ? Pa('M-14 20Q-7 14 0 19Q7 14 14 20Q7 25 0 22Q-7 25 -14 20Z', h) : '';
+  const blush = P.blush ? '<ellipse cx="-34" cy="22" rx="9" ry="5.5" fill="rgba(244,150,160,.55)" stroke="none"/><ellipse cx="34" cy="22" rx="9" ry="5.5" fill="rgba(244,150,160,.55)" stroke="none"/>' : '';
+  const mouth = m === 'love' ? '<path d="M-10 22Q0 38 10 22Z" fill="#E08A8A"/>' : m === 'yuck' ? '<path d="M-10 28q5 -6 10 0q5 6 10 0" fill="none"/>' : '<path d="M-8 24Q0 33 8 24" fill="none"/>';
+  const extra = m === 'love' ? '<path d="M46 -30l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#F2C94C" stroke="#C9A227" stroke-width="1.2"/>' : m === 'yuck' ? '<path d="M46 -8q7 12 0 17q-7 -5 0 -17z" fill="#CFE8F3" stroke-width="1.3"/>' : '';
+  const fr2 = P.freckles ? [[-38,16],[-31,20],[-26,14],[26,14],[31,20],[38,16]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="rgba(150,90,60,.7)" stroke="none"/>`).join('') : '';
+  const mark = P.mark ? `<circle cx="27" cy="27" r="1.9" fill="${INK}" stroke="none"/>` : '';
+  const vit = P.vitiligo ? '<g fill="rgba(255,246,238,.78)" stroke="none"><ellipse cx="-30" cy="-4" rx="10" ry="6"/><ellipse cx="27" cy="31" rx="7" ry="5"/><path d="M-8 -26q8 -5 13 2q-5 8 -13 -2z"/></g>' : '';
+  const scar = P.scar ? '<path d="M24 -2L35 13M26 9L33 4" stroke="rgba(150,80,70,.75)" stroke-width="1.8" fill="none"/>' : '';
+  const glasses = P.glasses === 'round' ? '<g fill="rgba(255,255,255,.25)"><circle cx="-20" cy="8" r="13"/><circle cx="20" cy="8" r="13"/></g><path d="M-7 8h14" fill="none"/>'
+                : P.glasses === 'square' ? '<g fill="rgba(255,255,255,.25)"><rect x="-34" y="-3" width="26" height="22" rx="5"/><rect x="8" y="-3" width="26" height="22" rx="5"/></g><path d="M-8 6h16" fill="none"/>' : '';
+  const acc = P.acc === 'clip' && !isCov ? '<path d="M34 -34l6 -6 6 6-6 6z" fill="#F6D5D8"/>' : P.acc === 'bow' && !isCov ? '<path d="M30 -40l11 -7v14zM52 -40l-11 -7v14z" fill="#F6D5D8"/><circle cx="41" cy="-40" r="3.6" fill="#E8A0B0"/>' : '';
+  const hc = COVER[P.hatC], hdk = mix(hc,'#4A3B2F',.25);
+  const hat = isCov ? '' : P.hat === 'beanie' ? `<path d="M-56 -8Q-62 -68 0 -70Q62 -68 56 -8Q0 -24 -56 -8Z" fill="${hc}"/><path d="M-56 -8Q0 -24 56 -8L54 2Q0 -14 -54 2Z" fill="${hdk}"/>${Ci(0,-72,9,hdk)}`
+    : P.hat === 'cap' ? `<path d="M-54 -8Q-58 -64 0 -66Q58 -64 54 -8Z" fill="${hc}"/><path d="M-6 -14Q36 -22 68 -6Q36 -2 -6 -4Z" fill="${hdk}"/>`
+    : P.hat === 'headband' ? `<path d="M-52 -18Q0 -42 52 -18L50 -6Q0 -30 -50 -6Z" fill="${hc}"/>`
+    : P.hat === 'crown' ? [[-46,-22,'#F4A6BE'],[-30,-37,'#FFFFFF'],[-12,-43,'#F2C94C'],[6,-44,'#F4A6BE'],[24,-39,'#FFFFFF'],[40,-28,'#F2C94C']].map(([x,y,c]) => `<ellipse cx="${x+5}" cy="${y+3}" rx="8" ry="3.5" fill="#9ED08A"/>${Ci(x,y,6.5,c)}`).join('') : '';
+  const brows = {soft:'<path d="M-30 -6Q-20 -12 -10 -6M10 -6Q20 -12 30 -6" fill="none" stroke-width="2"/>', thick:'<path d="M-31 -6Q-20 -13 -9 -6M9 -6Q20 -13 31 -6" fill="none" stroke-width="4.2"/>',
+                 arched:'<path d="M-30 -3Q-22 -16 -10 -6M10 -6Q22 -16 30 -3" fill="none" stroke-width="2.4"/>', none:''}[P.brows] || '';
+  return `${bk}${body}${ears}${ear2}${aid}${headShape(skin)}${vit}${beard}${fr}${hat}${acc}${blush}${eyesSVG(m)}${brows}${mouth}${stub}${must}${fr2}${mark}${scar}${glasses}${extra}`;
+}
+const SVGA = 'fill="none" stroke="#8A6F5A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+const sw = (k,i,c) => `<i class="sw ${P[k] === i ? 'on' : ''}" data-k="${k}" data-n="${i}" style="background:${c}"></i>`;
+const chip = (k,v,l) => `<span class="chip ${P[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}">${l}</span>`;
+const tgl = (k,l) => `<span class="chip ${P[k] ? 'on' : ''}" data-t="${k}">${l}</span>`;
+function hairThumb(k){
+  const [bk, fr] = hairParts(k, k === 'hijab' || k === 'turban' ? COVER[P.cover] : HAIRC[P.hairC], COVER[P.cover]);
+  return `<svg width="64" height="50" viewBox="-32 -32 64 50" ${SVGA} stroke-width="3"><g transform="scale(.3) translate(0 20)">${bk}${headShape(skinColor())}${fr}</g></svg>`;
+}
+function eyeThumb(k){ const q = P.eyes; P.eyes = k; const s = `<svg width="60" height="34" viewBox="-32 -10 64 34" ${SVGA}><g transform="scale(.9)">${eyesSVG('happy')}</g></svg>`; P.eyes = q; return s; }
+function faceThumb(k){ const sh = k === 'oval' ? '<ellipse rx="17" ry="21"/>' : k === 'square' ? '<rect x="-19" y="-17" width="38" height="34" rx="12"/>' : '<ellipse rx="20" ry="18"/>';
+  return `<svg width="60" height="34" viewBox="-30 -20 60 40" ${SVGA}><g fill="${skinColor()}">${sh}</g></svg>`; }
+function panelHTML(){
+  if(tab === 'Skin') return `<h4>Skin tone</h4><div class="row" style="gap:8px">${SKIN.map((c,i) => sw('skin',i,c)).join('')}</div>
+    <h4>Undertone <span style="font-weight:400;opacity:.7;font-family:var(--body);font-size:12px">(cooler &larr; &rarr; warmer)</span></h4><input type="range" id="under" min="0" max="100" value="${P.under}" aria-label="Undertone">
+    <div style="font-size:12px;opacity:.7;margin-top:8px">Twelve tones from very fair to very deep. Skin details like freckles, vitiligo and scars are in the Face tab.</div>`;
+  if(tab === 'Hair'){
+    const isCov = P.hair === 'hijab' || P.hair === 'turban';
+    return `<div class="row" style="margin-top:6px">${['all','straight','wavy','curly','coily'].map(t => `<span class="chip ${tex === t ? 'on' : ''}" data-tex="${t}">${t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</div>
+      <div class="row" style="margin-top:8px;gap:6px">${HAIRS.filter(([,,x]) => tex === 'all' || x === tex || x === 'any').map(([k,l]) => `<div class="tile ${P.hair === k ? 'on' : ''}" data-k="hair" data-v="${k}">${hairThumb(k)}<span>${l}</span></div>`).join('')}</div>
+      <h4>${isCov ? 'Fabric color' : 'Hair color'}</h4><div class="row" style="gap:7px">${isCov ? COVER.map((c,i) => sw('cover',i,c)).join('') : HAIRC.map((c,i) => sw('hairC',i,c)).join('')}</div>`;
+  }
+  if(tab === 'Face') return `<h4>Face shape</h4><div class="row">${['round','oval','square'].map(k => `<div class="tile ${P.face === k ? 'on' : ''}" data-k="face" data-v="${k}" style="height:52px">${faceThumb(k)}<span>${k}</span></div>`).join('')}</div>
+    <h4>Eyes</h4><div class="row">${['round','almond','curved','sleepy'].map(k => `<div class="tile ${P.eyes === k ? 'on' : ''}" data-k="eyes" data-v="${k}" style="height:52px">${eyeThumb(k)}<span>${k}</span></div>`).join('')}</div>
+    <h4>Eye color</h4><div class="row" style="gap:8px">${EYEC.map((c,i) => sw('eyeC',i,c)).join('')}</div>
+    <h4>Brows</h4><div class="row">${[['soft','Soft'],['thick','Thick'],['arched','Arched'],['none','None']].map(([v,l]) => chip('brows',v,l)).join('')}</div>
+    <h4>Facial hair</h4><div class="row">${[['none','None'],['stubble','Stubble'],['mustache','Mustache'],['beard','Beard']].map(([v,l]) => chip('fhair',v,l)).join('')}</div>
+    <h4>Skin details</h4><div class="row">${tgl('freckles','Freckles')}${tgl('mark','Beauty mark')}${tgl('blush','Blush')}${tgl('vitiligo','Vitiligo')}${tgl('scar','Scar')}</div>`;
+  if(tab === 'Outfit') return `<h4>Shirt</h4><div class="row" style="gap:8px">${SHIRT.map((c,i) => sw('shirt',i,c)).join('')}</div>
+    <h4>Neckline</h4><div class="row">${[['crew','Crew'],['collar','Collar'],['turtle','Turtleneck']].map(([v,l]) => chip('top',v,l)).join('')}</div>
+    <h4>Apron</h4><div class="row" style="gap:8px">${APRON.map((c,i) => sw('apron',i,c)).join('')}</div>
+    <h4>Apron pattern</h4><div class="row">${[['plain','Plain'],['stripes','Stripes'],['dots','Dots']].map(([v,l]) => chip('pattern',v,l)).join('')}</div>
+    <h4>Shoulders</h4><div class="row">${[['slim','Slim'],['avg','Average'],['broad','Broad']].map(([v,l]) => chip('build',v,l)).join('')}</div>`;
+  const isCov = P.hair === 'hijab' || P.hair === 'turban';
+  return `<h4>Glasses</h4><div class="row">${[['none','None'],['round','Round'],['square','Square']].map(([v,l]) => chip('glasses',v,l)).join('')}</div>
+    <h4>Hat</h4><div class="row">${isCov ? '<span style="font-size:12px;opacity:.7">Your head covering is the hat.</span>' : [['none','None'],['beanie','Beanie'],['cap','Cap'],['headband','Headband'],['crown','Flower crown']].map(([v,l]) => chip('hat',v,l)).join('')}</div>
+    ${!isCov && P.hat !== 'none' && P.hat !== 'crown' ? `<div class="row" style="gap:8px;margin-top:6px">${COVER.map((c,i) => sw('hatC',i,c)).join('')}</div>` : ''}
+    <h4>Hair accessory</h4><div class="row">${[['none','None'],['clip','Clip'],['bow','Bow']].map(([v,l]) => chip('acc',v,l)).join('')}</div>
+    <h4>Earrings</h4><div class="row">${[['none','None'],['studs','Studs'],['hoops','Hoops']].map(([v,l]) => chip('ear',v,l)).join('')}</div>
+    <h4>Assistive</h4><div class="row">${tgl('hearing','Hearing aid')}</div>`;
+}
+
+/* ===== core.js : state, sound, shell (menus, bars), popups, journal, shop, save files, navigation ===== */
+const $ = id => document.getElementById(id);
+const pick = rnd;
+const esc = s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const DEFAULT_PLAYER = {preset:'girl', name:'', skin:3, under:50, hair:'bob', hairC:2, cover:0, eyes:'round', eyeC:0, face:'round', brows:'soft', fhair:'none', freckles:false, mark:false, blush:true, vitiligo:false, scar:false,
+  glasses:'none', acc:'clip', hat:'none', hatC:0, ear:'none', hearing:false, shirt:0, apron:0, top:'crew', pattern:'plain', build:'avg'};
+let G, P, tab = 'Hair', tex = 'all', scale = 1, cur = -1, curScreen = null, rootEl = null, toastT = 0, tinyKey = 0;
+const SCREENS = [], STEPS = ['Barista','Scoop','Whisk','Build','Serve'], KEY = 'matchaGame1';
+
+/* ---------- saving ---------- */
+function loadGame(){ try{ const t = localStorage.getItem(KEY); if(t){ const r = parseSave(JSON.stringify({app:'matcha-game', v:SAVE_VERSION, game:JSON.parse(t)})); if(r.ok) return r.game; } }catch(e){} return defaultGame(); }
+function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(G)); }catch(e){} }
+function downloadSave(){
+  const blob = new Blob([serializeGame(G)], {type:'application/json'}), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'matcha-game-save.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast('Save file downloaded'); snd.ding();
+}
+function loadFromFile(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if(!f) return; const r = new FileReader(); r.onload = () => applyLoaded(String(r.result)); r.readAsText(f); };
+  inp.click();
+}
+function applyLoaded(text){
+  const res = parseSave(text); if(!res.ok){ toast(res.error); snd.err(); return false; }
+  G = res.game; P = G.player || {...DEFAULT_PLAYER}; persist(); updateBudget(); drawChip(); closeAllModals(); goto(clamp(G.screen, 0, G.stage)); toast('Game loaded'); snd.ding(); return true;
+}
+
+/* ---------- sound: tiny synthesized sounds (no sound files, nothing to license) ---------- */
+const snd = {
+  ctx:null, buf:null,
+  init(){ if(this.ctx) return; try{ const A = window.AudioContext || window.webkitAudioContext; if(A){ this.ctx = new A(); const n = this.ctx.sampleRate*.5, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random()*2-1; this.buf = b; } }catch(e){} },
+  ok(){ return !!(G && G.sound !== false && this.ctx); },
+  tone(f, d = .1, type = 'sine', v = .06, f2){ if(!this.ok()) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t+d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+.02); },
+  noise(d = .1, v = .04, fc = 1500){ if(!this.ok()) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.buf; f.type = 'bandpass'; f.frequency.value = fc; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t+d); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t+d+.02); },
+  click(){ this.tone(560, .05, 'triangle', .05); }, pop(){ this.tone(300, .08, 'sine', .07, 700); }, scoop(){ this.noise(.12, .05, 1800); }, pour(){ this.noise(.18, .035, 700); },
+  whisk(){ this.noise(.05, .03, 3200); }, ding(){ this.tone(880, .25, 'sine', .07); this.tone(1320, .35, 'sine', .04); }, coin(){ this.tone(988, .08, 'square', .03); setTimeout(() => this.tone(1319, .18, 'square', .03), 70); },
+  err(){ this.tone(200, .22, 'sawtooth', .04, 110); }, sparkle(){ [1046, 1318, 1568, 2093].forEach((f, i) => setTimeout(() => this.tone(f, .16, 'sine', .04), i*70)); }
+};
+document.addEventListener('pointerdown', () => { snd.init(); if(snd.ctx && snd.ctx.state === 'suspended') snd.ctx.resume(); });
+
+/* ---------- small ui helpers ---------- */
+const say = t => { const h = $('hint'); if(h) h.textContent = t; };
+function toast(t, ms = 1700){ const el = $('toast'); if(!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms); }
+function updateBudget(){ const n = $('budN'); if(n) n.textContent = money(G.budget); }
+function shakeBudget(){ const b = $('bud'); if(!b) return; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
+function dust(x, y, n, o = {}){
+  const fx = $('fx'); if(!fx) return;
+  for(let i = 0; i < n; i++){
+    const d = document.createElement('div'), sz = 3 + Math.random()*6, c = o.color || '#8DB77A';
+    d.className = 'puff'; d.style.cssText = `left:${x+(Math.random()-.5)*(o.sx||40)}px;top:${y+(Math.random()-.5)*(o.sy||10)}px;width:${sz}px;height:${sz}px;background:${Math.random() < .35 ? (o.light || 'rgba(238,246,224,.85)') : c}`;
+    fx.appendChild(d);
+    const dx = (Math.random()-.5)*(o.dx||34), dy = o.dy !== undefined ? o.dy*(.7+Math.random()*.6) : -(22+Math.random()*34);
+    if(d.animate) d.animate([{transform:'translate(0,0) scale(.6)', opacity:.8}, {transform:`translate(${dx}px,${dy}px) scale(${1.5+Math.random()})`, opacity:0}], {duration:650+Math.random()*550, easing:'ease-out'}).onfinish = () => d.remove(); else setTimeout(() => d.remove(), 800);
+  }
+}
+function toStage(e){ const r = $('stage').getBoundingClientRect(); return {x:(e.clientX-r.left)/scale, y:(e.clientY-r.top)/scale}; }
+const starsHTML = n => `<span class="star">${'\u2605'.repeat(n)}</span><span class="dim">${'\u2605'.repeat(5-n)}</span>`;
+const barsHTML = e => [['Sweet','sweet','#F2C879'],['Bitter','bitter','#A9876B'],['Umami','umami','#8DB77A'],['Creamy','creamy','#E9D9B5'],['Grassy','grassy','#7FB35A']]
+  .map(([l,k,c]) => `<div class="srow"><span>${l}</span><div class="bar"><div style="width:${clamp((e[k]||0)*10,0,100)}%;background:${c}"></div></div></div>`).join('');
+
+/* ---------- popups ---------- */
+const modals = [];
+function openModal(html, o = {}){
+  const m = document.createElement('div'); m.className = 'modal'; m.innerHTML = `<div class="mcard" style="width:${o.w || 520}px">${html}</div>`;
+  $('layer').appendChild(m);
+  const api = {el:m, card:m.firstChild, close(){ const i = modals.indexOf(api); if(i >= 0) modals.splice(i, 1); if(m.parentNode){ m.remove(); if(o.onClose) o.onClose(); } }};
+  m.addEventListener('pointerdown', e => { if(e.target === m && o.dismiss !== false) api.close(); });
+  m.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); api.close(); });
+  modals.push(api); return api;
+}
+function closeAllModals(){ modals.slice().forEach(m => m.close()); }
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && modals.length) modals[modals.length-1].close(); });
+const mhead = (title, sub = '') => `<div class="mhead"><span>${title}</span><small>${sub}</small><button class="btn" data-close>Close</button></div>`;
+
+function faceSVG(fill, size = 58){ return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#8A6F5A" stroke-width="2.5" stroke-linecap="round"><circle cx="32" cy="34" r="24" fill="${fill}"/><path d="M17 22L27 27M47 22L37 27"/><circle cx="24" cy="32" r="2.5" fill="#4A3B2F"/><circle cx="40" cy="32" r="2.5" fill="#4A3B2F"/><path d="M24 47Q32 40 40 47"/><path d="M12 12Q16 6 20 12M44 10Q48 4 52 10" stroke-width="2"/></svg>`; }
+/* the "what a waste" popup: asks first, then takes the money */
+function wasteDialog(cost, then){
+  if(cost < 0.01){ then(); return; }
+  const tin = (G.bowl && TINS.find(t => t.id === G.bowl.tin)) || TINS[0];
+  const m = openModal(`<div class="wcard">${faceSVG(tin.tin)}<div class="wtitle">${pick(WASTE_TITLES)}</div><div class="wmsg">-${money(cost)}. ${pick(WASTE_LINES)}</div><div class="row" style="justify-content:center"><button class="btn b-main" id="wKeep">Keep it</button><button class="btn b-danger" id="wDump">Dump it</button></div></div>`, {w:340, dismiss:false});
+  snd.err();
+  m.el.querySelector('#wKeep').onclick = () => { snd.click(); m.close(); };
+  m.el.querySelector('#wDump').onclick = () => { m.close(); G.budget = Math.max(0, +(G.budget-cost).toFixed(2)); if(G.budget < LOW_BUDGET) G.staff = true; persist(); updateBudget(); shakeBudget(); then(); say('Fresh start.'); if(G.staff) toast('Staff shift: free practice'); };
+}
+
+/* ---------- character chip in the top bar ---------- */
+function drawChip(){
+  const keep = P; P = G.player || DEFAULT_PLAYER;
+  const name = esc((P.name || '').trim() || 'Barista'), svg = `<svg width="30" height="30" viewBox="-78 -88 156 150" fill="none" stroke="#8A6F5A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${charSVG('happy', false)}</svg>`;
+  P = keep; if($('chip')) $('chip').innerHTML = svg + `<span>${name}</span>`;
+}
+
+/* ---------- menu, how to play, new game ---------- */
+function openMenu(){
+  const m = openModal(`${mhead('Menu')}<div style="display:flex;flex-direction:column;gap:8px">
+    <button class="btn b-main" data-close>Resume</button><button class="btn" data-a="journal">Journal</button><button class="btn" data-a="how">How to play</button>
+    <button class="btn" data-a="sound">Sound: ${G.sound ? 'On' : 'Off'}</button><button class="btn" data-a="save">Save game to file</button><button class="btn" data-a="load">Load game from file</button>
+    <button class="btn b-danger" data-a="new">New game</button></div>`, {w:300});
+  m.el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+    const a = b.dataset.a; snd.click();
+    if(a === 'journal'){ m.close(); openJournal(); } else if(a === 'how'){ m.close(); openHow(); }
+    else if(a === 'sound'){ G.sound = !G.sound; persist(); b.textContent = 'Sound: ' + (G.sound ? 'On' : 'Off'); if(G.sound) snd.ding(); }
+    else if(a === 'save') downloadSave(); else if(a === 'load'){ m.close(); loadFromFile(); } else if(a === 'new'){ m.close(); confirmNew(); }
+  });
+}
+function confirmNew(){
+  const m = openModal(`<div class="wcard" style="animation:none"><div class="wtitle" style="color:#4A3B2F">New game?</div><div class="wmsg">Your journal, shop items and budget will be erased.</div><div class="row" style="justify-content:center"><button class="btn b-main" data-close>Keep playing</button><button class="btn b-danger" id="nErase">Erase</button></div></div>`, {w:340});
+  m.el.querySelector('#nErase').onclick = () => { m.close(); G = defaultGame(); P = {...DEFAULT_PLAYER}; persist(); updateBudget(); drawChip(); G.screen = 0; goto(0); toast('New game'); };
+}
+function openHow(){
+  const ico = {
+    scoop:'<path d="M10 52L50 28Q62 22 66 32Q64 42 52 38" stroke="#8A6F5A" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="62" cy="36" r="3" fill="#8DB77A"/><circle cx="72" cy="28" r="2" fill="#8DB77A"/>',
+    whisk:'<path d="M10 40L22 20L34 44L46 18L58 46L70 22" stroke="#8A6F5A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+    build:'<path d="M26 14H58L54 58H30Z" fill="#F6E7C8" stroke="#8A6F5A" stroke-width="4" stroke-linejoin="round"/><path d="M29 30H55L54 40H30Z" fill="#BFD8A5"/>',
+    serve:'<circle cx="42" cy="36" r="20" fill="#FBDDC9" stroke="#8A6F5A" stroke-width="4"/><path d="M34 42Q42 50 50 42" stroke="#8A6F5A" stroke-width="3" fill="none"/><circle cx="35" cy="32" r="2.5" fill="#4A3B2F"/><circle cx="49" cy="32" r="2.5" fill="#4A3B2F"/>'};
+  const card = (k, t, s) => `<div style="text-align:center;width:112px"><svg width="84" height="68" viewBox="0 0 84 68" style="background:#FBF6EA;border:2px solid #8A6F5A;border-radius:12px">${ico[k]}</svg><div style="font-family:var(--head);font-size:16px;margin-top:4px">${t}</div><div style="font-size:12px;opacity:.8">${s}</div></div>`;
+  openModal(`${mhead('How to play')}<div class="row" style="justify-content:center;gap:12px">${card('scoop','1 Scoop','Scoop, sift')}${card('whisk','2 Whisk','Zigzag fast')}${card('build','3 Build','Pour, layer')}${card('serve','4 Serve','Sip, earn $')}</div><p style="text-align:center;margin:12px 0 0;font-size:14px">Waste costs money. Good drinks pay a bonus.</p>`, {w:520});
+}
+
+/* ---------- journal (recipes, real drinks, save file) ---------- */
+function openJournal(which = 'recipes'){
+  const m = openModal('', {w:600}); let t = which;
+  const draw = () => {
+    const tabs = [['recipes','My drinks'],['real','Real drinks'],['save','Save file']].map(([k,l]) => `<button class="chip ${t === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('');
+    let body = '';
+    if(t === 'recipes') body = G.journal.length ? G.journal.map(e => `<div class="entry"><div><b>${esc(e.name)}</b>${e.real ? ' <span class="chip on" style="font-size:11px;padding:0 7px">Real drink</span>' : ''}<br>${starsHTML(e.stars)}<br>${esc(e.tin)} · ${e.mode === 'iced' ? 'iced' : 'hot'}</div><div>${barsHTML(e)}</div></div>`).join('') : '<p>No drinks yet. Serve one and it appears here.</p>';
+    else if(t === 'real') body = Object.entries(REAL_SETS).map(([set, ids]) => { const got = ids.filter(i => G.collection.includes(i)).length; return `<h4>${set[0].toUpperCase()+set.slice(1)}: ${got}/${ids.length} <span style="opacity:.6;font-family:var(--body);font-size:12px">(set bonus ${money(SET_BONUS[set])})</span></h4><div class="row">${ids.map(i => { const r = RECIPES.find(x => x.id === i), ok = G.collection.includes(i); return `<span class="chip ${ok ? 'on' : ''}" title="${esc(r.hint)}">${ok ? '\u2713 ' : '\u25CB '}${esc(r.name)}</span>`; }).join('')}</div>`; }).join('');
+    else body = `<p>Your game saves itself in this browser. To keep a copy or move to another device, save a file.</p>
+      <div class="row" style="gap:10px"><button class="btn b-main" data-a="save">Save to file</button><button class="btn" data-a="load">Load from file</button></div>
+      <p style="font-size:13px;opacity:.75">File name: matcha-game-save.json. It holds your barista, budget, shop items and journal.</p>`;
+    m.card.innerHTML = `${mhead('Journal', G.journal.length + ' drinks')}<div class="row" style="margin-bottom:8px">${tabs}</div><div>${body}</div>`;
+    m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
+    m.card.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { snd.click(); t = b.dataset.t; draw(); });
+    m.card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { snd.click(); if(b.dataset.a === 'save') downloadSave(); else { m.close(); loadFromFile(); } });
+  };
+  draw(); return m;
+}
+
+/* ---------- tool shop (first and last page only) ---------- */
+function shopState(tool, row){
+  const id = row[0], price = row[3], tier = row[2];
+  if(G.equip[tool] === id) return 'eq';
+  if(G.owned[tool].includes(id)) return 'own';
+  if(tier === 'Legendary' && G.recipesMade < 10) return 'lock';
+  return G.budget >= price ? 'buy' : 'poor';
+}
+function openShop(startTool = 'chawan'){
+  const m = openModal('', {w:720}); let tl = startTool;
+  const draw = () => {
+    const T = TOOLS.find(x => x.id === tl);
+    const tabs = TOOLS.map(x => `<button class="chip ${x.id === tl ? 'on' : ''}" data-tool="${x.id}">${x.label}</button>`).join('');
+    const cards = T.rows.map(r => {
+      const st = shopState(tl, r), label = {eq:'Equipped', own:'Equip', buy:'$' + r[3], poor:'$' + r[3], lock:'Needs 10 recipes'}[st], extra = st === 'poor' ? `<div style="font-size:10px;color:#B5523B">save ${money(r[3]-G.budget)} more</div>` : '';
+      return `<div class="tcard ${st === 'eq' ? 'eq' : ''}"><span class="tier" style="background:${TIER_COLOR[r[2]]}">${r[2]}</span><svg width="140" height="72" viewBox="-72 -38 144 76" fill="none" stroke="#8A6F5A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" style="margin-top:12px"><defs>${MESH}</defs>${T.draw(r[0])}</svg><div class="nm">${esc(r[1])}</div><button class="btn ${st === 'buy' ? 'b-main' : ''} ${st === 'poor' || st === 'lock' ? 'poor' : ''}" data-id="${r[0]}" ${st === 'eq' || st === 'poor' || st === 'lock' ? 'disabled' : ''}>${label}</button>${extra}</div>`;
+    }).join('');
+    m.card.innerHTML = `${mhead('Tool shop', `${T.label} (${T.sub}) · Budget ${money(G.budget)}`)}<div class="row" style="margin-bottom:8px">${tabs}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${cards}</div>`;
+    m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
+    m.card.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { snd.click(); tl = b.dataset.tool; draw(); });
+    m.card.querySelectorAll('.tcard .btn').forEach(b => b.onclick = () => {
+      const row = T.rows.find(r => r[0] === b.dataset.id), st = shopState(tl, row);
+      if(st === 'own'){ G.equip[tl] = row[0]; snd.pop(); toast(`${row[1]} equipped`); }
+      else if(st === 'buy'){ G.budget = +(G.budget-row[3]).toFixed(2); G.owned[tl].push(row[0]); G.equip[tl] = row[0]; snd.coin(); updateBudget(); toast(`New ${T.label.toLowerCase()}! Equipped.`); }
+      persist(); draw();
+    });
+  };
+  draw(); return m;
+}
+
+/* ---------- shell: top bar, hint, bottom bar ---------- */
+const SHELL = `<div id="scr"></div><div id="fx"></div>
+<div id="topbar"><div id="track"></div><button id="chip" aria-label="Your barista"></button>
+ <div id="bud"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#F2C94C" stroke="#8A6F5A" stroke-width="1.8"/><path d="M8 4.5v7M5.8 6.5h4.4" stroke="#8A6F5A" stroke-width="1.5" stroke-linecap="round"/></svg><span id="budN">$0.00</span></div>
+ <button class="btn" id="bJour">Journal</button><button class="btn" id="bMenu" aria-label="Menu"><svg width="18" height="14" viewBox="0 0 18 14"><path d="M1 2h16M1 7h16M1 12h16" stroke="#8A6F5A" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+<div id="hint" class="card"></div>
+<div id="bottom"><button class="btn" id="bBack">&larr; Back</button><div id="tools"></div><button class="btn b-danger" id="bOver">Start over</button><button class="btn b-main" id="bMain">Next &rarr;</button></div>
+<div id="layer"></div><div id="toast"></div>`;
+
+function renderTracker(){
+  $('track').innerHTML = STEPS.map((n, i) => `<button class="pill ${i === cur ? 'on' : i < G.stage ? 'done' : i > G.stage ? 'off' : ''}" data-i="${i}">${i < G.stage && i !== cur ? '\u2713 ' : ''}${n}</button>`).join('');
+  $('track').querySelectorAll('.pill').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(i <= G.stage && i !== cur){ snd.click(); go(i); } });
+}
+function setBar(c = {}){
+  if(c.tools !== undefined) $('tools').innerHTML = c.tools;
+  if(c.main){ const b = $('bMain'); if(c.main.label !== undefined) b.innerHTML = c.main.label; if(c.main.enabled !== undefined) b.disabled = !c.main.enabled; }
+  if(c.over){ const b = $('bOver'); if(c.over.label !== undefined) b.textContent = c.over.label; if(c.over.enabled !== undefined) b.disabled = !c.over.enabled; }
+  if(c.back) $('bBack').disabled = !c.back.enabled;
+}
+const PAGES = ['index.html','scoop.html','whisk.html','build.html','serve.html'];
+let PAGE = 0;
+/* add a page's file name here when its html is added to the game */
+const PAGES_READY = ['index.html','scoop.html'];
+function go(i){   /* every step is its own html page; the game state is saved first */
+  if(i === cur) return;
+  if(!PAGES_READY.includes(PAGES[i])){ snd.click(); toast(`${STEPS[i]} page is coming next`); return; }
+  if(curScreen && curScreen.leave) curScreen.leave();
+  G.screen = i; persist(); location.href = PAGES[i];
+}
+function goto(i){ if(i === cur) enterPage(i); else go(i); }
+function enterPage(i){
+  if(curScreen && curScreen.leave) curScreen.leave();
+  cur = i; G.screen = i; persist(); curScreen = SCREENS[i]; rootEl.innerHTML = ''; $('fx').innerHTML = '';
+  rootEl.className = (i >= 1 && i < G.stage) ? 'locked' : '';
+  setBar({tools:'', main:{label:'Next &rarr;', enabled:true}, over:{label:'Start over', enabled:false}, back:{enabled:i > 0}});
+  curScreen.enter(rootEl); if(curScreen.bar){ const bc = curScreen.bar(); setBar(bc); if(bc.init) bc.init(); }
+  renderTracker(); updateBudget();
+}
+function placeholder(i){   /* used for steps that are not built yet */
+  return {name:STEPS[i], enter(root){ root.innerHTML = `<div class="card" style="left:200px;top:150px;width:400px;text-align:center;padding:22px"><div style="font-family:var(--head);font-size:26px">${STEPS[i]}</div><div style="margin-top:8px">This page arrives in the next piece of code.</div></div>`; say('Coming next.'); },
+    main(){ if(i < 4){ G.stage = Math.max(G.stage, i+1); persist(); go(i+1); } }, bar(){ return {main:{label:i < 4 ? 'Next &rarr;' : 'Done', enabled:i < 4}}; }};
+}
+function fit(){ scale = Math.min(1, (window.innerWidth-24)/800); $('stage').style.transform = `scale(${scale})`; $('wrap').style.width = 800*scale+'px'; $('wrap').style.height = 500*scale+'px'; }
+function boot(){
+  G = loadGame(); P = G.player || {...DEFAULT_PLAYER};
+  const stage = $('stage'); stage.innerHTML = SHELL; rootEl = $('scr');
+  PAGE = +(document.body.dataset.page || 0);
+  if(PAGE > G.stage){ location.replace(PAGES[G.stage]); return; }   /* cannot skip ahead */
+  if(!SCREENS[PAGE]) SCREENS[PAGE] = placeholder(PAGE);
+  $('bBack').onclick = () => { snd.click(); if(curScreen.back) curScreen.back(); else go(cur-1); };
+  $('bMain').onclick = () => { snd.click(); if(curScreen.main) curScreen.main(); };
+  $('bOver').onclick = () => { snd.click(); if(curScreen.over) curScreen.over(); };
+  $('bJour').onclick = () => { snd.click(); openJournal(); }; $('bMenu').onclick = () => { snd.click(); openMenu(); };
+  $('chip').onclick = () => { if(G.stage >= 0 && cur !== 0){ snd.click(); go(0); } };
+  addEventListener('resize', fit); addEventListener('pagehide', persist);
+  fit(); drawChip(); updateBudget(); enterPage(PAGE);
+}
+
+/* ===== screen_barista.js : page 1, make your barista ===== */
+const BARISTA = (() => {
+  let mood = 'happy';
+  const SVGA2 = 'fill="none" stroke="#8A6F5A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+  const keep = () => { G.player = P; persist(); drawChip(); };
+  function drawPreview(){
+    $('prev').innerHTML = `<svg width="330" height="206" viewBox="0 0 330 206" ${SVGA2}><defs><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
+      <ellipse cx="165" cy="198" rx="104" ry="8" fill="rgba(0,0,0,.06)" stroke="none"/><g transform="translate(165 98) scale(.95)" filter="url(#wob)">${charSVG(mood)}</g></svg>`;
+  }
+  function renderPanel(){
+    $('tabs').innerHTML = ['Skin','Hair','Face','Outfit','Extras'].map(t => `<button class="tabbtn ${t === tab ? 'on' : ''}" data-tab="${t}">${t}</button>`).join('');
+    $('panel').innerHTML = panelHTML();
+  }
+  function render(){ drawPreview(); renderPanel(); root().querySelectorAll('#preset button').forEach(b => b.classList.toggle('on', b.dataset.p === P.preset)); }
+  const root = () => $('scr');
+  function randomize(){
+    const r = Math.random, n = a => Math.floor(r()*a.length);
+    Object.assign(P, {skin:Math.floor(r()*12), under:Math.floor(r()*101), hair:pick(HAIRS)[0], hairC:n(HAIRC), cover:n(COVER), eyes:pick(['round','almond','curved','sleepy']), eyeC:n(EYEC), face:pick(['round','oval','square']),
+      brows:pick(['soft','thick','arched','soft']), fhair:r() < .2 ? pick(['stubble','mustache','beard']) : 'none', freckles:r() < .25, mark:r() < .2, blush:r() < .8, vitiligo:r() < .08, scar:r() < .08,
+      glasses:r() < .3 ? pick(['round','square']) : 'none', acc:r() < .25 ? pick(['clip','bow']) : 'none', hat:r() < .2 ? pick(['beanie','cap','headband','crown']) : 'none', hatC:n(COVER),
+      ear:r() < .3 ? pick(['studs','hoops']) : 'none', hearing:r() < .06, shirt:n(SHIRT), apron:n(APRON), top:pick(['crew','crew','collar','turtle']), pattern:pick(['plain','plain','stripes','dots']), build:pick(['slim','avg','broad'])});
+    keep(); render();
+  }
+  return {
+    name:'Barista',
+    enter(r){
+      P = G.player || (G.player = {...DEFAULT_PLAYER}); mood = 'happy';
+      r.innerHTML = `<div class="card" style="left:24px;top:106px;width:340px;height:336px"></div>
+        <div class="seg sm" id="preset" style="position:absolute;left:44px;top:114px;width:300px"><button data-p="girl">Girl</button><button data-p="boy">Boy</button><button data-p="blank">Blank</button></div>
+        <div id="prev" style="position:absolute;left:29px;top:146px;width:330px;height:206px"></div>
+        <div class="seg sm" id="mood" style="position:absolute;left:104px;top:356px;width:200px;height:24px"><button data-m="happy" class="on">happy</button><button data-m="love">loves it</button><button data-m="yuck">yuck</button></div>
+        <input class="txt" id="nm" maxlength="16" placeholder="Name your barista" aria-label="Character name" autocomplete="off" style="position:absolute;left:44px;top:388px;width:300px;height:32px">
+        <div style="position:absolute;left:46px;top:424px;font-size:11px;opacity:.7">Any name, any language. Up to 16 letters.</div>
+        <div class="card" style="left:378px;top:54px;width:398px;height:388px"></div>
+        <div id="tabs" style="position:absolute;left:392px;top:62px;display:flex;gap:6px"></div>
+        <div id="panel" style="position:absolute;left:392px;top:98px;width:372px;height:336px;overflow-y:auto;padding-right:4px"></div>`;
+      $('nm').value = P.name || '';
+      $('tabs').onclick = e => { const t = e.target.closest('[data-tab]'); if(t){ snd.click(); tab = t.dataset.tab; renderPanel(); } };
+      $('panel').onclick = e => {
+        const el = e.target.closest('[data-k],[data-t],[data-tex]'); if(!el) return; snd.pop();
+        if(el.dataset.tex){ tex = el.dataset.tex; renderPanel(); return; }
+        if(el.dataset.t) P[el.dataset.t] = !P[el.dataset.t]; else if(el.dataset.n !== undefined) P[el.dataset.k] = +el.dataset.n; else P[el.dataset.k] = el.dataset.v;
+        keep(); render();
+      };
+      $('panel').oninput = e => { if(e.target.id === 'under'){ P.under = +e.target.value; keep(); drawPreview(); } };
+      $('preset').onclick = e => { const b = e.target.closest('[data-p]'); if(!b) return; snd.pop(); P.preset = b.dataset.p; Object.assign(P, PRESETS[P.preset]); keep(); render(); };
+      $('mood').onclick = e => { const b = e.target.closest('[data-m]'); if(!b) return; snd.click(); mood = b.dataset.m; $('mood').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawPreview(); };
+      $('nm').oninput = e => { P.name = e.target.value; keep(); drawPreview(); };
+      render(); say('Any look. Any name.');
+    },
+    bar(){
+      return {tools:`<button class="btn" id="tSurprise">Surprise me</button><button class="btn" id="tRandom">Random</button><button class="btn b-pick" id="tShop" style="min-width:104px">Shop <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5h12l-1 9H3zM5.5 5V4a2.5 2.5 0 0 1 5 0v1"/></svg></button>`,
+        main:{label:'Start brewing &rarr;', enabled:true}, init(){
+          $('tSurprise').onclick = () => { snd.pop(); P.name = pick(NAMES); $('nm').value = P.name; keep(); drawPreview(); };
+          $('tRandom').onclick = () => { snd.pop(); randomize(); };
+          $('tShop').onclick = () => { snd.click(); openShop(); };
+        }};
+    },
+    main(){ G.player = P; G.stage = Math.max(G.stage, 1); persist(); snd.ding(); go(1); }
+  };
+})();
+SCREENS[0] = BARISTA;
+
+/* ===== screen_scoop.js : page 2, scoop and sift ===== */
+const SCOOP = (() => {
+  const CAP = 3, TIN_C = {x:170, y:372}, BOWL_C = {x:410, y:322};
+  const TICKETS = [{n:'light', g:1.5}, {n:'regular', g:2}, {n:'strong', g:3}];
+  const IDS = {scoop:'iScoop', spoon:'iSpoon', sifter:'iSifter'};
+  const HOT = {scoop:{x:22, y:44, rot:-55}, spoon:{x:30, y:26, rot:-22}, sifter:{x:62, y:40, rot:0}};
+  const REST = {scoop:{x:570, y:348, rot:-6}, spoon:{x:630, y:292, rot:-4}, sifter:{x:598, y:212, rot:-4}};
+  const NAMES_FIRST = {scoop:'Chashaku · bamboo scoop', spoon:'Press spoon', sifter:'Furui · sifter'};
+  let tools = {}, filling = false, raf = 0, ft = 0, ph = 0, lastPuff = 0, lastFall = 0, spillWarned = false, settle = 0, lastG = -1, beadTimer = 0, sprinkled = 0;
+  const A = 'fill="none" stroke="#8A6F5A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+  const inEll = (p, cx, cy, rx, ry) => ((p.x-cx)/rx)**2 + ((p.y-cy)/ry)**2 <= 1;
+  const overTin = p => inEll(p, TIN_C.x, TIN_C.y+1, 84, 27), overBowl = p => inEll(p, 410, 326, 88, 28);
+  const B = () => G.bowl, locked = () => G.stage > 1, beads = () => furuiBeads(G.equip.furui);
+  const newBowl = () => ({tin:G.tinsOwned[0] || 'saemidori', grams:0, mesh:0, stuck:0, raw:0, loaded:0, sifterOn:false, docked:false, dens:.88+Math.random()*.24, ticket:pick(TICKETS)});
+  const tinOf = () => TINS.find(t => t.id === B().tin) || TINS[0];
+  const addCost = c => { if(!G.staff) G.cost.bowl = +(G.cost.bowl + c).toFixed(4); };
+  const pendingAll = () => G.staff ? 0 : G.cost.bowl + G.cost.whisk + G.cost.glass;
+  const usedAny = () => { const b = B(); return b.grams + b.mesh + b.stuck + b.loaded > .05; };
+  const first = k => { if(!G.seen[k]){ G.seen[k] = true; persist(); toast(NAMES_FIRST[k]); } };
+  const moundSize = g => g > .02 ? [Math.min(52, 6+g*12), Math.min(8, 1.5+g*1.6)] : [0, 0];
+
+  /* ----- drawing ----- */
+  function sceneSVG(){
+    const grain = [-200,0,200,330,470,600,800,1000].map(x => `<path d="M400 232L${x} 500"/>`).join('');
+    return `<svg width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0">
+      <rect width="800" height="232" fill="#F3EBDD" stroke="none"/><rect y="232" width="800" height="268" fill="#E3C9A8" stroke="none"/>
+      <g stroke="#C9A98A" stroke-width="1.5" opacity=".6">${grain}</g><path d="M0 232H800"/><path d="M30 206H400" stroke-width="4"/>
+      <g id="box" class="boxBtn ${locked() ? '' : 'bob'}"><title>Open the matcha box</title><rect x="262" y="146" width="118" height="60" rx="8" fill="#D9B99B"/><rect x="256" y="136" width="130" height="18" rx="6" fill="#C9A98A"/>
+        <path d="M270 170H372M270 188H372" stroke="#B89878" stroke-width="1.5"/><rect x="283" y="160" width="76" height="30" rx="6" fill="#FBF6EA"/><text x="321" y="181" text-anchor="middle" font-size="17" fill="#8A6F5A" stroke="none" font-family="Itim">Matcha</text></g>
+      <text x="321" y="224" text-anchor="middle" font-size="13" fill="#8A6F5A" stroke="none" font-family="Mali">tap the box to pick a tin</text>
+      <path d="M260 405L560 405L520 340L300 340Z" fill="#FBF6EA"/><path d="M260 405V428H560V405" fill="#EFE4D0"/>
+      <rect x="352" y="406" width="116" height="20" rx="6" fill="#EAF3E3" stroke-width="2"/><text id="gtxt" x="410" y="422" text-anchor="middle" font-size="18" fill="#3C5A3A" stroke="none" font-family="Itim">0.0 g</text>
+      <g transform="translate(410 352) scale(1.2)">${chawanSVG(G.equip.chawan, '#EDE3D0')}</g>
+      <ellipse id="mound" cx="410" cy="331" rx="0" ry="0" stroke-width="2"/><ellipse id="zS" class="zone" cx="410" cy="326" rx="90" ry="29"/>
+      <path id="tbody" d="M90 372V420Q170 446 250 420V372" stroke-width="2.5"/><ellipse cx="170" cy="372" rx="80" ry="24" fill="#FBF6EA"/>
+      <ellipse id="tpow" cx="170" cy="374" rx="66" ry="16" stroke-width="2"/><text id="tlabel" x="170" y="422" text-anchor="middle" font-size="16" fill="#8A6F5A" stroke="none" font-family="Itim"></text>
+      <ellipse id="zT" class="zone" cx="170" cy="373" rx="84" ry="27"/></svg>`;
+  }
+  const scoopSVG = () => `<svg width="200" height="98" viewBox="0 0 200 100" ${A}>${chashakuSVG(G.equip.chashaku)}<path id="dab" d="M24 46Q32 52 40 50" stroke="#8DB77A" stroke-width="6" opacity="0"/></svg>`;
+  const sifterSVG = seed => `<svg width="170" height="80" viewBox="-62 -40 170 80" ${A}><defs>${MESH}</defs>${furuiSVG(G.equip.furui, seed)}<ellipse id="smound" cx="0" cy="-3" rx="0" ry="0" stroke-width="2"/></svg>`;
+  const spoonSVG = () => `<svg width="150" height="50" viewBox="0 0 150 56" ${A}><path d="M52 30L140 34" stroke="#8A6F5A" stroke-width="12"/><path d="M52 30L140 34" stroke="#EFE4D0" stroke-width="7"/><ellipse cx="30" cy="28" rx="24" ry="17" fill="#EFE4D0" stroke="#8A6F5A" stroke-width="2.5"/></svg>`;
+
+  function render(){
+    const b = B(), t = tinOf(), set = (id, o) => { const e = $(id); if(e) for(const k in o) e.setAttribute(k, o[k]); };
+    set('tbody', {fill:t.tin}); set('tpow', {fill:t.pow}); set('mound', {fill:t.pow}); set('smound', {fill:t.pow}); set('dab', {stroke:t.pow, 'stroke-width':3 + b.loaded*5, opacity:b.loaded ? 1 : 0});
+    if($('tlabel')) $('tlabel').textContent = t.cult;
+    let [rx, ry] = moundSize(b.grams); set('mound', {rx, ry});
+    [rx, ry] = moundSize((b.mesh + b.stuck)*.8); set('smound', {rx:rx*.9, ry:ry*1.2});
+    const g = $('gtxt');
+    if(g && b.grams !== lastG){ lastG = b.grams; clearTimeout(settle); if(b.grams < .05) g.textContent = '0.0 g'; else { g.textContent = Math.max(0, b.grams + (Math.random()-.5)*.4).toFixed(1) + ' g'; settle = setTimeout(() => { if($('gtxt')) $('gtxt').textContent = b.grams.toFixed(1) + ' g'; }, 350); } }
+    $('tinPrompt').style.display = b.docked && !locked() ? 'block' : 'none';
+    $('fillbar').style.display = (b.docked || b.loaded) && !locked() ? 'block' : 'none'; $('fillin').style.width = Math.min(100, b.loaded/CAP*100) + '%';
+    $('ticket').innerHTML = `<b style="font-family:var(--head);font-size:16px;font-weight:400">${esc(t.name)}</b><br>${esc(t.grade)}<br>Ticket: <b>${b.ticket.n}</b> · ${b.ticket.g.toFixed(1)} g`;
+    setBar({main:{enabled:b.grams >= .5 || locked()}, over:{enabled:usedAny() || pendingAll() > 0}});
+  }
+
+  /* ----- generic draggable tool ----- */
+  const setZones = (kind, on, p) => { $('zT').classList.toggle('show', on && kind === 'scoop'); $('zS').classList.toggle('show', on && kind !== 'spoon'); $('zT').classList.toggle('hot', on && kind === 'scoop' && overTin(p)); $('zS').classList.toggle('hot', on && overBowl(p)); };
+  function place(el, x, y, anim){ el.style.transition = anim ? 'left .25s ease, top .25s ease, transform .2s ease' : 'transform .12s ease'; el.style.left = x + 'px'; el.style.top = y + 'px'; }
+  function makeTool(kind, cb){
+    const el = $(IDS[kind]), h = HOT[kind], r = REST[kind];
+    el.style.transformOrigin = `${h.x}px ${h.y}px`;
+    const home = () => { place(el, r.x, r.y, true); el.style.transform = `rotate(${r.rot}deg)`; };
+    const dock = () => { place(el, TIN_C.x-h.x, TIN_C.y-h.y, true); el.style.transform = 'rotate(-38deg)'; };
+    const seat = () => { place(el, BOWL_C.x-h.x, BOWL_C.y-h.y, true); el.style.transform = 'rotate(0deg)'; };
+    tools[kind] = {home, dock, seat, el};
+    let held = false, last = null, tipP = {x:0, y:0};
+    const move = e => {
+      const p = toStage(e), dt = Math.max(1, e.timeStamp - (last ? last.t : e.timeStamp-16)), dist = last ? Math.hypot(p.x-last.x, p.y-last.y) : 0;
+      place(el, p.x-h.x, p.y-h.y, false); tipP = p; setZones(kind, true, p);
+      if(cb.move) cb.move(p, dist, dist/dt); last = {x:p.x, y:p.y, t:e.timeStamp};
+    };
+    el.addEventListener('pointerdown', e => { if(locked()) return; if(el.setPointerCapture) try{ el.setPointerCapture(e.pointerId); }catch(x){} held = true; last = null; first(kind); if(cb.grab) cb.grab(); el.style.transform = `rotate(${h.rot}deg)`; move(e); });
+    el.addEventListener('pointermove', e => { if(held) move(e); });
+    const up = () => { if(!held) return; held = false; setZones(kind, false, tipP); const res = cb.drop ? cb.drop(tipP) : null; if(res === 'dock') dock(); else if(res === 'seat') seat(); else home(); render(); persist(); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    if(kind === 'sifter' && B().sifterOn) seat(); else if(kind === 'scoop' && B().docked) dock(); else home();
+  }
+  function redrawSifter(){ const el = tools.sifter && tools.sifter.el; if(el){ el.innerHTML = sifterSVG(performance.now()/180); render(); } }
+
+  /* ----- the three tools ----- */
+  function setupTools(){
+    makeTool('scoop', {
+      grab(){ B().docked = false; },
+      move(p, dist, speed){ const b = B(); if(b.loaded && speed > 1.4){ b.loaded *= 1 - Math.min(.06, (speed-1.4)*.03); if(!spillWarned){ spillWarned = true; say('Too fast! Spilled.'); } } },
+      drop(p){
+        const b = B(); spillWarned = false; b.docked = false;
+        if(overTin(p)){ b.docked = true; dust(TIN_C.x, TIN_C.y+14, 7, {sx:90, sy:8, color:tinOf().pow}); snd.scoop(); say('Hold the tin to scoop.'); return 'dock'; }
+        if(overBowl(p)){
+          if(!b.loaded){ say('Scoop is empty.'); return; }
+          if(!b.sifterOn){ b.grams += b.loaded; b.raw += b.loaded; b.loaded = 0; dust(410, 330, 10, {sx:100, color:tinOf().pow}); snd.pop(); say('Unsifted! Lumps later.'); }
+          else { const sf = .06 + Math.random()*.12; b.mesh += b.loaded*(1-sf); b.stuck += b.loaded*sf; b.loaded = 0; dust(410, 318, 9, {sx:100, color:tinOf().pow}); snd.pop(); say(beads() ? 'Shake the sifter.' : 'Rub the spoon.'); }
+        } else say('Drop it on the mesh.');
+      }
+    });
+    makeTool('spoon', {
+      move(p, dist){
+        const b = B(); if(beads() || !b.sifterOn || !overBowl(p) || dist <= 0 || b.mesh <= 0) return;
+        const pass = Math.min(b.mesh, dist*.01); b.mesh -= pass; b.grams += pass;
+        const now = performance.now(); if(now-lastFall > 55){ lastFall = now; dust(p.x, 330, 2, {sx:30, sy:4, dy:26, dx:12, color:tinOf().pow}); snd.whisk(); }
+        if(b.mesh < .02) say(b.stuck > .05 ? 'A few bits stay.' : 'All through!'); render();
+      }
+    });
+    makeTool('sifter', {
+      grab(){ const b = B(); b.sifterOn = false; if(beads()){ clearInterval(beadTimer); beadTimer = setInterval(redrawSifter, 70); } },
+      move(p, dist){
+        const b = B(); if(!beads() || !overBowl(p) || dist <= 0 || b.mesh <= 0) return;
+        const pass = Math.min(b.mesh, dist*.016); b.mesh -= pass; b.grams += pass;
+        const now = performance.now(); if(now-lastFall > 55){ lastFall = now; dust(p.x, 334, 2, {sx:50, sy:4, dy:24, dx:12, color:tinOf().pow}); snd.whisk(); }
+        if(b.mesh < .02) say(b.stuck > .05 ? 'A few bits stay.' : 'All through!'); render();
+      },
+      drop(p){
+        clearInterval(beadTimer); if(beads()) redrawSifter(); const b = B();
+        if(overBowl(p)){ b.sifterOn = true; say(b.docked || b.loaded || b.mesh > 0 ? (beads() ? 'Shake it over the bowl.' : 'Rub the spoon.') : 'Now scoop the matcha.'); snd.pop(); return 'seat'; }
+        b.sifterOn = false; say('Set the furui on the bowl.');
+      }
+    });
+    $('iSpoon').style.display = beads() ? 'none' : 'block';
+  }
+
+  /* ----- hold the tin to fill the scoop ----- */
+  function fillLoop(){
+    if(!filling) return; const b = B(), now = performance.now(), dt = Math.min(.05, (now-ft)/1000); ft = now;
+    const wob = .65 + .7*(.5 + .5*Math.sin(now/1000*4.3 + ph)), d = Math.min(CAP - b.loaded, .8*b.dens*wob*dt);
+    b.loaded += d; addCost(COST.matcha(d, tinOf()));
+    if(now-lastPuff > 70){ lastPuff = now; dust(TIN_C.x, TIN_C.y+12, 2, {sx:80, sy:8, color:tinOf().pow}); if(now-sprinkled > 220){ sprinkled = now; snd.scoop(); } }
+    render(); raf = requestAnimationFrame(fillLoop);
+  }
+  function stopFill(){
+    if(!filling) return; filling = false; cancelAnimationFrame(raf); const b = B(), extra = Math.min(CAP - b.loaded, Math.random()*.15); b.loaded += extra; addCost(COST.matcha(extra, tinOf()));
+    say(b.loaded >= CAP ? 'Overflowing! Drop it on the mesh.' : b.loaded > 1.15 ? 'A big, heaped scoop!' : b.loaded < .5 ? 'A shallow scoop.' : 'Nice scoop. To the mesh.'); render(); persist();
+  }
+
+  /* ----- the matcha box: scroll the tins, hover or tap for details ----- */
+  function openTinBox(){
+    let selId = B().tin; const m = openModal('', {w:660});
+    const dots = n => '\u25CF'.repeat(n) + '\u25CB'.repeat(5-n);
+    const draw = () => {
+      const t = TINS.find(x => x.id === selId), own = G.tinsOwned.includes(t.id), inUse = t.id === B().tin;
+      const tiles = TINS.map(x => `<div class="tin ${G.tinsOwned.includes(x.id) ? '' : 'locked'} ${x.id === selId ? 'sel' : ''}" data-id="${x.id}"><div class="body" style="background:${x.tin}"></div><div class="lid"></div><div class="lbl">${esc(x.cult)}</div>${G.tinsOwned.includes(x.id) ? '' : '<div class="tag">Locked</div>'}</div>`).join('');
+      const btn = locked() ? '<button class="btn" disabled>Start over to change</button>' : inUse ? '<button class="btn" disabled>In use</button>' : own ? '<button class="btn b-main" id="tUse">Use this matcha</button>' : G.budget >= t.unlock ? `<button class="btn b-main" id="tBuy">Unlock ${money(t.unlock)}</button>` : `<button class="btn" disabled>Unlock ${money(t.unlock)} (save ${money(t.unlock-G.budget)} more)</button>`;
+      m.card.innerHTML = `${mhead('Matcha box', 'Scroll, hover or tap a tin')}<div class="tins" id="tins">${tiles}</div>
+        <div style="border:2px solid var(--line);border-radius:12px;background:#FBF6EA;padding:10px 14px;margin-top:6px;display:grid;grid-template-columns:1fr 190px;gap:12px;align-items:center">
+          <div><div style="font-family:var(--head);font-size:20px">${esc(t.name)}</div><div style="font-size:13px;opacity:.8">${esc(t.grade)} · ${money(t.price)} per gram</div><div style="margin-top:4px">${esc(t.note)}</div></div>
+          <div style="font-size:13px"><div>Sweet <span class="dots">${dots(t.sweet)}</span></div><div>Bitter <span class="dots">${dots(t.bitter)}</span></div><div>Umami <span class="dots">${dots(t.umami)}</span></div><div>Creamy <span class="dots">${dots(t.creamy)}</span></div><div>Grassy <span class="dots">${dots(t.grassy)}</span></div></div></div>
+        <div style="margin-top:10px;text-align:right">${btn}</div>`;
+      m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
+      m.card.querySelectorAll('.tin').forEach(el => { el.onclick = () => { snd.click(); selId = el.dataset.id; const sc = m.card.querySelector('#tins').scrollLeft; draw(); m.card.querySelector('#tins').scrollLeft = sc; }; });
+      const use = m.card.querySelector('#tUse'), buy = m.card.querySelector('#tBuy');
+      if(use) use.onclick = () => { m.close(); chooseTin(t.id); };
+      if(buy) buy.onclick = () => { G.budget = +(G.budget - t.unlock).toFixed(2); G.tinsOwned.push(t.id); snd.coin(); updateBudget(); persist(); toast(`${t.name} unlocked!`); draw(); };
+    };
+    draw();
+  }
+  function chooseTin(id){
+    const swap = () => { const keep = G.bowl; G.bowl = newBowl(); G.bowl.tin = id; G.bowl.ticket = keep ? keep.ticket : G.bowl.ticket; G.cost.bowl = 0; persist(); enterPage(1); say(`${tinOf().name}. Set the sifter.`); snd.pop(); };
+    if(usedAny() || G.cost.bowl > 0) wasteDialog(pendingAll(), swap); else swap();
+  }
+
+  /* ----- screen ----- */
+  return {
+    name:'Scoop',
+    enter(r){
+      if(!G.bowl) G.bowl = newBowl(); if(!G.seen) G.seen = {};
+      if(!locked() && !usedAny() && G.cost.bowl === 0 && G.budget < LOW_BUDGET && !G.staff){ G.staff = true; toast('Staff shift: free practice'); }
+      r.innerHTML = sceneSVG() + `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(138,111,90,.2));pointer-events:none"></div>
+        <div class="card" id="ticket" style="left:560px;top:54px;width:210px;height:88px;padding:6px 12px;font-size:13px;line-height:1.3"></div>
+        <div id="tinHit" style="left:86px;top:346px;width:168px;height:90px" aria-label="Hold to scoop matcha"></div>
+        <div id="tinPrompt" style="left:28px;top:300px">Hold the tin to scoop &darr;</div>
+        <div id="fillbar" style="left:90px;top:438px;width:160px"><div id="fillin"></div></div>
+        <div id="iSifter" class="tool" style="width:170px;height:80px" role="img" aria-label="Furui, the sifter. Drag it onto the bowl.">${sifterSVG(0)}</div>
+        <div id="iSpoon" class="tool" style="width:150px;height:50px" role="img" aria-label="Press spoon. Rub it over the sifter.">${spoonSVG()}</div>
+        <div id="iScoop" class="tool" style="width:200px;height:98px" role="img" aria-label="Chashaku, the bamboo scoop.">${scoopSVG()}</div>`;
+      lastG = -1; setupTools();
+      $('box').onclick = () => { snd.click(); openTinBox(); };
+      const hit = $('tinHit');
+      hit.addEventListener('pointerdown', e => {
+        if(locked()) return; const b = B();
+        if(!b.docked){ say('Drop the scoop in the tin.'); return; }
+        if(hit.setPointerCapture) try{ hit.setPointerCapture(e.pointerId); }catch(x){}
+        filling = true; ph = Math.random()*6.28; ft = performance.now(); fillLoop();
+      });
+      hit.addEventListener('pointerup', stopFill); hit.addEventListener('pointercancel', stopFill);
+      render();
+      say(locked() ? 'Done. Start over to redo.' : B().grams > 0 || B().mesh > 0 ? 'Keep going.' : 'Set the furui on the bowl.');
+    },
+    leave(){ cancelAnimationFrame(raf); filling = false; clearInterval(beadTimer); clearTimeout(settle); persist(); },
+    bar(){
+      return {tools:`<button class="btn b-pick" id="tTin" style="min-width:150px">Matcha tin <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" stroke="#8A6F5A" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>`,
+        main:{label:'Next &rarr;', enabled:B().grams >= .5 || locked()}, over:{label:'Start over', enabled:usedAny() || pendingAll() > 0},
+        init(){ $('tTin').onclick = () => { snd.click(); openTinBox(); }; }};
+    },
+    main(){
+      const b = B();
+      if(!locked()){
+        if(b.grams < .5){ toast('Scoop some matcha first'); snd.err(); return; }
+        if(b.mesh > .15){ toast('Press the rest through'); snd.err(); return; }
+        const d = b.grams - b.ticket.g; say(`${b.grams.toFixed(1)} g: ` + (Math.abs(d) <= .3 ? 'Perfect!' : d < 0 ? 'A bit light.' : 'Too strong.')); snd.ding();
+        G.stage = Math.max(G.stage, 2); persist();
+      }
+      go(2);
+    },
+    over(){
+      wasteDialog(pendingAll(), () => { G.bowl = newBowl(); G.cost = {bowl:0, whisk:0, glass:0}; G.whisk = null; G.glass = null; G.drink = null; G.stage = 1; persist(); enterPage(1); });
+    }
+  };
+})();
+SCREENS[1] = SCOOP;
+
+
+/* start the game when the page is ready */
+document.addEventListener('DOMContentLoaded', boot);
