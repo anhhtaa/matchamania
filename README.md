@@ -3,7 +3,8 @@
 Plain HTML, CSS and JavaScript. No build step.
 
 - `index.html` : page 1 (Barista)
-- `scoop.html` : page 2 (Scoop and sift). More pages are added one at a time.
+- `scoop.html` : page 2 (Scoop and sift)
+- `whisk.html` : page 3 (Whisk). More pages are added one at a time.
 - `css/game.css` : the one stylesheet for every page.
 - `js/game.js` : the one script for every page.
 - `assets/` : pictures, sounds or other files, if any are added later.

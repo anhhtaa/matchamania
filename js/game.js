@@ -676,7 +676,7 @@ function setBar(c = {}){
 const PAGES = ['index.html','scoop.html','whisk.html','build.html','serve.html'];
 let PAGE = 0;
 /* add a page's file name here when its html is added to the game */
-const PAGES_READY = ['index.html','scoop.html'];
+const PAGES_READY = ['index.html','scoop.html','whisk.html'];
 function go(i){   /* every step is its own html page; the game state is saved first */
   if(i === cur) return;
   if(!PAGES_READY.includes(PAGES[i])){ snd.click(); toast(`${STEPS[i]} page is coming next`); return; }
@@ -983,6 +983,217 @@ const SCOOP = (() => {
   };
 })();
 SCREENS[1] = SCOOP;
+
+/* ===== screen_whisk.js : page 3, hot or cold whisk ===== */
+const WHISK = (() => {
+  const DOCK = {x:468, y:292}, BX = 400, BY = 350, BS = 1.8, LCY = 319;
+  const HOT = {chasen:{x:45, y:112, rot:-8}, kettle:{x:6, y:36, rot:-30, dock:-24}, bottle:{x:14, y:26, rot:-35, dock:-58}};
+  const REST = {chasen:{x:70, y:300}, kettle:{x:610, y:270}, bottle:{x:650, y:300}};
+  const IDS = {chasen:'iChasen', kettle:'iKettle', bottle:'iBottle'};
+  const STAGE = ['no foam', 'bubbly', 'foamy', 'silky microfoam'];
+  const A = 'fill="none" stroke="#8A6F5A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+  let S, temp = 45, onBase = true, docked = false, tools = {}, pouring = false, pt = 0, ph = 0, raf = 0, ticker = 0, steamT = 0, dirty = true, wx = null, ws = 0, swing = 0, ymin = 0, ymax = 0, splashT = 0, badT = 0, times = [], lastStage = 0, lastPourSnd = 0, lastWhiskSnd = 0;
+  const inEll = (p, cx, cy, rx, ry) => ((p.x-cx)/rx)**2 + ((p.y-cy)/ry)**2 <= 1;
+  const overBowl = p => inEll(p, BX, 320, 122, 40), overLiq = p => inEll(p, BX, LCY, 94, 24);
+  const hot = () => S.mode === 'hot', locked = () => G.stage > 2, milk = () => milkById(S.milk), tin = () => TINS.find(t => t.id === G.bowl.tin) || TINS[0];
+  const curTemp = () => hot() ? temp : 5, capMl = () => hot() ? 120 : 260;
+  const stageOf = () => S.foam < .06 ? 0 : S.fine < .35 ? 1 : S.fine < .7 ? 2 : 3;
+  const TGT = () => hot() ? Math.round(S.grams*35/5)*5 : Math.round(S.grams*80/10)*10;
+  const addCost = c => { if(!G.staff) G.cost.whisk = +(G.cost.whisk + c).toFixed(4); };
+  const pendingAll = () => G.staff ? 0 : G.cost.bowl + G.cost.whisk + G.cost.glass;
+  const first = (k, label) => { if(!G.seen[k]){ G.seen[k] = true; persist(); toast(label); } };
+  const hx2 = c => [1,3,5].map(i => parseInt(c.slice(i, i+2), 16)), mixc = (a, b, t) => '#' + hx2(a).map((v, i) => Math.round(v + (hx2(b)[i]-v)*t).toString(16).padStart(2, '0')).join('');
+  const FP = Array.from({length:26}, (_, i) => { const a = i*2.399, r = Math.sqrt((i+.5)/26); return [BX + r*78*Math.cos(a), LCY + r*12*Math.sin(a), 5+(i%4)*1.6]; });
+  const DP = Array.from({length:80}, (_, i) => { const a = i*2.399+.5, r = Math.sqrt((i+.5)/80); return [BX + r*84*Math.cos(a), LCY + r*13*Math.sin(a), 1.2+(i%5)*.28]; });
+  const LP = Array.from({length:14}, (_, i) => { const a = i*2.399+1, r = Math.sqrt((i+.7)/15)*.85; return [BX + r*76*Math.cos(a), LCY + r*11*Math.sin(a)]; });
+
+  function newWhisk(){ const b = G.bowl, L = Math.min(14, Math.round((b.raw || 0)*4)); return {mode:'hot', ml:0, tsum:0, lumps:L, L0:L, diss:0, foam:0, fine:0, milk:'whole', strokes:0, grams:b.grams, tin:b.tin}; }
+
+  /* ----- art ----- */
+  function milkArt(k){
+    const lbl = (x, y, w, h, tx, ty) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#FFFDF2" stroke-width="1.5"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="10" fill="#8A6F5A" stroke="none" font-family="Itim">${esc(k.short)}</text>`;
+    if(['whole','nonfat','lf'].includes(k.id)) return `<path d="M14 36H72V104Q72 108 68 108H18Q14 108 14 104Z" fill="#FBF6EA"/><path d="M14 36L26 16H60L72 36Z" fill="#EFE4D0"/><path d="M26 16V8H60V16" fill="#E2D6BF"/><path d="M11 30L24 16L31 25Z" fill="#FBF6EA"/><rect x="15" y="90" width="56" height="17" rx="3" fill="${k.band}" stroke="none"/>${lbl(22, 46, 42, 28, 43, 64)}`;
+    if(k.id === 'water') return `<rect x="16" y="8" width="14" height="10" rx="3" fill="#A9C79B"/><rect x="17" y="18" width="12" height="14" fill="#E4EEF2"/><rect x="10" y="30" width="62" height="78" rx="16" fill="#E4EEF2"/><rect x="11" y="88" width="60" height="19" rx="8" fill="${k.band}" stroke="none"/>${lbl(22, 50, 38, 24, 41, 66)}`;
+    return `<rect x="16" y="26" width="56" height="82" rx="6" fill="#FBF6EA"/><rect x="16" y="20" width="56" height="10" rx="4" fill="#EFE4D0"/><rect x="16" y="9" width="16" height="13" rx="3" fill="#A9C79B"/><rect x="17" y="91" width="54" height="16" rx="4" fill="${k.band}" stroke="none"/>${lbl(24, 42, 40, 30, 44, 61)}`;
+  }
+  const kettleSVG = () => `<svg width="150" height="110" viewBox="0 0 150 110" ${A}><path d="M34 50L6 36" stroke="#8A6F5A" stroke-width="12"/><path d="M34 50L6 36" stroke="#E4EEF2" stroke-width="7"/><path d="M112 58Q146 54 140 84Q136 98 112 92" stroke="#8A6F5A" stroke-width="5"/><path d="M26 50Q22 102 70 104Q118 102 114 50Q70 36 26 50Z" fill="#E4EEF2" stroke-width="2.5"/><circle cx="70" cy="40" r="6" fill="#F6D5D8" stroke-width="2"/><rect x="52" y="66" width="36" height="18" rx="5" fill="#FBF6EA" stroke-width="1.5"/></svg>`;
+  const chasenTool = () => `<svg width="90" height="120" viewBox="-45 -58 90 120" ${A}>${chasenSVG(G.equip.chasen)}</svg>`;
+  function sceneSVG(){
+    const grain = [-200,0,200,330,470,600,800,1000].map(x => `<path d="M400 232L${x} 500"/>`).join('');
+    return `<svg width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0">
+      <rect width="800" height="232" fill="#F3EBDD" stroke="none"/><rect y="232" width="800" height="268" fill="#E3C9A8" stroke="none"/><g stroke="#C9A98A" stroke-width="1.5" opacity=".6">${grain}</g><path d="M0 232H800"/>
+      <g id="baseG"><path d="M748 380Q782 388 782 424" stroke-width="3"/><rect x="770" y="424" width="24" height="14" rx="3" fill="#E2CB9C" stroke-width="2"/><ellipse cx="685" cy="382" rx="68" ry="15" fill="#EFE4D0"/><circle id="led" cx="634" cy="384" r="4.5" fill="#CFC8BC" stroke-width="1.5"/></g>
+      <g transform="translate(${BX} ${BY}) scale(${BS})">${chawanSVG(G.equip.chawan, '#EDE3D0')}</g>
+      <ellipse id="liq" cx="${BX}" cy="${LCY}" rx="0" ry="0" fill="#D6E8D2" stroke-width="2"/><ellipse id="pow" cx="${BX}" cy="${LCY+1}" rx="0" ry="0" stroke-width="2"/>
+      <ellipse id="fdisc" cx="${BX}" cy="${LCY}" rx="0" ry="0" fill="#EEF5DF" stroke="none" opacity="0"/><g id="fdots" fill="#FFFFFF" stroke="none" opacity=".9"></g><g id="foam" fill="#F1F7E4" stroke="#8FB38A" stroke-width="1"></g><g id="lumps" fill="#6E9A5C" stroke="#5F8A50" stroke-width="1"></g>
+      <path id="stream" d="M${DOCK.x} ${DOCK.y}Q456 308 432 ${LCY}" stroke="#BFDDE8" stroke-width="6" opacity="0"/><ellipse id="zB" class="zone" cx="${BX}" cy="320" rx="124" ry="42"/></svg>`;
+  }
+
+  /* ----- drawing the bowl contents ----- */
+  function render(){
+    dirty = false; const wet = S.ml > 5, set = (id, o) => { const e = $(id); if(e) for(const k in o) e.setAttribute(k, o[k]); };
+    const pr = Math.min(52, 8 + S.grams*12)*(1 - S.diss); set('pow', {rx:pr > 1 ? pr : 0, ry:pr > 1 ? pr*.2 : 0, fill:tin().pow});
+    const full = hot() ? 90 : 200, lr = wet ? 18 + 68*Math.min(1, S.ml/full) : 0, base = hot() ? '#D6E8D2' : milk().color;
+    set('liq', {rx:lr, ry:lr*.17, fill:mixc(base, '#BFD8A5', S.diss*.8)});
+    const nB = Math.round(S.foam*26*(1-S.fine)), nD = Math.round(S.fine*80), nL = wet ? Math.round(S.lumps) : 0;
+    $('foam').innerHTML = FP.slice(0, nB).map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r*(1-S.fine*.5)).toFixed(1)}"/>`).join('');
+    $('fdots').innerHTML = DP.slice(0, nD).map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`).join('');
+    set('fdisc', {rx:lr*.96, ry:lr*.96*.17, opacity:wet ? clamp(S.fine*1.1, 0, 1)*Math.min(1, S.foam*2) : 0});
+    $('lumps').innerHTML = LP.slice(0, nL).map(([x, y]) => `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="4.5" ry="2.8"/>`).join('');
+    $('bs').style.width = (wet ? S.diss*(S.L0 ? 1 - .7*S.lumps/S.L0 : 1)*100 : 0) + '%'; $('bf').style.width = S.foam*100 + '%'; $('fl').textContent = 'Foam: ' + (wet ? STAGE[stageOf()] : '-');
+    $('aim').textContent = `${esc(tin().cult)} · ${S.grams.toFixed(1)} g · aim ~${TGT()} ml`; chip();
+    const sg = stageOf();
+    if(wet && sg > lastStage){ lastStage = sg; say(sg === 1 ? 'Bubbly! Zigzag faster.' : sg === 2 ? 'Foamy! Almost silky.' : 'Silky! Stop anytime.'); if(sg === 3) snd.sparkle(); }
+    setBar({main:{enabled:(S.ml >= 5 && S.diss >= .15) || locked()}, over:{enabled:S.ml > 0 || G.cost.bowl > 0 || pendingAll() > 0}});
+  }
+  function chip(){
+    const t = $('temp'); if(!t) return;
+    t.textContent = (hot() ? `Kettle ${Math.round(temp)}°C` + (onBase ? ' · heating' : ' · cooling') : `${milk().short} 5°C`) + (S.ml > 5 ? ` · ~${Math.round(S.ml/5)*5} ml` : '');
+    const led = $('led'); if(led) led.setAttribute('fill', hot() && onBase && temp < 99.5 ? '#E86A5A' : '#CFC8BC');
+  }
+  function kettleSpout(){ return docked ? DOCK : {x:REST.kettle.x + HOT.kettle.x, y:REST.kettle.y + HOT.kettle.y}; }
+
+  /* ----- draggable tools ----- */
+  function place(el, x, y, anim){ el.style.transition = anim ? 'left .25s ease, top .25s ease, transform .2s ease' : 'transform .12s ease'; el.style.left = x + 'px'; el.style.top = y + 'px'; }
+  function makeTool(kind, cb){
+    const el = $(IDS[kind]), h = HOT[kind], r = REST[kind]; el.style.transformOrigin = `${h.x}px ${h.y}px`;
+    const home = () => { place(el, r.x, r.y, true); el.style.transform = 'rotate(0deg)'; }, dock = () => { place(el, DOCK.x-h.x, DOCK.y-h.y, true); el.style.transform = `rotate(${h.dock || -24}deg)`; };
+    tools[kind] = {home, dock, el}; let held = false, last = null, tipP = {x:0, y:0};
+    const move = e => {
+      const p = toStage(e), dt = Math.max(1, e.timeStamp - (last ? last.t : e.timeStamp-16)), dist = last ? Math.hypot(p.x-last.x, p.y-last.y) : 0;
+      place(el, p.x-h.x, p.y-h.y, false); tipP = p; if(kind !== 'chasen'){ $('zB').classList.add('show'); $('zB').classList.toggle('hot', overBowl(p)); }
+      if(cb.move) cb.move(p, dist, dist/dt); last = {x:p.x, y:p.y, t:e.timeStamp};
+    };
+    el.addEventListener('pointerdown', e => { if(locked()) return; if(el.setPointerCapture) try{ el.setPointerCapture(e.pointerId); }catch(x){} held = true; last = null; if(cb.grab) cb.grab(); el.style.transform = `rotate(${h.rot}deg)`; move(e); });
+    el.addEventListener('pointermove', e => { if(held) move(e); });
+    const up = () => { if(!held) return; held = false; $('zB').classList.remove('show', 'hot'); const res = cb.drop ? cb.drop(tipP) : null; if(res === 'dock') dock(); else home(); render(); persist(); };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); home();
+  }
+  const liquidCb = {
+    grab(){ docked = false; onBase = false; },                                        /* lifting the kettle off its base: it starts to cool */
+    drop(p){ if(overBowl(p)){ docked = true; say('Hold the bowl to pour.'); return 'dock'; } docked = false; onBase = true; }   /* anywhere else: back on the base */
+  };
+
+  /* ----- pouring: drag it over the bowl, then hold the bowl ----- */
+  function pourLoop(){
+    if(!pouring) return; const now = performance.now(), dt = Math.min(.05, (now-pt)/1000); pt = now;
+    const d = (hot() ? 26 : 55)*(.7 + .6*(.5 + .5*Math.sin(now/1000*3.1 + ph)))*dt;
+    if(S.ml < capMl()){ const add = Math.min(d, capMl()-S.ml); S.ml += add; S.tsum += curTemp()*add; if(!hot()) addCost(COST.milk(S.milk, add)); }
+    if(now-lastPourSnd > 200){ lastPourSnd = now; snd.pour(); } render(); raf = requestAnimationFrame(pourLoop);
+  }
+  function stopPour(){
+    if(!pouring) return; pouring = false; cancelAnimationFrame(raf); $('stream').setAttribute('opacity', 0);
+    S.ml = Math.min(capMl(), S.ml + Math.random()*4); say(S.ml >= capMl() ? 'Overflowing!' : 'Zigzag fast!'); render(); persist();
+  }
+
+  /* ----- whisking: only a fast, flat zigzag makes foam ----- */
+  function applyStroke(rate){
+    const T = S.ml ? S.tsum/S.ml : 0; let rf = hot() ? 1 : .55;
+    if(hot() && T < 62) rf *= .6; if(S.ml < (hot() ? 30 : 60)) rf *= .5;
+    const lmin = S.L0*(hot() ? .25 : .55); S.lumps = lmin + (S.lumps - lmin)*(1 - .06*rf); S.diss = Math.min(1, S.diss + .045*rf);
+    const mult = hot() ? (T < 62 ? .6 : 1) : milk().foam, cap = clamp(1 - .03*S.lumps, .2, 1)*(.55 + .45*Math.min(1, mult)), fcap = .25 + .75*Math.min(1, mult);
+    if(rate >= 4){ S.foam = Math.min(cap, S.foam + .022*mult); S.fine = Math.min(fcap, S.fine + .04*Math.min(1, mult + .2)); }
+    else if(rate >= 2.2){ S.foam = Math.min(Math.min(cap, .5), S.foam + .01*mult); S.fine = Math.min(Math.min(fcap, .3), S.fine + .006); }
+    else S.foam = Math.min(Math.min(cap, .15), S.foam + .004);
+    S.strokes++; dirty = true;
+  }
+  function strokeEnd(w, h){
+    const now = performance.now();
+    if(w > 150 || h > .55*w){ if(now-badT > 2500){ badT = now; say('Stirring, not whisking!'); } return; }
+    times.push(now); times = times.filter(t => now-t < 1000); if(now-lastWhiskSnd > 90){ lastWhiskSnd = now; snd.whisk(); } applyStroke(times.length);
+  }
+  function setupChasen(){
+    makeTool('chasen', {
+      grab(){ wx = null; ws = 0; swing = 0; first('chasen', 'Chasen · bamboo whisk'); },
+      move(p, dist, speed){
+        if(!overLiq(p) || S.ml < 5){ wx = null; return; }
+        if(S.diss < .6){ S.diss += dist*.0004; dirty = true; }                          /* plain stirring only mixes a little */
+        if(wx !== null){ const dx = p.x-wx; swing += Math.abs(dx); ymin = Math.min(ymin, p.y); ymax = Math.max(ymax, p.y); const sg = dx > 1.5 ? 1 : dx < -1.5 ? -1 : 0;
+          if(sg && ws && sg !== ws){ if(swing > 14) strokeEnd(swing, ymax-ymin); swing = 0; ymin = ymax = p.y; } if(sg) ws = sg; } else ymin = ymax = p.y;
+        wx = p.x;
+        if(speed > 2.8 && performance.now()-splashT > 600){ splashT = performance.now(); S.ml = Math.max(0, S.ml-1.5); say('Splash! Gentler.'); snd.err(); dirty = true; }
+      }
+    });
+  }
+
+  /* ----- mode and milk ----- */
+  function setMode(m, quiet){
+    if(S.ml > 5){ toast('Start over to switch'); return; }
+    S.mode = m; docked = false; onBase = true; if(m === 'hot') temp = 45;
+    $('iKettle').style.display = $('baseG').style.display = m === 'hot' ? 'block' : 'none'; $('iBottle').style.display = m === 'cold' ? 'block' : 'none';
+    tools.kettle.home(); tools.bottle.home(); paintBottle();
+    const sg = $('tSeg'); if(sg){ sg.classList.toggle('warm', m === 'hot'); $('tHot').classList.toggle('on', m === 'hot'); $('tCold').classList.toggle('on', m === 'cold'); $('tMilk').style.display = m === 'cold' ? 'inline-flex' : 'none'; }
+    if(!quiet) say(m === 'hot' ? 'Wait for 70 to 80 degrees.' : 'Pick a milk. Hold to pour.'); render(); persist();
+  }
+  function paintBottle(){ $('iBottle').firstChild.innerHTML = milkArt(milk()); const sw = $('tMilkDot'); if(sw) sw.style.background = milk().color; }
+  function openMilk(){
+    if(locked()){ toast('Start over to change'); return; } if(S.ml > 5){ toast('Start over to change'); return; }
+    const m = openModal('', {w:600});
+    m.card.innerHTML = `${mhead('Milk', 'Foam and flavor change')}<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${MILKS.map(k => `<div class="opt ${k.id === S.milk ? 'cur' : ''}" data-id="${k.id}"><i style="background:${k.color}"></i><span><b>${esc(k.name)}</b><br>${esc(k.line)}</span></div>`).join('')}</div>`;
+    m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
+    m.card.querySelectorAll('.opt').forEach(o => o.onclick = () => { snd.pop(); S.milk = o.dataset.id; paintBottle(); m.close(); say(`${milk().name}: ${milk().line}.`); render(); persist(); });
+  }
+
+  /* ----- result card ----- */
+  function result(){
+    const T = S.ml ? S.tsum/S.ml : 0, n = Math.round(S.lumps), ml = Math.round(S.ml/5)*5, sg = stageOf(), tgt = TGT(), tol = hot() ? 15 : 30, L = [];
+    L.push(!hot() ? `${milk().name}: ${milk().line}.` : T > 85 ? `Too hot (${Math.round(T)}°C): bitter.` : T < 65 ? `Too cool (${Math.round(T)}°C): slow to mix.` : `Temperature just right (${Math.round(T)}°C).`);
+    L.push(Math.abs(ml - tgt) <= tol ? `About ${ml} ml: balanced.` : ml < tgt ? `About ${ml} ml: very strong.` : `About ${ml} ml: a bit watery.`);
+    L.push(n <= 1 ? 'Smooth, no lumps.' : `${n} lumps. Chunky! Sift next time.`);
+    L.push(sg === 0 ? 'No foam. Zigzag fast!' : sg === 1 ? 'Still bubbly. Zigzag faster.' : sg === 2 ? 'Nicely foamy.' : 'Silky microfoam!');
+    S.result = {mode:S.mode, liquid:hot() ? 'hot' : S.milk, ml, avgTemp:Math.round(T), foam:S.foam, fine:S.fine, lumps:n, bitter:hot() ? clamp((T-80)/20, 0, 1) : 0, grams:S.grams, tin:S.tin};
+    return L;
+  }
+
+  return {
+    name:'Whisk',
+    enter(r){
+      if(!G.seen) G.seen = {}; if(!G.whisk) G.whisk = newWhisk(); S = G.whisk; temp = 45; onBase = true; docked = false; lastStage = stageOf(); times = [];
+      r.innerHTML = sceneSVG() + `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(138,111,90,.2));pointer-events:none"></div>
+        <div class="card" style="left:560px;top:54px;width:210px;height:100px;padding:6px 12px 2px;font-size:13px;line-height:1.3"><div id="aim" style="margin-bottom:3px"></div>Smooth<div class="bar"><div id="bs" style="background:#A9C79B"></div></div><span id="fl">Foam</span><div class="bar"><div id="bf" style="background:#A9C79B"></div></div></div>
+        <div id="temp" style="left:560px;top:160px"></div>
+        <div id="bowlHit" style="left:296px;top:298px;width:208px;height:110px" aria-label="Hold to pour"></div>
+        <div id="iChasen" class="tool" style="width:90px;height:120px" role="img" aria-label="Chasen, the bamboo whisk. Zigzag it in the bowl.">${chasenTool()}</div>
+        <div id="iKettle" class="tool" style="width:150px;height:110px" role="img" aria-label="Electric kettle. It heats on its base.">${kettleSVG()}</div>
+        <div id="iBottle" class="tool" style="width:90px;height:112px;display:none" role="img" aria-label="Cold milk. Drag it over the bowl."><svg width="90" height="112" viewBox="0 0 90 112" ${A}></svg></div>`;
+      setupChasen(); makeTool('kettle', liquidCb); makeTool('bottle', liquidCb);
+      const hit = $('bowlHit');
+      hit.addEventListener('pointerdown', e => {
+        if(locked()) return; if(!docked){ say(`Drag the ${hot() ? 'kettle' : 'milk'} over the bowl.`); return; }
+        if(hit.setPointerCapture) try{ hit.setPointerCapture(e.pointerId); }catch(x){}
+        pouring = true; pt = performance.now(); ph = Math.random()*6.28; first('kettle', hot() ? 'Electric kettle' : 'Milk');
+        $('stream').setAttribute('stroke', hot() ? '#BFDDE8' : milk().color === '#FBF6EA' ? '#F3EAD6' : milk().color); $('stream').setAttribute('opacity', 1); pourLoop();
+      });
+      hit.addEventListener('pointerup', stopPour); hit.addEventListener('pointercancel', stopPour);
+      /* physics + steam */
+      ticker = setInterval(() => {
+        if(hot()) temp = onBase ? Math.min(100, temp + .9) : 22 + (temp-22)*Math.exp(-.1/35);
+        if(dirty) render(); else chip();
+      }, 100);
+      steamT = setInterval(() => {
+        if(hot() && S.ml > 5 && temp > 55) dust(BX + (Math.random()-.5)*70, 306, 1, {sx:30, sy:4, dy:-44, dx:14, color:'rgba(235,235,235,.8)', light:'rgba(255,255,255,.85)'});
+        if(hot() && temp > 80 && !pouring){ const sp = kettleSpout(); dust(sp.x, sp.y-4, 1, {sx:6, sy:2, dy:-34, dx:10, color:'rgba(235,235,235,.85)', light:'rgba(255,255,255,.9)'}); }
+      }, 380);
+      setMode(S.mode, true); paintBottle(); render();
+      say(locked() ? 'Done. Start over to redo.' : S.ml > 5 ? 'Keep whisking.' : hot() ? 'Wait for 70 to 80 degrees.' : 'Pick a milk. Hold to pour.');
+    },
+    leave(){ cancelAnimationFrame(raf); pouring = false; clearInterval(ticker); clearInterval(steamT); persist(); },
+    bar(){
+      return {tools:`<div class="seg ${S.mode === 'hot' ? 'warm' : ''}" id="tSeg"><button id="tHot" class="${S.mode === 'hot' ? 'on' : ''}">Hot whisk</button><button id="tCold" class="${S.mode === 'cold' ? 'on' : ''}">Cold whisk</button></div><button class="btn b-pick" id="tMilk" style="min-width:104px;display:${S.mode === 'cold' ? 'inline-flex' : 'none'}"><span style="display:inline-flex;align-items:center;gap:6px"><i id="tMilkDot" style="width:14px;height:14px;border:2px solid #8A6F5A;border-radius:4px;display:inline-block;background:${milkById(S.milk).color}"></i>Milk</span> <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" stroke="#8A6F5A" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>`,
+        main:{label:'Next &rarr;', enabled:(S.ml >= 5 && S.diss >= .15) || locked()}, over:{label:'Start over', enabled:S.ml > 0 || pendingAll() > 0},
+        init(){ $('tHot').onclick = () => { snd.click(); if(!locked()) setMode('hot'); }; $('tCold').onclick = () => { snd.click(); if(!locked()) setMode('cold'); }; $('tMilk').onclick = () => { snd.click(); openMilk(); }; }};
+    },
+    main(){
+      if(locked()){ go(3); return; }
+      if(S.ml < 5 || S.diss < .15){ toast('Pour and whisk first'); snd.err(); return; }
+      const L = result(); persist(); snd.ding();
+      const m = openModal(`<div class="wcard" style="animation:none;width:360px"><div class="wtitle" style="color:#4A3B2F">Your matcha</div><div style="text-align:left;font-size:15px;line-height:1.5">${L.map(l => '\u2022 ' + esc(l)).join('<br>')}</div><div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-close>Whisk more</button><button class="btn b-main" id="rGo">Continue to Build</button></div></div>`, {w:360});
+      m.el.querySelector('#rGo').onclick = () => { m.close(); G.stage = Math.max(G.stage, 3); persist(); go(3); };
+    },
+    over(){ wasteDialog(pendingAll(), () => { G.bowl = null; G.whisk = null; G.glass = null; G.drink = null; G.cost = {bowl:0, whisk:0, glass:0}; G.stage = 1; persist(); go(1); }); }
+  };
+})();
+SCREENS[2] = WHISK;
 
 
 /* start the game when the page is ready */
