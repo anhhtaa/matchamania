@@ -130,7 +130,7 @@ const SWEET_SYR = ['honey','vanilla','brownsugar','maple','caramel','kuromitsu',
 
 /* ---------- real drinks: first check is the signature, the rest are tolerances ---------- */
 const RECIPES = [
- {id:'dubai', name:'Dubai-Style Matcha', era:'trend', styled:true, hint:'pistachio + chocolate cream', checks:[['pistachio sauce (2 pumps)',D => ex(D,'pistachiosauce') >= 2],['chocolate cream foam',D => hasFoam(D,'chocfoam')],['milk',D => D.milk >= 100],['iced',D => D.mode === 'iced']]},
+ {id:'dubai', name:'Dubai-Style Matcha', era:'trend', styled:true, hint:'pistachio + chocolate cream', checks:[['pistachio sauce (2 pumps)',D => ex(D,'pistachiosauce') >= 20],['chocolate cream foam',D => hasFoam(D,'chocfoam')],['milk',D => D.milk >= 100],['iced',D => D.mode === 'iced']]},
  {id:'dirty', name:'Dirty Matcha', era:'trend', styled:true, hint:'matcha latte + espresso on top', checks:[['espresso',D => ex(D,'espresso') >= 30],['milk',D => D.milk >= 100],['matcha',D => D.grams > .5]]},
  {id:'tonic', name:'Matcha Tonic', era:'trend', hint:'matcha over tonic and ice, no milk', checks:[['tonic water',D => ex(D,'tonic') >= 100],['no milk',D => D.milk < 1],['ice',D => D.ice >= 2],['matcha on top',D => D.order[D.order.length-1] === 'matcha' || D.order.includes('matcha')]]},
  {id:'strawberry', name:'Strawberry Matcha', era:'trend', styled:true, hint:'strawberry + milk + matcha', checks:[['strawberry',D => ex(D,'strawpuree') >= 15 || pc(D,'strawberry') >= 2 || hasFoam(D,'strawfoam')],['milk',D => D.milk >= 100],['matcha',D => D.grams > .5]]},
@@ -179,7 +179,7 @@ function flavor(D){
   const syrSweet = Object.entries(D.pumps).reduce((a,[id,n]) => a+n*syrById(id).sweet, 0);
   const pt = Object.values(D.foamParts).reduce((a,b) => a+b, 0) || 1;
   const fSw = Object.entries(D.foamParts).reduce((a,[id,v]) => a+foamById(id).sweet*v/pt, 0), fCr = Object.entries(D.foamParts).reduce((a,[id,v]) => a+foamById(id).creamy*v/pt, 0);
-  const esp = ex(D,'espresso')/30, tonic = ex(D,'tonic')/100, purees = Object.entries(D.ex).filter(([id]) => /puree/.test(id)).reduce((a,[,v]) => a+v, 0)/15, sauces = ex(D,'pistachiosauce')+ex(D,'chocsauce');
+  const esp = ex(D,'espresso')/30, tonic = ex(D,'tonic')/100, purees = Object.entries(D.ex).filter(([id]) => /puree/.test(id)).reduce((a,[,v]) => a+v, 0)/15, sauces = (ex(D,'pistachiosauce')+ex(D,'chocsauce'))/10;
   const traditional = D.onlyBase;
   const sweet = clamp(t.sweet*0.5*cN*(traditional ? .5 : 1) + share*aSw*1.6 + syrSweet*0.9 + f*fSw*2 + purees*0.8 + sauces*0.9 + tonic*0.8, 0, 10);
   const bitter = clamp(t.bitter*1.3*cN*(traditional ? .6 : 1) + D.bitterHot*3 + esp*2.2 + tonic*0.6 + (D.milkMl.nonfat ? .8*D.milkMl.nonfat/total : 0) - share*aCr*0.8 - Math.min(2.5, (syrSweet+purees)*0.35) + (D.lumps > 1 ? .5 : 0), 0, 10);
@@ -676,7 +676,7 @@ function setBar(c = {}){
 const PAGES = ['index.html','scoop.html','whisk.html','build.html','serve.html'];
 let PAGE = 0;
 /* add a page's file name here when its html is added to the game */
-const PAGES_READY = ['index.html','scoop.html','whisk.html'];
+const PAGES_READY = ['index.html','scoop.html','whisk.html','build.html'];
 function go(i){   /* every step is its own html page; the game state is saved first */
   if(i === cur) return;
   if(!PAGES_READY.includes(PAGES[i])){ snd.click(); toast(`${STEPS[i]} page is coming next`); return; }
@@ -1107,11 +1107,12 @@ const WHISK = (() => {
       grab(){ wx = null; ws = 0; swing = 0; first('chasen', 'Chasen · bamboo whisk'); },
       move(p, dist, speed){
         if(!overLiq(p) || S.ml < 5){ wx = null; return; }
+        const wasIn = wx !== null;                                                      /* entering the bowl fast is not a splash */
         if(S.diss < .6){ S.diss += dist*.0004; dirty = true; }                          /* plain stirring only mixes a little */
         if(wx !== null){ const dx = p.x-wx; swing += Math.abs(dx); ymin = Math.min(ymin, p.y); ymax = Math.max(ymax, p.y); const sg = dx > 1.5 ? 1 : dx < -1.5 ? -1 : 0;
           if(sg && ws && sg !== ws){ if(swing > 14) strokeEnd(swing, ymax-ymin); swing = 0; ymin = ymax = p.y; } if(sg) ws = sg; } else ymin = ymax = p.y;
         wx = p.x;
-        if(speed > 2.8 && performance.now()-splashT > 600){ splashT = performance.now(); S.ml = Math.max(0, S.ml-1.5); say('Splash! Gentler.'); snd.err(); dirty = true; }
+        if(wasIn && speed > 2.8 && performance.now()-splashT > 600){ splashT = performance.now(); S.ml = Math.max(0, S.ml-1.5); say('Splash! Gentler.'); snd.err(); dirty = true; }
       }
     });
   }
@@ -1194,6 +1195,212 @@ const WHISK = (() => {
   };
 })();
 SCREENS[2] = WHISK;
+
+/* ===== screen_build.js : page 4, build the drink ===== */
+const BUILD = (() => {
+  const FLOOR = 392, ICE_ML = 22, A = 'fill="none" stroke="#8A6F5A" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
+  const ATTR = A, BASEC = '#BFD8A5';
+  let GL, W, tinR, ticker = 0, steamT = 0, active = null, sprinkleT = 0, lastSnd = 0;
+  const locked = () => G.stage > 3;
+  const hx2 = c => [1,3,5].map(i => parseInt(c.slice(i, i+2), 16)), mixc = (a, b, t) => '#' + hx2(a).map((v, i) => Math.round(v + (hx2(b)[i]-v)*t).toString(16).padStart(2, '0')).join('');
+  const baseMilk = () => W.liquid && !['hot', 'water'].includes(W.liquid) ? milkById(W.liquid) : null;
+  const matchaColor = () => baseMilk() ? mixc(baseMilk().color, BASEC, .7) : BASEC;
+  const addCost = c => { if(!G.staff) G.cost.glass = +(G.cost.glass + c).toFixed(4); };
+  const pendingAll = () => G.staff ? 0 : G.cost.bowl + G.cost.whisk + G.cost.glass;
+  const share = () => GL.base ? GL.poured/GL.base : 0;
+  const glassCost = () => G.staff ? 0 : G.cost.glass + (G.cost.bowl + G.cost.whisk)*share();
+  const geo = () => GL.mode === 'iced' ? {top:215, bot:395, xlT:335, xrT:465, xlB:352, xrB:448, inTop:225, cap:400} : {top:250, bot:395, xlT:345, xrT:455, xlB:345, xrB:455, inTop:258, cap:300};
+  const innerX = (g, y) => { const t = (y-g.top)/(g.bot-g.top); return [g.xlT + (g.xlB-g.xlT)*t + 4, g.xrT + (g.xrB-g.xrT)*t - 4]; };
+  const liquidMl = () => GL.layers.reduce((a, l) => a + l.ml, 0), usedMl = () => liquidMl() + GL.ice*ICE_ML, room = () => geo().cap - usedMl();
+  const hasStuff = () => GL.layers.length > 0 || GL.ice > 0 || GL.foamDepth > 0;
+  const first = (k, l) => { if(!G.seen[k]){ G.seen[k] = true; persist(); toast(l); } };
+  function newGlass(){
+    const w = G.whisk && G.whisk.result ? G.whisk.result : {ml:G.whisk ? G.whisk.ml : 70};
+    return {mode:'iced', layers:[], ice:0, foamDepth:0, foamParts:{}, foamColor:'#CFE3B5', specks:[], milkMl:{}, pumps:{}, extras:{}, tops:{}, poured:0, base:w.ml || 70, left:w.ml || 70, sel:{milk:'whole', syrup:'brownsugar', extra:'espresso', foam:'matchafoam', top:'cinnamonpow'}};
+  }
+  function addLayer(type, ml, color){ const l = GL.layers[GL.layers.length-1]; if(l && l.type === type) l.ml += ml; else GL.layers.push({type, ml, color}); }
+  function addLiquid(type, ml, color){ const r = room(); if(r <= 0){ say('Glass full!'); return 0; } const m = Math.min(ml, r); addLayer(type, m, color); return m; }
+  const sel = () => GL.sel, mk = () => milkById(sel().milk), sy = () => syrById(sel().syrup), ext = () => extraById(sel().extra), fm = () => foamById(sel().foam), tp = () => topById(sel().top);
+
+  /* ----- glass drawing ----- */
+  const ICEPOS = i => { const r = Math.floor(i/3), c = i%3; return [400 + (c-1)*30 + (r%2 ? 12 : -8), FLOOR - 26*(r+1) + (c%2 ? 5 : 0), ((i*37)%17) - 8]; };
+  function drawGlass(){
+    const g = geo(), mug = GL.mode === 'hot';
+    $('gfill').setAttribute('d', mug ? 'M345 250V382Q345 402 365 402H435Q455 402 455 382V250Z' : 'M335 215L352 395Q352 402 360 402H440Q448 402 448 395L465 215Z');
+    $('gout').setAttribute('d', mug ? 'M345 250V382Q345 402 365 402H435Q455 402 455 382V250' : 'M335 215L352 395Q352 402 360 402H440Q448 402 448 395L465 215');
+    $('rim').setAttribute('cy', g.top); $('rim').setAttribute('rx', (g.xrT-g.xlT)/2); $('handle').setAttribute('d', 'M455 278Q496 278 496 322Q496 364 452 364'); $('handle').setAttribute('opacity', mug ? 1 : 0);
+    const y1 = g.inTop-48, a = innerX(g, y1), b = innerX(g, FLOOR); $('gpoly').setAttribute('points', `${a[0]},${y1} ${a[1]},${y1} ${b[1]},${FLOOR} ${b[0]},${FLOOR}`);
+    const vol = usedMl(), H = FLOOR-g.inTop, ml = liquidMl(), k = ml > 0 ? vol/ml : 1; let y = FLOOR, out = '';
+    GL.layers.forEach(l => { const h = l.ml*k/g.cap*H; y -= h; out += `<rect x="300" y="${y.toFixed(1)}" width="200" height="${h.toFixed(1)}" fill="${l.color}"/><path d="M300 ${y.toFixed(1)}H500" stroke="rgba(138,111,90,.25)" stroke-width="1"/>`; });
+    $('layers').innerHTML = out; const top = y; let ice = '';
+    for(let i = 0; i < GL.ice; i++){ const [x, yy, r] = ICEPOS(i), cy = Math.max(yy, top-8); ice += `<rect x="${x-12}" y="${cy-12}" width="24" height="24" rx="4" fill="rgba(255,255,255,.5)" transform="rotate(${r} ${x} ${cy})"/>`; }
+    $('iceG').innerHTML = ice;
+    const px = GL.foamDepth*34, ft = top - px, [xl, xr] = innerX(g, clamp(ft, g.top, FLOOR));
+    $('foamG').innerHTML = px > .5 ? `<rect x="300" y="${ft.toFixed(1)}" width="200" height="${(px+1).toFixed(1)}" fill="${GL.foamColor}"/><ellipse cx="400" cy="${ft.toFixed(1)}" rx="${((xr-xl)/2).toFixed(1)}" ry="7" fill="${mixc(GL.foamColor, '#FFFFFF', .35)}"/>` : '';
+    $('specks').innerHTML = GL.specks.map(s => `<circle cx="${(400+s.dx).toFixed(1)}" cy="${Math.min(s.y, FLOOR).toFixed(1)}" r="${s.r}" fill="${s.c}"/>`).join('');
+    return top;
+  }
+  const liquidTop = () => { const g = geo(); return FLOOR - usedMl()/g.cap*(FLOOR-g.inTop); };
+
+  /* ----- station art ----- */
+  function milkArt(k){
+    const lbl = (x, y, w, h, tx, ty) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#FFFDF2" stroke-width="1.5"/><text x="${tx}" y="${ty}" text-anchor="middle" font-size="10" fill="#8A6F5A" stroke="none" font-family="Itim">${esc(k.short)}</text>`;
+    if(['whole','nonfat','lf'].includes(k.id)) return [`<svg width="64" height="84" viewBox="0 0 64 84" ${ATTR}><path d="M6 26H58V76Q58 80 54 80H10Q6 80 6 76Z" fill="#FBF6EA"/><path d="M6 26L15 12H49L58 26Z" fill="#EFE4D0"/><path d="M15 12V6H49V12" fill="#E2D6BF"/><path d="M3 22L14 12L20 21Z" fill="#FBF6EA"/><rect x="7" y="65" width="50" height="14" rx="3" fill="${k.band}" stroke="none"/>${lbl(14, 34, 36, 22, 32, 49)}</svg>`, 6, 14];
+    return [`<svg width="64" height="84" viewBox="0 0 64 84" ${ATTR}><rect x="8" y="22" width="48" height="58" rx="6" fill="#FBF6EA"/><rect x="8" y="16" width="48" height="9" rx="4" fill="#EFE4D0"/><rect x="9" y="5" width="15" height="12" rx="3" fill="#A9C79B"/><rect x="9" y="65" width="46" height="14" rx="4" fill="${k.band}" stroke="none"/>${lbl(14, 33, 36, 22, 32, 48)}</svg>`, 12, 8];
+  }
+  const iceArt = `<svg width="76" height="66" viewBox="0 0 76 66" ${ATTR}><rect x="14" y="8" width="16" height="16" rx="3" fill="#F4FAFD"/><rect x="32" y="3" width="16" height="16" rx="3" fill="#F4FAFD"/><rect x="50" y="9" width="14" height="14" rx="3" fill="#F4FAFD"/><path d="M8 20H68L62 60Q62 64 58 64H18Q14 64 14 60Z" fill="#E4EEF2"/><path d="M12 30H64" opacity=".4"/></svg>`;
+  const pumpArt = c => `<svg width="44" height="84" viewBox="0 0 44 84" ${ATTR}><rect x="10" y="12" width="24" height="9" rx="3" fill="#E2CB9C"/><path d="M34 16H42V24"/><rect x="16" y="21" width="12" height="14" fill="#EFE4D0"/><rect x="5" y="34" width="34" height="46" rx="9" fill="${c}"/><rect x="11" y="48" width="22" height="18" rx="4" fill="#FFFDF2" stroke-width="1.5"/></svg>`;
+  const cupArt = c => `<svg width="64" height="70" viewBox="0 0 64 70" ${ATTR}><path d="M10 24H54L50 64Q50 68 46 68H18Q14 68 14 64Z" fill="#FBF6EA"/><path d="M12 24Q16 12 32 12Q48 12 52 24Z" fill="${c}"/><path d="M10 24L2 17L13 19Z" fill="#FBF6EA"/><path d="M54 32Q66 34 62 48Q60 54 52 54"/></svg>`;
+  const jarArt = c => `<svg width="56" height="66" viewBox="0 0 56 66" ${ATTR}><rect x="10" y="4" width="36" height="10" rx="3" fill="#E2CB9C"/><rect x="8" y="14" width="40" height="50" rx="9" fill="rgba(255,255,255,.65)"/><g stroke="none" fill="${c}"><circle cx="18" cy="56" r="3"/><circle cx="27" cy="52" r="3.4"/><circle cx="36" cy="57" r="3"/><circle cx="23" cy="46" r="2.6"/><circle cx="33" cy="47" r="3"/><circle cx="28" cy="58" r="2.6"/></g></svg>`;
+  const bowlArt = () => `<svg width="120" height="84" viewBox="-60 -36 120 84" ${ATTR}><g transform="scale(.9)">${chawanSVG(G.equip.chawan, GL.left > .5 ? matchaColor() : '#EDE3D0')}</g></svg>`;
+
+  const ITEMS = {
+    bowl:{id:'iBowl', sx:13, sy:20, tx:410, ty:202, rot:-24}, milk:{id:'iMilk', sx:6, sy:14, tx:412, ty:196, rot:-55}, extra:{id:'iExtra', sx:3, sy:17, tx:412, ty:196, rot:-55},
+    foam:{id:'iFoam', sx:3, sy:17, tx:412, ty:196, rot:-55}, syrup:{id:'iSyr', sx:42, sy:24, tx:410, ty:190, rot:0}, top:{id:'iTop', sx:28, sy:8, tx:410, ty:174, rot:-40}};
+  function lift(it){ const el = $(it.id); el.style.transformOrigin = `${it.sx}px ${it.sy}px`; el.style.transform = `translate(${it.tx-(el.offsetLeft+it.sx)}px,${it.ty-(el.offsetTop+it.sy)}px) rotate(${it.rot}deg)`; }
+  const streamOn = (it, color, topY) => { const s = $('stream'); s.setAttribute('stroke', color); s.setAttribute('d', `M${it.tx} ${it.ty} L${it.tx} ${topY}`); s.setAttribute('opacity', 1); };
+  const streamOff = () => { const s = $('stream'); if(s) s.setAttribute('opacity', 0); };
+
+  /* ----- render ----- */
+  function render(){
+    const top = drawGlass();
+    const [mArt, msx, msy] = milkArt(mk()); $('iMilk').innerHTML = mArt; ITEMS.milk.sx = msx; ITEMS.milk.sy = msy;
+    $('iSyr').innerHTML = pumpArt(sy().color); $('iFoam').innerHTML = cupArt(fm().color); $('iTop').innerHTML = jarArt(tp().color); $('iIce').innerHTML = iceArt; $('iBowl').innerHTML = bowlArt();
+    const e = ext(); $('iExtra').innerHTML = e.kind === 'pump' ? pumpArt(e.color) : cupArt(e.color); const ex = e.kind === 'pump' ? [42, 24] : [3, 17]; ITEMS.extra.sx = ex[0]; ITEMS.extra.sy = ex[1];
+    const cap = (id, label, dot, extra = '') => { $(id).innerHTML = `${dot ? `<i style="background:${dot}"></i>` : ''}${label}${extra}`; };
+    cap('cMilk', 'Milk \u25BE', mk().color); cap('cSyr', 'Syrup \u25BE' + (GL.pumps[sy().id] ? ' \u00B7' + GL.pumps[sy().id] : ''), sy().color); cap('cEx', 'Extras \u25BE', ext().color); cap('cFoam', 'Foam \u25BE', fm().color); cap('cTop', 'Topping \u25BE', tp().color);
+    $('cIce').textContent = GL.mode === 'iced' ? `Ice \u00B7 ${GL.ice}` : 'Hot: no ice'; $('cBowl').textContent = `Matcha \u00B7 ${Math.round(GL.left)} ml`;
+    const D = GL.poured > 1 ? describe(GL, W, tinR) : null, ev = D ? evaluate(D) : null;
+    $('stats').innerHTML = (ev ? barsHTML(ev.e) + `<div style="font-size:12px;margin-top:2px">${ev.D.grams.toFixed(1)} g · ${ev.D.conc.toFixed(1)} g/100 ml · ${ev.strength}</div>` : '<div style="font-size:13px">Pour the matcha to begin.</div>')
+      + `<div id="real" class="${ev && ev.recipe ? 'on' : ''}">${ev ? (ev.recipe ? 'Real drink: ' + esc(ev.recipe.name) : ev.hint ? 'Almost: ' + esc(ev.hint) : 'Custom drink') : ''}</div>`;
+    setBar({main:{enabled:GL.poured > 1 || locked()}, over:{enabled:hasStuff() || pendingAll() > 0 || locked()}}); return ev;
+  }
+
+  /* ----- holding and tapping ----- */
+  function holdable(key, hooks){
+    const it = ITEMS[key], el = () => $(it.id); let on = false, raf = 0, last = 0;
+    const loop = t => { if(!on) return; const dt = Math.min(.05, (t-last)/1000); last = t; const color = hooks.tick(dt); render(); if(color) streamOn(it, color, liquidTop()); if(t-lastSnd > 190 && color){ lastSnd = t; snd.pour(); } raf = requestAnimationFrame(loop); };
+    el().addEventListener('pointerdown', e => {
+      if(locked()) return; if(hooks.start && hooks.start() === false) return; if(el().setPointerCapture) try{ el().setPointerCapture(e.pointerId); }catch(x){}
+      on = true; lift(it); last = performance.now(); raf = requestAnimationFrame(loop);
+    });
+    const stop = () => { if(!on) return; on = false; cancelAnimationFrame(raf); el().style.transform = ''; streamOff(); if(hooks.end) hooks.end(); render(); persist(); };
+    el().addEventListener('pointerup', stop); el().addEventListener('pointercancel', stop);
+  }
+  function setupHolds(){
+    holdable('bowl', {
+      start(){ if(GL.left < 1){ say('The bowl is empty.'); return false; } first('chawan', 'Chawan · tea bowl'); },
+      tick(dt){ const want = Math.min(GL.left, 40*dt), m = addLiquid('matcha', want, matchaColor()); if(!m) return null; GL.left -= m; GL.poured += m; return matchaColor(); }
+    });
+    holdable('milk', { tick(dt){ const m = addLiquid('milk:' + mk().id, 45*dt, mk().color); if(!m) return null; GL.milkMl[mk().id] = (GL.milkMl[mk().id] || 0) + m; addCost(COST.milk(mk().id, m)); return mk().color === '#FBF6EA' ? '#F3EAD6' : mk().color; } });
+    holdable('extra', {
+      start(){ if(ext().kind !== 'pour'){ tapExtra(); return false; } },
+      tick(dt){ const e = ext(), m = addLiquid('ex:' + e.id, e.amt*dt, e.color); if(!m) return null; GL.extras[e.id] = (GL.extras[e.id] || 0) + m; addCost(COST.extra(e.id, m)); return e.color; }
+    });
+    holdable('foam', {
+      start(){ if(usedMl() < 1){ say('Put some drink in first.'); return false; } },
+      tick(dt){ if(GL.foamDepth >= 1){ say('A full cap of foam!'); return null; } const d = Math.min(1 - GL.foamDepth, .4*dt); GL.foamDepth += d; GL.foamParts[fm().id] = (GL.foamParts[fm().id] || 0) + d; GL.foamColor = fm().color; addCost(COST.foam(d)); return fm().color; }
+    });
+    holdable('top', {
+      start(){ if(usedMl() < 1){ say('Put some drink in first.'); return false; } },
+      tick(dt){ sprinkleT += dt; const g = geo();
+        while(sprinkleT > .08){ sprinkleT -= .08; if(GL.specks.length > 90) break; const topY = liquidTop() - GL.foamDepth*34, [xl, xr] = innerX(g, clamp(topY, g.top, FLOOR));
+          for(let i = 0; i < 3; i++) GL.specks.push({dx:(Math.random()-.5)*(xr-xl-14), y:topY + (Math.random()*5-3), r:1.6 + Math.random()*1.8, c:tp().color});
+          GL.tops[tp().id] = (GL.tops[tp().id] || 0) + 3; addCost(COST.top(3)); } return null; }
+    });
+  }
+  function pump(id, ml, color, type, store){
+    if(room() < ml){ say('Glass full!'); snd.err(); return; }
+    const it = type === 'syr' ? ITEMS.syrup : ITEMS.extra; lift(it); addLayer(type + ':' + id, ml, color); store(); const top = render(); streamOn(it, color, top); snd.pop();
+    setTimeout(() => { const el = $(it.id); if(el) el.style.transform = ''; streamOff(); }, 420); persist();
+  }
+  const tapExtra = () => { const e = ext(); pump(e.id, e.amt, e.color, 'ex', () => { GL.extras[e.id] = (GL.extras[e.id] || 0) + e.amt; addCost(COST.extra(e.id, e.amt)); }); };
+  function addIce(){
+    if(locked()) return; if(GL.mode !== 'iced'){ say('No ice, it is hot!'); snd.err(); return; }
+    if(GL.ice >= 10 || room() < ICE_ML*2){ say(GL.ice >= 10 ? 'Plenty of ice.' : 'Glass full!'); return; }
+    GL.ice += 2; snd.pop(); render(); $('iIce').style.transform = 'translateY(-6px)'; setTimeout(() => { const e = $('iIce'); if(e) e.style.transform = ''; }, 160); persist();
+  }
+  function stir(){
+    if(locked()) return; if(liquidMl() < 1){ say('Nothing to stir yet.'); return; }
+    let c = GL.layers[0].color, acc = GL.layers[0].ml; GL.layers.slice(1).forEach(l => { c = mixc(c, l.color, l.ml/(acc + l.ml)); acc += l.ml; });
+    GL.layers = [{type:'mix', ml:liquidMl(), color:c}]; snd.whisk(); say('Stirred!'); render(); persist();
+  }
+
+  /* ----- pickers ----- */
+  function openPicker(title, sub, list, cur, onPick){
+    if(locked()){ toast('Start over to change'); return; }
+    const m = openModal('', {w:620}); let lastGroup = '';
+    const rows = list.map(k => { let h = ''; if(k.group && k.group !== lastGroup){ lastGroup = k.group; h = `<div class="grp" style="grid-column:1/3">${esc(k.group)}</div>`; }
+      return h + `<div class="opt ${k.id === cur ? 'cur' : ''}" data-id="${k.id}"><i style="background:${k.color}"></i><span><b>${esc(k.name)}</b><br>${esc(k.tag || k.line || '')}</span></div>`; }).join('');
+    m.card.innerHTML = `${mhead(title, sub)}<div class="pgrid" style="max-height:340px;overflow-y:auto;touch-action:pan-y;padding:2px 4px 6px 2px">${rows}</div>`;
+    m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
+    m.card.querySelectorAll('.opt').forEach(o => o.onclick = () => { snd.pop(); onPick(list.find(k => k.id === o.dataset.id)); m.close(); render(); persist(); });
+  }
+
+  /* ----- result card ----- */
+  function showResult(ev){
+    const stars = starsHTML(ev.stars), lines = ev.checks.map(c => `<div>${c.ok ? '\u2714 ' + esc(c.good) : '\u2022 ' + esc(c.tip)}</div>`).join('');
+    const m = openModal(`<div class="wcard" style="animation:none;width:400px;text-align:left"><div style="font-family:var(--head);font-size:24px;line-height:1.15">${esc(ev.name)}</div><div style="font-size:22px;margin:4px 0">${stars}</div>
+      <div>${ev.recipe ? '<b>Real drink:</b> ' + esc(ev.recipe.name) : ev.hint ? 'Almost: ' + esc(ev.hint) : 'A custom drink.'}</div><div style="margin:4px 0">About ${ev.caffeine} mg caffeine.</div>${lines}
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-close>Keep building</button><button class="btn b-main" id="rServe">Serve it &rarr;</button></div></div>`, {w:400});
+    m.el.querySelector('#rServe').onclick = () => { m.close(); serveIt(ev); };
+  }
+  function serveIt(ev){
+    const D = ev.D;
+    G.drink = {name:ev.name, stars:ev.stars, real:ev.recipe ? ev.recipe.id : null, realName:ev.recipe ? ev.recipe.name : null, tin:D.tin.name, tinId:D.tin.id, mode:GL.mode, grams:D.grams, conc:D.conc, strength:ev.strength, caffeine:ev.caffeine, e:ev.e, checks:ev.checks,
+      rx:{lumps:D.lumps, fine:D.fine, conc:D.conc, bitter:ev.e.bitter, sweet:ev.e.sweet, trad:!!ev.trad}, layers:GL.layers.map(l => ({ml:l.ml, color:l.color})), ice:GL.ice, foam:{d:GL.foamDepth, c:GL.foamColor}, specks:GL.specks.slice(0, 40).map(s => ({dx:s.dx, r:s.r, c:s.c})), ts:Date.now()};
+    G.served = false; G.stage = Math.max(G.stage, 4); persist(); snd.ding(); go(4);
+  }
+
+  /* ----- screen ----- */
+  return {
+    name:'Build',
+    enter(r){
+      if(!G.seen) G.seen = {}; if(!G.glass) G.glass = newGlass(); GL = G.glass; W = (G.whisk && G.whisk.result) || {mode:'hot', liquid:'hot', ml:70, avgTemp:75, lumps:0, fine:0, bitter:0, grams:2, tin:'saemidori'};
+      tinR = TINS.find(t => t.id === (W.tin || (G.bowl && G.bowl.tin))) || TINS[0];
+      r.innerHTML = `<svg width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0"><defs><clipPath id="gclip"><polygon id="gpoly" points="0,0"/></clipPath></defs>
+        <rect width="800" height="232" fill="#F3EBDD" stroke="none"/><rect y="232" width="800" height="268" fill="#E3C9A8" stroke="none"/>
+        <g stroke="#C9A98A" stroke-width="1.5" opacity=".6">${[-200,0,200,330,470,600,800,1000].map(x => `<path d="M400 232L${x} 500"/>`).join('')}</g><path d="M0 232H800"/><path d="M24 228H300M500 228H776" stroke-width="3" opacity=".5"/>
+        <path id="gfill" d="" fill="rgba(255,255,255,.35)" stroke="none"/><g clip-path="url(#gclip)" stroke="none"><g id="layers"></g><g id="foamG"></g><g id="iceG" stroke="#8A6F5A" stroke-width="1.5"></g><g id="specks"></g></g>
+        <path id="gout" d="" fill="none"/><ellipse id="rim" cx="400" cy="215" rx="65" ry="6" fill="none" stroke-width="2"/><path id="handle" d="" stroke="#8A6F5A" stroke-width="8" opacity="0"/><path id="stream" d="" stroke="#BFD8A5" stroke-width="6" opacity="0"/></svg>
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(138,111,90,.2));pointer-events:none"></div>
+        <div class="card" id="stats" style="left:560px;top:54px;width:210px;height:132px;padding:6px 12px;overflow:hidden"></div>
+        <div id="iIce" class="item" style="left:30px;top:226px;width:76px;height:66px"></div><div id="iSyr" class="item" style="left:128px;top:222px;width:44px;height:84px"></div><div id="iExtra" class="item" style="left:204px;top:230px;width:64px;height:70px"></div>
+        <div id="iBowl" class="item" style="left:56px;top:364px;width:120px;height:84px"></div>
+        <div id="iMilk" class="item" style="left:524px;top:246px;width:64px;height:84px"></div><div id="iFoam" class="item" style="left:620px;top:254px;width:64px;height:70px"></div><div id="iTop" class="item" style="left:714px;top:256px;width:56px;height:66px"></div>
+        <div id="cIce" class="cap" style="left:68px;top:318px"></div><div id="cSyr" class="cap" style="left:150px;top:318px"></div><div id="cEx" class="cap" style="left:236px;top:318px"></div><div id="cBowl" class="cap info" style="left:250px;top:396px"></div>
+        <div id="cMilk" class="cap" style="left:556px;top:338px"></div><div id="cFoam" class="cap" style="left:652px;top:338px"></div><div id="cTop" class="cap" style="left:742px;top:338px"></div>`;
+      setupHolds(); render();
+      $('iIce').onclick = addIce; $('cIce').onclick = addIce; $('iSyr').onclick = () => { if(locked()) return; first('syr', 'Syrup pump'); pump(sy().id, 10, sy().color, 'syr', () => { GL.pumps[sy().id] = (GL.pumps[sy().id] || 0) + 1; addCost(sy().price); }); };
+      $('cMilk').onclick = () => openPicker('Milk', 'Hold the carton to pour', MILKS.filter(k => k.id !== 'water'), sel().milk, k => { sel().milk = k.id; say(`${k.name}: ${k.line}.`); });
+      $('cSyr').onclick = () => openPicker('Syrup', 'Tap the bottle to pump', SYRUPS, sel().syrup, k => { sel().syrup = k.id; say(`${k.name}: ${k.tag}.`); });
+      $('cEx').onclick = () => openPicker('Extras', 'Espresso, tonic, purees and sauces', EXTRAS, sel().extra, k => { sel().extra = k.id; say(`${k.name}: ${k.tag}.`); });
+      $('cFoam').onclick = () => openPicker('Foam', 'Hold the pitcher to top it', FOAMS, sel().foam, k => { sel().foam = k.id; say(`${k.name}: ${k.tag}.`); });
+      $('cTop').onclick = () => openPicker('Topping', 'Hold the jar to sprinkle', TOPS, sel().top, k => { sel().top = k.id; say(`${k.name}: ${k.tag}.`); });
+      steamT = setInterval(() => { if(GL.mode === 'hot' && liquidMl() > 5){ const y = geo().top; dust(400 + (Math.random()-.5)*50, y-4, 1, {sx:20, sy:2, dy:-40, dx:12, color:'rgba(235,235,235,.8)', light:'rgba(255,255,255,.9)'}); } }, 300);
+      say(locked() ? 'Done. Start over to redo.' : GL.poured > 0 ? 'Keep building.' : 'Pour the matcha.');
+    },
+    leave(){ clearInterval(steamT); streamOff(); persist(); },
+    bar(){
+      return {tools:`<div class="seg ${GL.mode === 'hot' ? 'warm' : ''}" id="tSeg"><button id="tIced" class="${GL.mode === 'iced' ? 'on' : ''}">Iced</button><button id="tHotG" class="${GL.mode === 'hot' ? 'on' : ''}">Hot</button></div><button class="btn" id="tStir"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#4C86A8" stroke-width="2" stroke-linecap="round"><path d="M9 2v8M5 15a6 6 0 0 0 8 0"/><circle cx="9" cy="12" r="1.5"/></svg>Stir</button>`,
+        main:{label:'Serve', enabled:GL.poured > 1 || locked()}, over:{label:'Start over', enabled:hasStuff() || pendingAll() > 0 || locked()},
+        init(){
+          const setM = m => { if(locked()) return; if(hasStuff()){ toast('Start over to switch'); return; } GL.mode = m; $('tSeg').classList.toggle('warm', m === 'hot'); $('tIced').classList.toggle('on', m === 'iced'); $('tHotG').classList.toggle('on', m === 'hot'); say(m === 'iced' ? 'Iced: tall glass, ice.' : 'Hot: a cozy mug.'); render(); persist(); };
+          $('tIced').onclick = () => { snd.click(); setM('iced'); }; $('tHotG').onclick = () => { snd.click(); setM('hot'); }; $('tStir').onclick = () => { snd.click(); stir(); };
+        }};
+    },
+    main(){
+      if(locked()){ go(4); return; }
+      if(GL.poured < 1){ toast('Pour the matcha first'); snd.err(); return; }
+      showResult(evaluate(describe(GL, W, tinR)));
+    },
+    over(){
+      if(locked()){ wasteDialog(pendingAll(), () => { G.bowl = null; G.whisk = null; G.glass = null; G.drink = null; G.cost = {bowl:0, whisk:0, glass:0}; G.stage = 1; persist(); go(1); }); return; }
+      wasteDialog(glassCost(), () => { const s = share(), mode = GL.mode; G.cost.bowl = +(G.cost.bowl*(1-s)).toFixed(4); G.cost.whisk = +(G.cost.whisk*(1-s)).toFixed(4); G.cost.glass = 0; G.glass = newGlass(); G.glass.mode = mode; persist(); enterPage(3); });
+    }
+  };
+})();
+SCREENS[3] = BUILD;
 
 
 /* start the game when the page is ready */
