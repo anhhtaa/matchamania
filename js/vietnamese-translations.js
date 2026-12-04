@@ -1,0 +1,206 @@
+/* =====================================================================
+   Matcha Game: Vietnamese translations (DATA ONLY, no game logic)
+   - VI.ui is keyed by the exact English text used in the game.
+   - Words in {braces} are filled in by the game, keep them as they are.
+   - Everything else is keyed by the item id used in data.js / designs.js.
+   ===================================================================== */
+const VI = {
+
+/* ---------- menus, buttons, popups ---------- */
+ui: {
+  'Barista':'Barista', 'Scoop':'Múc bột', 'Whisk':'Đánh trà', 'Build':'Pha chế', 'Serve':'Thưởng thức',
+  'Back':'Quay lại', 'Next':'Tiếp', 'Start over':'Làm lại', 'Journal':'Nhật ký', 'Menu':'Menu', 'Close':'Đóng',
+  'Resume':'Tiếp tục', 'How to play':'Cách chơi', 'Sound: On':'Âm thanh: Bật', 'Sound: Off':'Âm thanh: Tắt',
+  'Save game to file':'Lưu game ra tệp', 'Load game from file':'Tải game từ tệp', 'New game':'Game mới', 'Language':'Ngôn ngữ',
+  'New game?':'Chơi mới?', 'Your journal, shop items and budget will be erased.':'Nhật ký, đồ trong cửa hàng và ngân sách sẽ bị xóa.',
+  'Keep playing':'Chơi tiếp', 'Erase':'Xóa',
+  '1 Scoop':'1 Múc bột', 'Scoop, sift':'Múc, rây', '2 Whisk':'2 Đánh trà', 'Zigzag fast':'Zigzag nhanh', '3 Build':'3 Pha chế', 'Pour, layer':'Rót, xếp lớp',
+  '4 Serve':'4 Thưởng thức', 'Sip, earn $':'Nhấp thử, nhận $', 'Waste costs money. Good drinks pay a bonus.':'Lãng phí sẽ mất tiền. Đồ uống ngon được thưởng.',
+  'Save file downloaded':'Đã tải tệp lưu', 'Game loaded':'Đã tải game', 'Fresh start.':'Bắt đầu lại.', 'Staff shift: free practice':'Ca nhân viên: luyện tập miễn phí',
+  'That is not a save file.':'Đây không phải tệp lưu.', 'That is not a Matcha Game save.':'Đây không phải tệp lưu của Matcha Game.', 'Save is from a newer version.':'Tệp lưu thuộc phiên bản mới hơn.',
+
+  /* journal */
+  'My drinks':'Đồ uống của tôi', 'Real drinks':'Đồ uống thật', 'Save file':'Tệp lưu', '{n} drinks':'{n} đồ uống',
+  'No drinks yet. Serve one and it appears here.':'Chưa có đồ uống nào. Hãy phục vụ một ly để nó hiện ở đây.', 'Real drink':'Đồ uống thật', 'set bonus':'thưởng bộ sưu tập',
+  'Traditional':'Truyền thống', 'Classic':'Cổ điển (quán cà phê)', 'Trend':'Đang thịnh hành', 'iced':'có đá', 'hot':'nóng',
+  'Your game saves itself in this browser. To keep a copy or move to another device, save a file.':'Game tự lưu trong trình duyệt này. Muốn giữ bản sao hoặc chuyển sang thiết bị khác, hãy lưu ra tệp.',
+  'Save to file':'Lưu ra tệp', 'Load from file':'Tải từ tệp', 'File name: matcha-game-save.json. It holds your barista, budget, shop items and journal.':'Tên tệp: matcha-game-save.json. Tệp chứa barista, ngân sách, đồ đã mua và nhật ký của bạn.',
+
+  /* shop */
+  'Tool shop':'Cửa hàng dụng cụ', 'Shop':'Cửa hàng', 'Equipped':'Đang dùng', 'Equip':'Dùng', 'Needs 10 recipes':'Cần 10 công thức', 'save {x} more':'còn thiếu {x}',
+  '{name} equipped':'Đã dùng {name}', 'New {tool}! Equipped.':'{tool} mới! Đã dùng.',
+
+  /* waste popup */
+  'Keep it':'Giữ lại', 'Dump it':'Đổ đi',
+
+  /* barista page */
+  'Any look. Any name.':'Mọi diện mạo. Mọi cái tên.', 'Name your barista':'Đặt tên cho barista', 'Your barista':'Barista của bạn',
+  'Any name, any language. Up to 16 letters.':'Tên nào cũng được, tối đa 16 ký tự.', 'Random':'Ngẫu nhiên', 'Start brewing':'Bắt đầu pha',
+  'Girl':'Nữ', 'Boy':'Nam', 'happy':'vui', 'loves it':'mê tít', 'yuck':'ghê',
+  'Skin':'Da', 'Hair':'Tóc', 'Face':'Mặt', 'Outfit':'Trang phục', 'Extras':'Phụ kiện',
+  'Skin tone':'Tông da', 'Undertone':'Tông phụ', '(cooler ← → warmer)':'(lạnh ← → ấm)',
+  'Twelve tones from very fair to very deep. Skin details like freckles, vitiligo and scars are in the Face tab.':'Mười hai tông da từ rất sáng đến rất sẫm. Tàn nhang, bạch biến, sẹo... nằm ở thẻ Mặt.',
+  'All':'Tất cả', 'Straight':'Thẳng', 'Wavy':'Gợn sóng', 'Curly':'Xoăn', 'Coily':'Xoăn tít', 'Fabric color':'Màu vải', 'Hair color':'Màu tóc',
+  'Face shape':'Dáng mặt', 'round':'tròn', 'oval':'trái xoan', 'square':'vuông', 'Eyes':'Mắt', 'almond':'hạnh nhân', 'curved':'cong', 'sleepy':'ngái ngủ', 'Eye color':'Màu mắt',
+  'Brows':'Lông mày', 'Soft':'Mềm', 'Thick':'Dày', 'Arched':'Cong', 'None':'Không', 'Facial hair':'Râu', 'Stubble':'Râu lún phún', 'Mustache':'Ria mép', 'Beard':'Râu quai nón',
+  'Skin details':'Chi tiết da', 'Freckles':'Tàn nhang', 'Beauty mark':'Nốt ruồi', 'Blush':'Má hồng', 'Vitiligo':'Bạch biến', 'Scar':'Sẹo',
+  'Shirt':'Áo', 'Neckline':'Cổ áo', 'Crew':'Cổ tròn', 'Collar':'Cổ bẻ', 'Turtleneck':'Cổ lọ', 'Apron':'Tạp dề', 'Apron pattern':'Họa tiết tạp dề', 'Plain':'Trơn', 'Stripes':'Sọc', 'Dots':'Chấm bi',
+  'Shoulders':'Vai', 'Slim':'Nhỏ', 'Average':'Vừa', 'Broad':'Rộng',
+  'Glasses':'Kính', 'Round':'Tròn', 'Square':'Vuông', 'Hat':'Mũ', 'Beanie':'Mũ len', 'Cap':'Mũ lưỡi trai', 'Headband':'Băng đô', 'Flower crown':'Vòng hoa',
+  'Your head covering is the hat.':'Khăn trùm đầu của bạn chính là mũ.', 'Hair accessory':'Phụ kiện tóc', 'Clip':'Kẹp', 'Bow':'Nơ', 'Earrings':'Khuyên tai', 'Studs':'Khuyên nụ', 'Hoops':'Khuyên tròn',
+  'Assistive':'Hỗ trợ', 'Hearing aid':'Máy trợ thính',
+
+  /* scoop page */
+  'Set the furui on the bowl.':'Đặt rây furui lên bát.', 'Hold the tin to scoop.':'Giữ hộp để múc.', 'Hold the tin to scoop':'Giữ hộp để múc', 'Drop it on the mesh.':'Thả lên lưới rây.',
+  'Rub the spoon.':'Miết bằng thìa.', 'Shake the sifter.':'Lắc rây.', 'Shake it over the bowl.':'Lắc rây trên bát.', 'Too fast! Spilled.':'Nhanh quá! Làm đổ rồi.',
+  'Unsifted! Lumps later.':'Chưa rây! Sẽ vón cục.', 'A few bits stay.':'Còn vài hạt thô.', 'All through!':'Rây hết rồi!', 'Scoop is empty.':'Muỗng đang trống.',
+  'Drop the scoop in the tin.':'Thả muỗng vào hộp.', 'A big, heaped scoop!':'Một muỗng đầy ắp!', 'A shallow scoop.':'Muỗng hơi vơi.', 'Nice scoop. To the mesh.':'Muỗng đẹp. Đưa lên lưới.',
+  'Overflowing! Drop it on the mesh.':'Tràn rồi! Thả lên lưới.', 'Now scoop the matcha.':'Giờ múc matcha nhé.', 'Keep going.':'Tiếp tục nào.', 'Done. Start over to redo.':'Xong rồi. Bấm Làm lại để làm lại.',
+  'Ticket: {n} · {g} g':'Phiếu: {n} · {g} g', 'light':'nhẹ', 'regular':'vừa', 'strong':'đậm', 'Perfect!':'Hoàn hảo!', 'A bit light.':'Hơi nhạt.', 'Too strong.':'Quá đậm.',
+  'Scoop some matcha first':'Hãy múc matcha trước', 'Press the rest through':'Rây nốt phần còn lại', 'Chashaku · bamboo scoop':'Chashaku · muỗng tre', 'Press spoon':'Thìa miết', 'Furui · sifter':'Furui · rây',
+  'tap the box to pick a tin':'chạm vào hộp để chọn loại trà', 'Matcha':'Matcha', 'Matcha box':'Hộp matcha', 'Scroll, hover or tap a tin':'Cuộn, rê chuột hoặc chạm vào một hộp',
+  'Locked':'Khóa', 'Use this matcha':'Dùng loại này', 'In use':'Đang dùng', 'Unlock {x}':'Mở khóa {x}', 'Start over to change':'Làm lại để đổi', '{x} per gram':'{x} mỗi gram',
+  'Sweet':'Ngọt', 'Bitter':'Đắng', 'Umami':'Umami', 'Creamy':'Béo ngậy', 'Grassy':'Vị cỏ', '{name} unlocked!':'Đã mở khóa {name}!',
+
+  /* whisk page */
+  'Hot whisk':'Đánh nóng', 'Cold whisk':'Đánh lạnh', 'Milk':'Sữa', 'Foam and flavor change':'Bọt và hương vị sẽ thay đổi', 'Wait for 70 to 80 degrees.':'Chờ nước xuống 70 đến 80 độ.',
+  'Pick a milk. Hold to pour.':'Chọn sữa. Giữ để rót.', 'Hold the bowl to pour.':'Giữ bát để rót.', 'Drag the kettle over the bowl.':'Kéo ấm lên trên bát.', 'Drag the milk over the bowl.':'Kéo sữa lên trên bát.',
+  'Zigzag fast!':'Đánh zigzag thật nhanh!', 'Stirring, not whisking!':'Đang khuấy, chưa phải đánh!', 'Splash! Gentler.':'Bắn tung tóe! Nhẹ tay thôi.',
+  'Bubbly! Zigzag faster.':'Nhiều bọt to! Đánh nhanh hơn.', 'Foamy! Almost silky.':'Bọt xốp rồi! Sắp mịn.', 'Silky! Stop anytime.':'Mịn rồi! Dừng lúc nào cũng được.',
+  'Smooth':'Độ mịn', 'Foam':'Bọt', 'no foam':'chưa có bọt', 'bubbly':'bọt to', 'foamy':'bọt xốp', 'silky microfoam':'bọt siêu mịn',
+  'Kettle {t}°C · heating':'Ấm {t}°C · đang đun', 'Kettle {t}°C · cooling':'Ấm {t}°C · đang nguội', 'Overflowing!':'Tràn rồi!', 'Pour and whisk first':'Hãy rót và đánh trước',
+  'Your matcha':'Matcha của bạn', 'Temperature just right ({t}°C).':'Nhiệt độ vừa đẹp ({t}°C).', 'Too hot ({t}°C): bitter.':'Quá nóng ({t}°C): bị đắng.', 'Too cool ({t}°C): slow to mix.':'Hơi nguội ({t}°C): khó tan.',
+  'About {ml} ml: balanced.':'Khoảng {ml} ml: cân bằng.', 'About {ml} ml: very strong.':'Khoảng {ml} ml: rất đậm.', 'About {ml} ml: a bit watery.':'Khoảng {ml} ml: hơi loãng.',
+  'Smooth, no lumps.':'Mịn, không vón cục.', '{n} lumps. Chunky! Sift next time.':'{n} cục vón. Lợn cợn! Lần sau nhớ rây.',
+  'No foam. Zigzag fast!':'Chưa có bọt. Đánh zigzag nhanh!', 'Still bubbly. Zigzag faster.':'Vẫn còn bọt to. Đánh nhanh hơn.', 'Nicely foamy.':'Bọt xốp đẹp.', 'Silky microfoam!':'Bọt siêu mịn!',
+  'Whisk more':'Đánh thêm', 'Continue to Build':'Sang bước Pha chế', 'Chasen · bamboo whisk':'Chasen · chổi tre', 'Electric kettle':'Ấm điện',
+
+  /* build page */
+  'Ice':'Đá', 'Syrup':'Siro', 'Topping':'Phủ trên', 'Hot: no ice':'Nóng: không đá', 'Pour the matcha to begin.':'Rót matcha để bắt đầu.', 'Real drink: {name}':'Đồ uống thật: {name}',
+  'Almost: {hint}':'Gần đúng: {hint}', 'Custom drink':'Đồ uống tự chế', 'Iced':'Lạnh (có đá)', 'Hot':'Nóng', 'Stir':'Khuấy', 'Pour the matcha.':'Rót matcha.', 'Glass full!':'Đầy ly rồi!',
+  'The bowl is empty.':'Bát đã hết.', 'Put some drink in first.':'Hãy rót đồ uống vào trước.', 'No ice, it is hot!':'Đồ nóng, không bỏ đá!', 'Plenty of ice.':'Đá đủ nhiều rồi.',
+  'Nothing to stir yet.':'Chưa có gì để khuấy.', 'Stirred!':'Đã khuấy!', 'Iced: tall glass, ice.':'Lạnh: ly cao, có đá.', 'Hot: a cozy mug.':'Nóng: một chiếc cốc ấm áp.', 'A full cap of foam!':'Lớp bọt đầy rồi!',
+  'Pour the matcha first':'Hãy rót matcha trước', 'Hold the carton to pour':'Giữ hộp sữa để rót', 'Tap the bottle to pump':'Chạm chai để bơm', 'Espresso, tonic, purees and sauces':'Espresso, tonic, sốt trái cây và các loại sốt',
+  'Hold the pitcher to top it':'Giữ bình để phủ bọt', 'Hold the jar to sprinkle':'Giữ lọ để rắc', 'Syrup pump':'Chai bơm siro', 'Chawan · tea bowl':'Chawan · bát trà',
+  'Keep building':'Pha tiếp', 'Serve it':'Phục vụ', 'About {n} mg caffeine.':'Khoảng {n} mg caffeine.', 'A custom drink.':'Một đồ uống tự chế.',
+  'Strength is right.':'Độ đậm vừa đẹp.', 'Use more matcha.':'Cho thêm matcha.', 'Use less matcha.':'Bớt matcha.', 'Add more water.':'Thêm nước.', 'Use less water.':'Bớt nước.',
+  'Sweetness is right.':'Độ ngọt vừa đẹp.', 'Add a pump of syrup.':'Thêm một lần bơm siro.', 'Too sweet, skip a pump.':'Ngọt quá, bớt một lần bơm.', 'Bitterness is gentle.':'Vị đắng nhẹ nhàng.',
+  'Too bitter, add milk.':'Đắng quá, thêm sữa.', 'Smooth and silky.':'Mịn màng.', 'Sift next time.':'Lần sau nhớ rây.', 'Whisk faster for foam.':'Đánh nhanh hơn để có bọt.', 'Looks lovely.':'Trông thật đẹp.',
+  'Try a foam or topping.':'Thử thêm bọt hoặc topping.', 'very weak':'rất nhạt', 'mild':'nhạt', 'balanced':'cân bằng', 'strong ':'đậm', 'very strong':'rất đậm',
+  'Matcha Tea':'Trà matcha', 'Iced Matcha':'Matcha đá', 'Latte':'Latte', 'with {x} Foam':'với bọt {x}', 'with {x}':'với {x}',
+
+  /* serve page */
+  'Drag it to {name}.':'Kéo ly đến {name}.', '{name} takes a sip...':'{name} nhấp một ngụm...', '{name} made a face.':'{name} nhăn mặt.', '{name} loved it!':'{name} rất thích!',
+  'No drink yet':'Chưa có đồ uống', 'Build a drink first.':'Hãy pha một ly trước.', 'New recipe!':'Công thức mới!', 'new real drink!':'đồ uống thật mới!', 'Make another':'Làm ly khác',
+  'New recipe in your journal!':'Công thức mới trong nhật ký!', '{set} set complete! Bonus':'Hoàn thành bộ {set}! Thưởng'
+},
+
+/* ---------- matcha tins (names are places and plant varieties, they stay the same) ---------- */
+tins: {
+  saemidori:{grade:'Usucha hằng ngày / latte', note:'tươi sáng, ngọt, hơi chua nhẹ'},
+  yabukita:{grade:'Làm latte & nướng bánh', note:'vị thảo mộc, đắng ngọt, đậm đà khi pha sữa'},
+  asahi:{grade:'Usucha (trà loãng)', note:'béo mịn, dịu, umami nhẹ'},
+  samidori:{grade:'Usucha (trà loãng)', note:'umami, ngọt, thoảng hương cam chanh'},
+  gokou:{grade:'Usucha hạng cao cấp', note:'ngọt thanh tao, hậu vị dài, gần như không đắng'},
+  okumidori:{grade:'Koicha (trà đặc)', note:'đậm đà, béo ngậy, mặn thơm như rong biển nori'},
+  hikari:{grade:'Giới hạn, vụ đầu', note:'mượt mà, hương hoa, ngọt'},
+  ichibancha:{grade:'Mẫu thử, 15 g', note:'tươi sáng, ngọt, mùi cỏ mới cắt'}
+},
+
+/* ---------- milks ---------- */
+milks: {
+  water:{name:'Nước lạnh', short:'Nước', line:'trong lành, ít bọt'}, whole:{name:'Sữa nguyên kem', short:'Nguyên kem', line:'béo ngậy'},
+  nonfat:{name:'Sữa không béo', short:'Không béo', line:'nhẹ, lộ vị đắng'}, lf:{name:'Sữa không lactose', short:'Không lactose', line:'béo, ngọt hơn chút'},
+  oat:{name:'Sữa yến mạch', short:'Yến mạch', line:'ngọt dịu, tròn vị'}, almond:{name:'Sữa hạnh nhân', short:'Hạnh nhân', line:'nhẹ, thơm hạt'},
+  soy:{name:'Sữa đậu nành', short:'Đậu nành', line:'vị đất, tạo bọt tốt'}, coconut:{name:'Sữa dừa', short:'Dừa', line:'béo, hương nhiệt đới'}
+},
+
+/* ---------- syrups ---------- */
+syrupGroups: {'Tea & floral':'Trà & hoa', 'Sweet classics':'Ngọt cổ điển', 'Warm spice':'Gia vị ấm', 'Asian favorites':'Hương vị châu Á', 'Fruit':'Trái cây'},
+syrups: {
+  earlgrey:{name:'Earl Grey', tag:'cam bergamot, thơm chua nhẹ'}, lavender:{name:'Oải hương (Lavender)', tag:'hương hoa dịu nhẹ'}, rose:{name:'Hoa hồng', tag:'cánh hồng thơm ngát'},
+  osmanthus:{name:'Mộc tê (Osmanthus)', tag:'hương hoa, thoảng mơ'}, sakura:{name:'Hoa anh đào', tag:'hương anh đào'}, jasmine:{name:'Hoa nhài', tag:'thanh nhẹ, thơm'},
+  honey:{name:'Mật ong', tag:'vàng óng, hương hoa'}, hothoney:{name:'Mật ong cay', tag:'ngọt kèm cay'}, brownsugar:{name:'Đường nâu', tag:'caramel, mật mía'},
+  kuromitsu:{name:'Kuromitsu (đường đen Nhật)', tag:'đường đen, khói nhẹ'}, vanilla:{name:'Vani', tag:'ấm, béo'}, caramel:{name:'Caramel', tag:'béo bơ'},
+  maple:{name:'Lá phong (Maple)', tag:'ngọt kiểu gỗ'}, whitechoc:{name:'Sô cô la trắng', tag:'rất ngọt, béo sữa'}, hazelnut:{name:'Hạt phỉ', tag:'thơm hạt rang'},
+  cinnamon:{name:'Quế', tag:'ấm áp'}, cardamom:{name:'Bạch đậu khấu', tag:'gia vị ngọt'}, gingerhoney:{name:'Gừng mật ong', tag:'cay nồng, ấm'},
+  ube:{name:'Khoai môn tím (Ube)', tag:'béo bùi, thơm khoai'}, pandan:{name:'Lá dứa', tag:'thơm vani-dừa'}, sesame:{name:'Mè đen', tag:'bùi, rang thơm'},
+  redbean:{name:'Đậu đỏ', tag:'ngọt dịu, bùi'}, yuzu:{name:'Yuzu', tag:'chua thanh, vị cam chanh'}, lychee:{name:'Vải', tag:'hương hoa, trái cây'}, hojicha:{name:'Hojicha', tag:'rang thơm ấm'},
+  strawberry:{name:'Dâu tây', tag:'ngọt như mứt'}, blueberry:{name:'Việt quất', tag:'chua nhẹ vị quả mọng'}, mango:{name:'Xoài', tag:'chín ngọt, nhiệt đới'},
+  banana:{name:'Chuối', tag:'béo như kẹo'}, peach:{name:'Đào', tag:'mềm, mọng nước'}, coconutsyr:{name:'Dừa', tag:'nắng ấm, béo'}
+},
+
+/* ---------- foams, toppings, extras ---------- */
+foams: {
+  matchafoam:{name:'Bọt matcha', short:'Matcha', tag:'vị đất, kem ngọt'}, seasalt:{name:'Kem muối biển', short:'Kem muối biển', tag:'mặn ngọt'},
+  vanillacream:{name:'Kem ngọt vani', short:'Kem vani', tag:'vani, mịn'}, earlgreycream:{name:'Kem Earl Grey', short:'Kem Earl Grey', tag:'kem bergamot'},
+  honeycream:{name:'Kem mật ong', short:'Kem mật ong', tag:'vàng óng, mịn'}, ubefoam:{name:'Bọt khoai môn tím', short:'Khoai tím', tag:'khoai tím, bùi'},
+  strawfoam:{name:'Bọt dâu', short:'Dâu', tag:'kem trái cây'}, cookiefoam:{name:'Bọt bơ bánh quy', short:'Bơ bánh quy', tag:'bánh quy gia vị'},
+  cocofoam:{name:'Kem dừa (thuần chay)', short:'Kem dừa', tag:'nhiệt đới, béo'}, whitecfoam:{name:'Bọt sô cô la trắng', short:'Sô cô la trắng', tag:'ngọt như tráng miệng'},
+  chocfoam:{name:'Bọt kem sô cô la', short:'Kem sô cô la', tag:'kem cacao'}
+},
+tops: {
+  cinnamonpow:{name:'Bột quế', short:'Quế', tag:'gia vị ấm'}, cocoa:{name:'Bột cacao', short:'Cacao', tag:'cacao đắng ngọt'}, dust:{name:'Bột matcha', short:'Bột matcha', tag:'hậu vị cỏ'},
+  coconut:{name:'Dừa nướng', short:'Dừa nướng', tag:'dừa rang thơm'}, sesame:{name:'Mè đen', short:'Mè đen', tag:'bùi'}, salt:{name:'Muối biển vảy', short:'Muối biển', tag:'mặn nhẹ'},
+  cookie:{name:'Vụn bánh quy', short:'Vụn bánh quy', tag:'bánh quy gia vị'}, choccookie:{name:'Vụn bánh quy sô cô la', short:'Vụn sô cô la', tag:'sô cô la giòn'},
+  strawdry:{name:'Dâu sấy lạnh', short:'Dâu sấy', tag:'chua ngọt'}, pistachio:{name:'Hạt dẻ cười nghiền', short:'Hạt dẻ cười', tag:'xanh, bùi'},
+  rosepetal:{name:'Cánh hồng sấy', short:'Cánh hồng', tag:'hương hoa'}, bananachip:{name:'Chuối sấy giòn', short:'Chuối sấy', tag:'giòn ngọt'}, boba:{name:'Trân châu', short:'Trân châu', tag:'dai, đường nâu'}
+},
+extras: {
+  espresso:{name:'Một shot espresso', short:'Espresso', tag:'cà phê đậm, đắng'}, tonic:{name:'Nước tonic', short:'Tonic', tag:'có ga, đắng ngọt'},
+  coconutwater:{name:'Nước dừa', short:'Nước dừa', tag:'nhẹ, ngọt, nhiệt đới'}, strawpuree:{name:'Sốt dâu tây', short:'Sốt dâu', tag:'trái cây thật, ngọt như mứt'},
+  mangopuree:{name:'Sốt xoài', short:'Sốt xoài', tag:'chín, nhiệt đới'}, blueberrypuree:{name:'Sốt việt quất', short:'Sốt việt quất', tag:'chua nhẹ'},
+  bananapuree:{name:'Sốt chuối', short:'Sốt chuối', tag:'béo như kẹo'}, pistachiosauce:{name:'Sốt hạt dẻ cười', short:'Sốt hạt dẻ cười', tag:'bùi, ngọt'}, chocsauce:{name:'Sốt sô cô la', short:'Sốt sô cô la', tag:'cacao đậm'}
+},
+
+/* ---------- real drinks (name, one-line hint) ---------- */
+recipes: {
+  dubai:{name:'Matcha kiểu Dubai', hint:'hạt dẻ cười + kem sô cô la'}, dirty:{name:'Dirty Matcha', hint:'latte matcha + espresso rót lên trên'},
+  tonic:{name:'Matcha Tonic', hint:'matcha rót lên tonic và đá, không sữa'}, strawberry:{name:'Matcha dâu', hint:'dâu + sữa + matcha'},
+  ube:{name:'Latte matcha khoai môn tím', hint:'khoai tím + latte matcha'}, earlgrey:{name:'Latte matcha Earl Grey', hint:'Earl Grey + latte matcha'},
+  honeycin:{name:'Matcha mật ong quế', hint:'mật ong + quế phủ trên'}, cloud:{name:'Cloud Matcha (matcha mây)', hint:'lớp kem nổi phía trên'},
+  coconut:{name:'Matcha dừa', hint:'sữa dừa hoặc nước dừa'}, sweetlatte:{name:'Latte matcha ngọt', hint:'latte với một loại siro ngọt'},
+  icedlatte:{name:'Latte matcha đá', hint:'matcha, sữa lạnh và đá'}, hotlatte:{name:'Latte matcha nóng', hint:'matcha và sữa nóng'},
+  shot:{name:'Shot matcha', hint:'đậm đặc, một lượng nhỏ'}, koicha:{name:'Koicha (trà đặc)', hint:'4 g trong 30-40 ml, nóng, không sữa'}, usucha:{name:'Usucha (trà loãng)', hint:'2 g trong 70 ml, nóng, không sữa'}
+},
+/* the "needs ..." part of the almost-match hint */
+recipeChecks: {
+  'pistachio sauce (2 pumps)':'sốt hạt dẻ cười (2 lần bơm)', 'chocolate cream foam':'bọt kem sô cô la', 'milk':'sữa', 'iced':'ly có đá', 'espresso':'espresso', 'matcha':'matcha',
+  'tonic water':'nước tonic', 'no milk':'không sữa', 'ice':'đá', 'matcha on top':'matcha ở trên cùng', 'strawberry':'dâu', 'ube':'khoai môn tím', 'Earl Grey':'Earl Grey', 'honey':'mật ong',
+  'cinnamon':'quế', 'cream on top':'lớp kem phía trên', 'base':'nền sữa hoặc nước dừa', 'coconut':'dừa', 'sweet syrup':'một loại siro ngọt', 'no extras':'không thêm đồ phụ',
+  'hot':'ly nóng', 'plain':'đồ uống đơn giản', 'only matcha':'chỉ có matcha', 'small':'lượng nhỏ', 'grams':'đủ số gram', 'thick':'đặc', 'hot whisk':'đánh nóng', 'thin':'loãng'
+},
+
+/* ---------- random lines (6 each, picked at random) ---------- */
+starLines: {
+  5:['Hoàn hảo!','Matcha ngon nhất từng uống!','Đẳng cấp quán cà phê!','Mình sẽ đóng khung ly này.','Mười trên năm điểm!','Tuyệt cú mèo!'],
+  4:['Ngon quá.','Rất tuyệt!','Ôi, đúng ý rồi.','Đúng thứ mình cần.','Mượt và ngon.','Gần như hoàn hảo!'],
+  3:['Ổn đấy!','Khá ngon.','Một ly chắc tay.','Không tệ chút nào.','Mình sẽ uống lại.','Sắp được rồi!'],
+  2:['Hmm.','Cũng tạm...','Cần cải thiện thêm.','Gần đúng rồi, nhưng chưa tới.','Lạ lạ...','Còn chỗ để tiến bộ.'],
+  1:['Cho mình xin ly nước nhé?','Ơ... trời ơi.','Đừng nhắc đến ly này nữa.','Quay lại luyện tập thôi.','Một nỗ lực dũng cảm.','Vị giác của mình đang rối loạn.']
+},
+causeLines: {
+  bitter:['Đắng quá!','Trời, đắng thật!','Mặt nhăn vì đắng.','Lần sau thêm sữa nhé.','Đắng gắt!','Ôi, đắng!'],
+  sweet:['Ngọt quá!','Ngập đường rồi!','Ê cả răng!','Thèm ngọt thắng rồi.','Ngọt quá đà!','Đây là món tráng miệng, không phải trà!'],
+  weak:['Như uống sữa vậy.','Matcha đâu rồi?','Cần thêm matcha.','Nhạt quá...','Chỉ thoảng chút xanh.','Nhợt nhạt và e thẹn.'],
+  strong:['Trời, đậm quá!','Matcha dồn dập!','Đậm! Rất đậm.','Tỉnh cả người.','Dữ dội!','Đậm như sấm.'],
+  lumps:['Lợn cợn! Nhớ rây nhé.','Có hạt lổn nhổn?!','Trà này có rây không vậy?','Vón cục khắp nơi!','Bột bị vón!','Lần sau dùng furui nhé!'],
+  silky:['Mịn màng!','Mượt như lụa.','Êm ái quá!','Lớp bọt tuyệt vời!','Mây kem bồng bềnh!','Mịn hoàn hảo.']
+},
+wasteTitles:['KHOAN!','NÀY!','THẬT À?','KHÔNGGG!','ÔI KHÔNG!'],
+wasteLines:['Một bác nông dân trồng trà vừa thở dài.','Chiếc chổi tre đang phán xét bạn.','Bà ngoại ở Uji vừa há hốc miệng.','Hộp trà đang khóc.','Matcha sẽ nhớ chuyện này đấy.','Cái rây đang sốc.','Ở đâu đó, một lá trà vừa rơi lệ.','Muỗng đó đã rất đẹp mà!'],
+
+/* ---------- shop: tiers, tool names, design names ---------- */
+tiers: {Starter:'Khởi đầu', Common:'Thường', Rare:'Hiếm', Epic:'Sử thi', Legendary:'Huyền thoại'},
+tools: {chawan:{label:'Chawan', sub:'bát trà'}, furui:{label:'Furui', sub:'rây'}, chasen:{label:'Chasen', sub:'chổi tre'}, chashaku:{label:'Chashaku', sub:'muỗng tre'}},
+designs: {
+  chawan:{raku:'Raku thường ngày', sakura:'Hoa anh đào nở', shino:'Shino đốm', hagi:'Hagi hồng phấn', indigo:'Sóng chàm', celadon:'Men ngọc rạn', koi:'Ao cá koi', fuji:'Núi Phú Sĩ', tenmoku:'Tenmoku đốm dầu', kintsugi:'Kintsugi vàng', neko:'Bát mèo Neko', starry:'Đêm đầy sao'},
+  furui:{steel:'Lưới thép', bamboo:'Viền tre', pink:'Men pastel', mint:'Chấm bi bạc hà', copper:'Viền đồng', gold:'Viền vàng', heart:'Rây trái tim', flower:'Rây bông hoa', cat:'Rây tai mèo', beadsteel:'Rây bi, thép', beadpastel:'Rây bi, pastel', beadgold:'Rây bi, vàng'},
+  chasen:{natural:'Tre tự nhiên', smoked:'Tre hun khói', sakura:'Nhuộm hoa anh đào', mint:'Nhuộm bạc hà', moss:'Xanh rêu', lavender:'Oải hương', ink:'Đen mực', indigo:'Chàm', ribbon:'Trắng ruy băng', sunset:'Đầu hoàng hôn', rosegold:'Dải vàng hồng', gold:'Đầu vàng'},
+  chashaku:{bamboo:'Tre', smoked:'Tre hun khói', maple:'Gỗ phong', cherry:'Gỗ anh đào', mint:'Sơn mài bạc hà', rose:'Sơn mài hồng', ebony:'Gỗ mun', silver:'Khảm bạc', inlay:'Khảm vàng', sakura:'Khảm hoa anh đào', leaf:'Đầu lá cuộn', heartc:'Đầu trái tim'}
+},
+
+/* ---------- hair style names on the Hair tab ---------- */
+hair: {short:'Ngắn', bob:'Bob', long:'Dài', wavy:'Sóng', curly:'Xoăn', afro:'Afro', puffs:'Búi bông', braids:'Tết', locs:'Dreadlock', buns:'Búi hai bên', pony:'Đuôi ngựa', fade:'Cắt fade', bald:'Trọc', hijab:'Hijab', turban:'Khăn turban',
+       sweep:'Rẽ lệch', longcurly:'Xoăn dài', cornrows:'Tết sát da đầu', knots:'Búi Bantu', pigtails:'Hai bím', topknot:'Búi đỉnh đầu', undercut:'Undercut'}
+};

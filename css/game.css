@@ -85,3 +85,8 @@ input.txt{font-family:var(--head);font-size:17px;border:2px solid var(--line);bo
 #scr.locked .item,#scr.locked .cap{pointer-events:none;opacity:.85}
 #real{margin-top:3px;font-family:var(--head);font-size:13px;line-height:1.2} #real.on{color:#2F6B2F}
 .grp{font-family:var(--head);font-size:14px;margin:8px 0 4px;opacity:.75} .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* ----- serve page ----- */
+#drink{left:560px;top:222px;width:200px;height:230px;cursor:grab;transition:left .35s ease,top .35s ease,transform .5s ease;transform-origin:0 0} #drink.drag{transition:none;cursor:grabbing}
+#bubble{display:none;z-index:4;overflow:hidden} #bubble:after{content:"";position:absolute;left:-14px;top:40px;border:7px solid transparent;border-right:7px solid var(--line)}
+.bobc{animation:bobc 2.6s ease-in-out infinite} @keyframes bobc{50%{transform:translateY(-3px)}}
+.pop{animation:popin .4s cubic-bezier(.3,1.5,.5,1)} @keyframes popin{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}

@@ -676,7 +676,7 @@ function setBar(c = {}){
 const PAGES = ['index.html','scoop.html','whisk.html','build.html','serve.html'];
 let PAGE = 0;
 /* add a page's file name here when its html is added to the game */
-const PAGES_READY = ['index.html','scoop.html','whisk.html','build.html'];
+const PAGES_READY = ['index.html','scoop.html','whisk.html','build.html','serve.html'];
 function go(i){   /* every step is its own html page; the game state is saved first */
   if(i === cur) return;
   if(!PAGES_READY.includes(PAGES[i])){ snd.click(); toast(`${STEPS[i]} page is coming next`); return; }
@@ -1365,10 +1365,10 @@ const BUILD = (() => {
         <path id="gout" d="" fill="none"/><ellipse id="rim" cx="400" cy="215" rx="65" ry="6" fill="none" stroke-width="2"/><path id="handle" d="" stroke="#8A6F5A" stroke-width="8" opacity="0"/><path id="stream" d="" stroke="#BFD8A5" stroke-width="6" opacity="0"/></svg>
         <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(138,111,90,.2));pointer-events:none"></div>
         <div class="card" id="stats" style="left:560px;top:54px;width:210px;height:132px;padding:6px 12px;overflow:hidden"></div>
-        <div id="iIce" class="item" style="left:30px;top:226px;width:76px;height:66px"></div><div id="iSyr" class="item" style="left:128px;top:222px;width:44px;height:84px"></div><div id="iExtra" class="item" style="left:204px;top:230px;width:64px;height:70px"></div>
+        <div id="iIce" class="item" style="left:24px;top:226px;width:76px;height:66px"></div><div id="iSyr" class="item" style="left:128px;top:222px;width:44px;height:84px"></div><div id="iExtra" class="item" style="left:222px;top:230px;width:64px;height:70px"></div>
         <div id="iBowl" class="item" style="left:56px;top:364px;width:120px;height:84px"></div>
         <div id="iMilk" class="item" style="left:524px;top:246px;width:64px;height:84px"></div><div id="iFoam" class="item" style="left:620px;top:254px;width:64px;height:70px"></div><div id="iTop" class="item" style="left:714px;top:256px;width:56px;height:66px"></div>
-        <div id="cIce" class="cap" style="left:68px;top:318px"></div><div id="cSyr" class="cap" style="left:150px;top:318px"></div><div id="cEx" class="cap" style="left:236px;top:318px"></div><div id="cBowl" class="cap info" style="left:250px;top:396px"></div>
+        <div id="cIce" class="cap" style="left:62px;top:318px"></div><div id="cSyr" class="cap" style="left:150px;top:318px"></div><div id="cEx" class="cap" style="left:254px;top:318px"></div><div id="cBowl" class="cap info" style="left:250px;top:396px"></div>
         <div id="cMilk" class="cap" style="left:556px;top:338px"></div><div id="cFoam" class="cap" style="left:652px;top:338px"></div><div id="cTop" class="cap" style="left:742px;top:338px"></div>`;
       setupHolds(); render();
       $('iIce').onclick = addIce; $('cIce').onclick = addIce; $('iSyr').onclick = () => { if(locked()) return; first('syr', 'Syrup pump'); pump(sy().id, 10, sy().color, 'syr', () => { GL.pumps[sy().id] = (GL.pumps[sy().id] || 0) + 1; addCost(sy().price); }); };
@@ -1401,6 +1401,99 @@ const BUILD = (() => {
   };
 })();
 SCREENS[3] = BUILD;
+
+/* ===== screen_serve.js : page 5, your barista tastes the drink ===== */
+const SERVE = (() => {
+  const REST = {x:560, y:222}, ZONE = {x:230, y:316, rx:122, ry:36};
+  const A = 'fill="none" stroke="#8A6F5A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+  const inEll = (p, cx, cy, rx, ry) => ((p.x-cx)/rx)**2 + ((p.y-cy)/ry)**2 <= 1;
+  const inZone = p => inEll(p, 230, 250, 175, 110);
+  let held = null, mood = 'happy', timers = [];
+  const D = () => G.drink, name = () => ((G.player && G.player.name) || '').trim() || 'Your barista';
+  const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); };
+
+  function drinkSVG(sipped){
+    const d = D(), mug = d.mode === 'hot', FLOOR = 392, f = sipped ? .65 : 1;
+    const g = mug ? {top:250, bot:395, xlT:345, xrT:455, xlB:345, xrB:455, inTop:258, cap:300} : {top:215, bot:395, xlT:335, xrT:465, xlB:352, xrB:448, inTop:225, cap:400};
+    const innerX = y => { const t = (y-g.top)/(g.bot-g.top); return [g.xlT + (g.xlB-g.xlT)*t + 4, g.xrT + (g.xrB-g.xrT)*t - 4]; };
+    const ml = d.layers.reduce((a, l) => a + l.ml, 0), vol = (ml + d.ice*22)*f, H = FLOOR - g.inTop, k = ml > 0 ? vol/ml : 1; let y = FLOOR, lay = '';
+    d.layers.forEach(l => { const h = l.ml*k/g.cap*H; y -= h; lay += `<rect x="300" y="${y.toFixed(1)}" width="200" height="${h.toFixed(1)}" fill="${l.color}"/>`; });
+    const top = y, y1 = g.inTop-48, a = innerX(y1), b = innerX(FLOOR); let ice = '';
+    for(let i = 0; i < d.ice; i++){ const r = Math.floor(i/3), c = i%3, x = 400 + (c-1)*30 + (r%2 ? 12 : -8), cy = Math.max(FLOOR - 26*(r+1) + (c%2 ? 5 : 0), top-8); ice += `<rect x="${x-12}" y="${cy-12}" width="24" height="24" rx="4" fill="rgba(255,255,255,.5)" stroke="#8A6F5A" stroke-width="1.5" transform="rotate(${((i*37)%17)-8} ${x} ${cy})"/>`; }
+    const px = d.foam.d*34*(sipped ? .7 : 1), ft = top - px, [xl, xr] = innerX(clamp(ft, g.top, FLOOR));
+    const foam = px > .5 ? `<rect x="300" y="${ft.toFixed(1)}" width="200" height="${(px+1).toFixed(1)}" fill="${d.foam.c}"/><ellipse cx="400" cy="${ft.toFixed(1)}" rx="${((xr-xl)/2).toFixed(1)}" ry="7" fill="${d.foam.c}" opacity=".85"/>` : '';
+    const sp = d.specks.map(s => `<circle cx="${(400+s.dx).toFixed(1)}" cy="${(ft + (s.r%3) - 1).toFixed(1)}" r="${s.r}" fill="${s.c}"/>`).join('');
+    const outline = mug ? 'M345 250V382Q345 402 365 402H435Q455 402 455 382V250' : 'M335 215L352 395Q352 402 360 402H440Q448 402 448 395L465 215', fill = outline + 'Z';
+    return `<svg width="200" height="230" viewBox="300 180 200 230" ${A} stroke-width="2.5"><defs><clipPath id="dclip"><polygon points="${a[0]},${y1} ${a[1]},${y1} ${b[1]},${FLOOR} ${b[0]},${FLOOR}"/></clipPath></defs>
+      <path d="${fill}" fill="rgba(255,255,255,.35)" stroke="none"/><g clip-path="url(#dclip)" stroke="none">${lay}${foam}</g><g clip-path="url(#dclip)">${ice}</g><g clip-path="url(#dclip)" stroke="none">${sp}</g>
+      <path d="${outline}"/><ellipse cx="400" cy="${g.top}" rx="${(g.xrT-g.xlT)/2}" ry="6" stroke-width="2"/>${mug ? '<path d="M455 278Q496 278 496 322Q496 364 452 364" stroke-width="8"/>' : ''}</svg>`;
+  }
+  function sceneSVG(){
+    const keep = P; P = G.player || DEFAULT_PLAYER; const ch = charSVG(mood); P = keep;
+    const grain = [-200,0,200,330,470,600,800,1000].map(x => `<path d="M400 300L${x} 500"/>`).join('');
+    return `<svg id="sc" width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0"><defs><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
+      <rect width="800" height="300" fill="#F3EBDD" stroke="none"/><rect x="600" y="70" width="130" height="86" rx="8" fill="#FBF6EA"/><path d="M616 96H714M616 116H690M616 136H706" stroke-width="2" opacity=".5"/>
+      <rect x="560" y="170" width="170" height="10" rx="4" fill="#C9A98A"/><path d="M740 300Q724 258 746 228Q758 258 740 300ZM752 300Q772 264 764 236Q744 264 752 300Z" fill="#B9D69A"/>
+      <g transform="translate(230 176) scale(1.15)"><g class="bobc"><g filter="url(#wob)">${ch}</g></g></g>
+      <rect y="300" width="800" height="200" fill="#E3C9A8" stroke="none"/><g stroke="#C9A98A" stroke-width="1.5" opacity=".6">${grain}</g><path d="M0 300H800" stroke-width="3"/>
+      <ellipse id="zone" cx="${ZONE.x}" cy="${ZONE.y}" rx="${ZONE.rx}" ry="${ZONE.ry}" class="zone"/></svg>`;
+  }
+  const setScene = () => { const old = $('sc'); if(old){ const tmp = document.createElement('div'); tmp.innerHTML = sceneSVG(); old.replaceWith(tmp.firstChild); } };
+  function shopBtn(){
+    setBar({tools:`<button class="btn b-pick" id="tShop" style="min-width:104px">Shop <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5h12l-1 9H3zM5.5 5V4a2.5 2.5 0 0 1 5 0v1"/></svg></button>`});
+    const b = $('tShop'); if(b) b.onclick = () => { snd.click(); openShop(); };
+  }
+  function bubble(r){
+    const d = D(), b = $('bubble');
+    b.innerHTML = `<div style="font-family:var(--head);font-size:21px;line-height:1.15">"${esc(r.main)}"</div>${r.extra ? `<div style="font-size:14px;opacity:.85;margin-top:2px">${esc(r.extra)}</div>` : ''}<div style="font-size:20px;margin:3px 0">${starsHTML(d.stars)}</div>
+      ${d.realName ? `<div style="font-size:13px"><b>${esc(d.realName)}</b>${r.firstReal ? ' · new real drink!' : ''}</div>` : ''}${r.firstDrink ? '<div style="font-size:13px"><b>New recipe!</b></div>' : ''}<div style="font-family:var(--head);font-size:16px;color:#2F6B2F;margin-top:2px">+${money(r.bonus)}</div>`;
+    b.style.display = 'block'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+  }
+  function doServe(){
+    const d = D(); if(G.served) return;
+    const key = d.name + '|' + d.tinId, firstDrink = !G.journal.some(j => j.key === key), firstReal = !!d.real && !G.collection.includes(d.real);
+    const doneBefore = Object.entries(REAL_SETS).filter(([, ids]) => ids.every(i => G.collection.includes(i))).map(([k]) => k);
+    if(firstReal) G.collection.push(d.real);
+    let bonus = bonusFor(d.stars, firstDrink, firstReal); const sets = [];
+    Object.entries(REAL_SETS).forEach(([k, ids]) => { if(ids.every(i => G.collection.includes(i)) && !doneBefore.includes(k)){ bonus += SET_BONUS[k]; sets.push(k); } });
+    const r = reactionFor({D:{lumps:d.rx.lumps, fine:d.rx.fine, conc:d.rx.conc}, e:{bitter:d.rx.bitter, sweet:d.rx.sweet}, stars:d.stars, trad:d.rx.trad});
+    if(firstDrink){ G.journal.unshift({key, name:d.name, tin:d.tin, mode:d.mode, stars:d.stars, real:d.realName, ...d.e, ts:Date.now()}); G.recipesMade++; }
+    G.budget = +(G.budget + bonus).toFixed(2); G.cost = {bowl:0, whisk:0, glass:0}; G.staff = false; G.served = true;
+    d.result = {mood:r.mood, main:r.main, extra:r.extra, bonus, firstDrink, firstReal, sets}; persist(); return d.result;
+  }
+  function finishUi(res, animate){
+    mood = res.mood; setScene(); $('drink').innerHTML = drinkSVG(true); $('drink').style.left = '330px'; $('drink').style.top = '250px'; $('drink').style.transform = 'scale(.62)';
+    bubble(res); updateBudget(); setBar({main:{label:'Make another', enabled:true}, over:{enabled:false}, back:{enabled:false}}); shopBtn(); say(`${name()} ${res.mood === 'yuck' ? 'made a face.' : 'loved it!'}`);
+    if(animate){ snd.coin(); shakeBudget(); if(res.mood === 'love' || res.firstDrink){ snd.sparkle(); for(let i = 0; i < 4; i++) later(() => dust(120 + Math.random()*220, 110 + Math.random()*60, 6, {sx:60, sy:30, dy:-50, dx:90, color:pick(['#F4A6BE', '#F2C94C', '#B8A1E3', '#9ED08A']), light:'rgba(255,255,255,.9)'}), i*160); }
+      (res.sets || []).forEach((s, i) => later(() => toast(`${s[0].toUpperCase() + s.slice(1)} set complete! Bonus`), 1200 + i*1400)); if(res.firstDrink) later(() => toast('New recipe in your journal!'), 800); }
+  }
+  return {
+    name:'Serve',
+    enter(r){
+      timers = []; held = null; mood = 'happy';
+      if(!G.drink){ r.innerHTML = `<div class="card" style="left:200px;top:180px;width:400px;text-align:center;padding:20px"><div style="font-family:var(--head);font-size:22px">No drink yet</div><div>Build a drink first.</div></div>`; say('Build a drink first.'); return; }
+      r.innerHTML = sceneSVG() + `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(138,111,90,.2));pointer-events:none"></div>
+        <div id="bubble" class="card" style="left:330px;top:60px;width:210px;height:170px;padding:8px 12px"></div>
+        <div id="drink" class="tool" role="img" aria-label="Your drink. Drag it to your barista.">${drinkSVG(false)}</div>`;
+      const el = $('drink');
+      el.addEventListener('pointerdown', e => { if(G.served) return; if(el.setPointerCapture) try{ el.setPointerCapture(e.pointerId); }catch(x){} const p = toStage(e); held = {dx:p.x - el.offsetLeft, dy:p.y - el.offsetTop}; el.classList.add('drag'); $('zone').classList.add('show'); snd.click(); });
+      el.addEventListener('pointermove', e => { if(!held) return; const p = toStage(e); el.style.left = (p.x-held.dx) + 'px'; el.style.top = (p.y-held.dy) + 'px'; $('zone').classList.toggle('hot', inZone(p)); });
+      const drop = e => { if(!held) return; const p = toStage(e); held = null; el.classList.remove('drag'); $('zone').classList.remove('show', 'hot');
+        if(inZone(p)){ say(`${name()} takes a sip...`); el.style.left = '120px'; el.style.top = '140px'; el.style.transform = 'scale(.62) rotate(-12deg)'; snd.pour();
+          later(() => { const res = doServe(); if(res) finishUi(res, true); }, 1100); }
+        else { el.style.left = REST.x + 'px'; el.style.top = REST.y + 'px'; say('Drag it to your barista.'); } };
+      el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop);
+      if(G.served && D().result) finishUi(D().result, false); else say(`Drag it to ${name()}.`);
+    },
+    leave(){ timers.forEach(clearTimeout); timers = []; },
+    bar(){ const served = G.served && G.drink && G.drink.result;
+      return {tools:'', main:{label:'Make another', enabled:!!served}, over:{label:'Start over', enabled:!served && !!G.drink}, back:{enabled:!served},
+        init(){ if(served) shopBtn(); }}; },
+    main(){ if(!G.served) return; G.bowl = null; G.whisk = null; G.glass = null; G.drink = null; G.served = false; G.cost = {bowl:0, whisk:0, glass:0}; G.stage = 1; persist(); go(1); },
+    over(){ if(G.served) return; wasteDialog(G.staff ? 0 : G.cost.bowl + G.cost.whisk + G.cost.glass, () => { G.bowl = null; G.whisk = null; G.glass = null; G.drink = null; G.served = false; G.cost = {bowl:0, whisk:0, glass:0}; G.stage = 1; persist(); go(1); }); }
+  };
+})();
+SCREENS[4] = SERVE;
 
 
 /* start the game when the page is ready */
