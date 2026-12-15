@@ -90,3 +90,10 @@ input.txt{font-family:var(--head);font-size:17px;border:2px solid var(--line);bo
 #bubble{display:none;z-index:4;overflow:hidden} #bubble:after{content:"";position:absolute;left:-14px;top:40px;border:7px solid transparent;border-right:7px solid var(--line)}
 .bobc{animation:bobc 2.6s ease-in-out infinite} @keyframes bobc{50%{transform:translateY(-3px)}}
 .pop{animation:popin .4s cubic-bezier(.3,1.5,.5,1)} @keyframes popin{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+/* ----- Vietnamese is longer: smaller buttons and a wider main button ----- */
+html[lang=vi] .btn{font-size:14px} html[lang=vi] .b-main{font-size:16px}
+html[lang=vi] #bOver{left:544px;width:88px;font-size:14px} html[lang=vi] #bMain{left:640px;width:136px}
+html[lang=vi] .pill{font-size:13px;padding:5px 9px}
+/* ----- save code box ----- */
+.codebox{display:block;width:100%;height:74px;resize:none;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;border:2px solid var(--line);border-radius:10px;background:#FFFDF2;color:inherit;padding:6px 8px;user-select:text;-webkit-user-select:text;touch-action:auto}
+

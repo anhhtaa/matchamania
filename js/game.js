@@ -1,5 +1,5 @@
 /* ===== data.js : all game data (ingredients, lines, prices) ===== */
-const START_BUDGET = 15, LOW_BUDGET = 2, SAVE_VERSION = 1;
+const START_BUDGET = 10, LOW_BUDGET = 2, SAVE_VERSION = 1;
 
 const TIN_ROWS = [
  ['saemidori','Kagoshima','Saemidori','Everyday usucha / latte','#BFE0D6','#8DB77A','bright, sweet, a little tangy',4,2,3,2,4,0.40,0],
@@ -150,26 +150,37 @@ function matchRecipe(D){
   if(!D || D.grams < .3) return {recipe:null, hint:null};
   for(const r of RECIPES){ if(r.checks.every(([,f]) => f(D))) return {recipe:r, hint:null}; }
   let best = null;                                           // almost-match: signature passes, exactly one other check fails
-  for(const r of RECIPES){ const fails = r.checks.filter(([,f]) => !f(D)); if(r.checks[0][1](D) && fails.length === 1 && !best) best = `${r.name} needs ${fails[0][0]}`; }
+  for(const r of RECIPES){ const fails = r.checks.filter(([,f]) => !f(D)); if(r.checks[0][1](D) && fails.length === 1 && !best) best = `${r.name} ${(typeof G !== 'undefined' && G && G.lang === 'vi') ? 'cần' : 'needs'} ${fails[0][0]}`; }
   return {recipe:null, hint:best};
 }
 const REAL_SETS = {traditional:['usucha','koicha'], classic:['hotlatte','icedlatte','sweetlatte','shot'], trend:['dirty','tonic','strawberry','ube','earlgrey','honeycin','cloud','coconut','dubai']};
 const SET_BONUS = {traditional:5, classic:8, trend:15};
 
 /* ---------- naming ---------- */
-function drinkName(D, rec){
-  const style = D.mode === 'iced' ? 'Iced' : 'Hot';
-  if(rec) return rec.styled ? `${style} ${rec.name}` : rec.name;
-  if(D.onlyBase) return D.hot ? 'Matcha Tea' : `${style} Matcha`;
+function drinkName(D, rec, lang){
+  const vi = (lang || (typeof G !== 'undefined' && G && G.lang)) === 'vi';
+  const style = D.mode === 'iced' ? 'Iced' : 'Hot', styleVi = D.mode === 'iced' ? 'đá' : 'nóng';
+  if(rec) return rec.styled ? (vi ? (/\)\s*$/.test(rec.name) ? `${rec.name} – ${styleVi}` : `${rec.name} (${styleVi})`) : `${style} ${rec.name}`) : rec.name;
+  if(D.onlyBase) return vi ? (D.hot ? 'Trà matcha' : 'Matcha đá') : (D.hot ? 'Matcha Tea' : `${style} Matcha`);
   const syr = Object.entries(D.pumps).sort((a,b) => b[1]-a[1]).slice(0,2).map(([id]) => syrById(id).name);
   const mk = Object.entries(D.milkMl).sort((a,b) => b[1]-a[1])[0], mkn = mk && mk[0] !== 'whole' ? milkById(mk[0]).short + ' ' : '';
   const foam = D.foamD > .1 ? foamById(Object.entries(D.foamParts).sort((a,b) => b[1]-a[1])[0][0]) : null;
   const top = Object.entries(D.tops).sort((a,b) => b[1]-a[1])[0]; const tp = top ? topById(top[0]) : null;
+  if(vi){
+    let n = `Matcha${D.milk >= 5 ? ' Latte' : ''} ${mkn}${syr.length ? syr.join(' & ') + ' ' : ''}(${styleVi})`.replace(/\s+/g, ' ');
+    if(foam) n += /^kem/i.test(foam.short) ? ` với ${foam.short}` : ` với bọt ${foam.short}`;
+    if(tp) n += ` & ${tp.short}`;
+    return n;
+  }
   let n = `${style} ${syr.length ? syr.join(' & ')+' ' : ''}${mkn}Matcha${D.milk >= 5 ? ' Latte' : ''}`;
   if(foam) n += ` with ${foam.short}${/Cream$/.test(foam.short) ? '' : ' Foam'}`;
   if(tp) n += ` & ${tp.short}`;
   return n;
 }
+/* a drink is named in both languages when it is made, so the journal can show either one later */
+const namesBoth = (D, rec) => (typeof G === 'undefined' || !G)
+  ? {en:drinkName(D, rec, 'en'), vi:drinkName(D, rec, 'en')}
+  : {en:withLang('en', () => drinkName(D, rec, 'en')), vi:withLang('vi', () => drinkName(D, rec, 'vi'))};
 
 /* ---------- flavor engine (0-10 scores) ---------- */
 function flavor(D){
@@ -204,7 +215,7 @@ function evaluate(D){
     {ok:D.lumps <= 1 && (D.fine >= .45 || foamed || D.hot === false), good:'Smooth and silky.', tip:D.lumps > 1 ? 'Sift next time.' : 'Whisk faster for foam.'},
     {ok:foamed || topped || !!recipe, good:'Looks lovely.', tip:'Try a foam or topping.'}];
   const stars = checks.filter(c => c.ok).length;
-  return {D, e, recipe, hint, checks, stars, name:drinkName(D, recipe), strength:strengthWord(D.conc), caffeine:Math.round(D.grams*30), trad};
+  return {D, e, recipe, hint, checks, stars, name:drinkName(D, recipe), names:namesBoth(D, recipe), strength:strengthWord(D.conc), caffeine:Math.round(D.grams*30), trad};
 }
 const BONUS = {1:1, 2:2, 3:4, 4:6, 5:8};
 const bonusFor = (stars, firstDrink, firstReal) => BONUS[stars] + (firstDrink ? 2 : 0) + (firstReal ? 3 : 0);
@@ -219,7 +230,7 @@ function reactionFor(res){
 
 /* ---------- game state & save file ---------- */
 function defaultGame(){
-  return {app:'matcha-game', v:SAVE_VERSION, player:null, budget:START_BUDGET, stage:0, screen:0, staff:false, sound:true, seen:{how:false},
+  return {lang: 'en',app:'matcha-game', v:SAVE_VERSION, player:null, budget:START_BUDGET, stage:0, screen:0, staff:false, sound:true, seen:{how:false},
     cost:{bowl:0, whisk:0, glass:0}, owned:{chawan:[STARTERS.chawan], furui:[STARTERS.furui], chasen:[STARTERS.chasen], chashaku:[STARTERS.chashaku]}, equip:{...STARTERS},
     tinsOwned:TINS.filter(t => !t.unlock).map(t => t.id), journal:[], collection:[], recipesMade:0, bowl:null, whisk:null, glass:null, drink:null, served:false};
 }
@@ -356,7 +367,10 @@ const COVER = ['#B8A1E3','#F2C879','#8DB7D6','#F6D5D8','#A9C79B','#E9E4D8'];
 const EYEC = ['#3A2E2A','#6B4A3A','#8C6A3A','#4F7F5A','#4E7FB5','#7C8A94'];
 const HAIRS = [['short','Short','straight'],['bob','Bob','straight'],['long','Long','straight'],['wavy','Wavy','wavy'],['curly','Curly','curly'],['afro','Afro','coily'],['puffs','Puffs','coily'],['braids','Braids','coily'],['locs','Locs','coily'],
   ['sweep','Side sweep','straight'],['longcurly','Long curly','curly'],['cornrows','Cornrows','coily'],['knots','Bantu knots','coily'],['buns','Buns','any'],['pigtails','Pigtails','any'],['topknot','Top knot','any'],['undercut','Undercut','any'],['pony','Ponytail','any'],['fade','Fade','any'],['bald','Bald','any'],['hijab','Hijab','any'],['turban','Turban','any']];
-const PRESETS = {girl:{hair:'bob', hairC:2, shirt:0, apron:0, acc:'clip'}, boy:{hair:'short', hairC:1, shirt:1, apron:0, acc:'none'}, blank:{hair:'fade', hairC:1, shirt:4, apron:0, acc:'none'}};
+const PRESETS = {
+  girl:{hair:'bob', hairC:2, shirt:0, apron:0, acc:'clip'},
+  boy:{hair:'short', hairC:1, shirt:1, apron:0, acc:'none'}
+};
 /* ---------- drawing the character ---------- */
 const hx = c => [1,3,5].map(i => parseInt(c.slice(i,i+2),16));
 const mix = (a,b,t) => '#'+hx(a).map((v,i) => Math.round(v+(hx(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
@@ -463,7 +477,7 @@ function panelHTML(){
   if(tab === 'Hair'){
     const isCov = P.hair === 'hijab' || P.hair === 'turban';
     return `<div class="row" style="margin-top:6px">${['all','straight','wavy','curly','coily'].map(t => `<span class="chip ${tex === t ? 'on' : ''}" data-tex="${t}">${t[0].toUpperCase()+t.slice(1)}</span>`).join('')}</div>
-      <div class="row" style="margin-top:8px;gap:6px">${HAIRS.filter(([,,x]) => tex === 'all' || x === tex || x === 'any').map(([k,l]) => `<div class="tile ${P.hair === k ? 'on' : ''}" data-k="hair" data-v="${k}">${hairThumb(k)}<span>${l}</span></div>`).join('')}</div>
+      <div class="row" style="margin-top:8px;gap:6px">${HAIRS.filter(([,,x]) => tex === 'all' || x === tex || x === 'any').map(([k,l]) => `<div class="tile ${P.hair === k ? 'on' : ''}" data-k="hair" data-v="${k}">${hairThumb(k)}<span>${tr('hair', k, null, l)}</span></div>`).join('')}</div>
       <h4>${isCov ? 'Fabric color' : 'Hair color'}</h4><div class="row" style="gap:7px">${isCov ? COVER.map((c,i) => sw('cover',i,c)).join('') : HAIRC.map((c,i) => sw('hairC',i,c)).join('')}</div>`;
   }
   if(tab === 'Face') return `<h4>Face shape</h4><div class="row">${['round','oval','square'].map(k => `<div class="tile ${P.face === k ? 'on' : ''}" data-k="face" data-v="${k}" style="height:52px">${faceThumb(k)}<span>${k}</span></div>`).join('')}</div>
@@ -486,8 +500,29 @@ function panelHTML(){
     <h4>Assistive</h4><div class="row">${tgl('hearing','Hearing aid')}</div>`;
 }
 
+
+
 /* ===== core.js : state, sound, shell (menus, bars), popups, journal, shop, save files, navigation ===== */
 const $ = id => document.getElementById(id);
+const isVi = () => !!(typeof G !== 'undefined' && G && G.lang === 'vi' && typeof VI !== 'undefined' && VI && VI.ui);
+/* t(): English text in, current language out. "Word#hint" lets two meanings share one English word. */
+const t = (text, vars = {}) => {
+  const key = String(text);
+  const s = isVi() && VI.ui[key] ? VI.ui[key] : key.replace(/#[a-z]+$/, '');
+  return s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
+};
+const _t = (...a) => t(...a);   /* same as t(), for places where a local variable named t hides it */
+const tl = label => { const m = String(label).match(/^(&larr; )?(.*?)( &rarr;)?$/); return (m[1] || '') + t(m[2]) + (m[3] || ''); };   /* button labels with an arrow */
+const tr = (group, id, field, fallback) => {
+  if(!isVi()) return fallback;
+  const value = VI[group] && VI[group][id];
+  return field ? ((value && value[field]) ?? fallback) : (value ?? fallback);
+};
+const line = (group, key, fallback) => {
+  if(!isVi()) return fallback;
+  const src = VI[group], opts = key == null ? src : (src && src[key]);
+  return Array.isArray(opts) && opts.length ? pick(opts) : fallback;
+};
 const pick = rnd;
 const esc = s => String(s == null ? '' : s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
 const DEFAULT_PLAYER = {preset:'girl', name:'', skin:3, under:50, hair:'bob', hairC:2, cover:0, eyes:'round', eyeC:0, face:'round', brows:'soft', fhair:'none', freckles:false, mark:false, blush:true, vitiligo:false, scar:false,
@@ -497,7 +532,34 @@ const SCREENS = [], STEPS = ['Barista','Scoop','Whisk','Build','Serve'], KEY = '
 
 /* ---------- saving ---------- */
 function loadGame(){ try{ const t = localStorage.getItem(KEY); if(t){ const r = parseSave(JSON.stringify({app:'matcha-game', v:SAVE_VERSION, game:JSON.parse(t)})); if(r.ok) return r.game; } }catch(e){} return defaultGame(); }
-function persist(){ try{ localStorage.setItem(KEY, JSON.stringify(G)); }catch(e){} }
+/* The game saves in two places in this browser (localStorage + an IndexedDB backup copy).
+   Save file and Save code move it to another device. */
+let idbTimer = 0;
+const idbOpen = () => new Promise((res, rej) => { try{ const q = indexedDB.open('matcha-game-db', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }catch(e){ rej(e); } });
+const idbPut = val => idbOpen().then(db => new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, KEY); tx.oncomplete = () => res(true); tx.onerror = () => res(false); })).catch(() => false);
+const idbGet = () => idbOpen().then(db => new Promise(res => { const r = db.transaction('kv').objectStore('kv').get(KEY); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); })).catch(() => null);
+function persist(){
+  let text = ''; try{ text = JSON.stringify(G); }catch(e){ return; }
+  try{ localStorage.setItem(KEY, text); }catch(e){}
+  clearTimeout(idbTimer); idbTimer = setTimeout(() => idbPut(text), 500);
+}
+async function restoreBackup(){ try{ if(localStorage.getItem(KEY)) return; const text = await idbGet(); if(text) localStorage.setItem(KEY, text); }catch(e){} }
+const CODE_PREFIX = 'MG1:';
+const makeCode = () => CODE_PREFIX + btoa(unescape(encodeURIComponent(serializeGame(G))));
+function readCode(c){ c = String(c || '').replace(/\s+/g, ''); if(c.indexOf(CODE_PREFIX) !== 0) return null; try{ return decodeURIComponent(escape(atob(c.slice(CODE_PREFIX.length)))); }catch(e){ return null; } }
+function openCodeBox(){
+  const m = openModal('', {w:470});
+  m.card.innerHTML = `${mhead('Save code')}
+    <div style="font-size:13px;margin-bottom:4px">${t('Copy this code to move your game to another device, then paste it there.')}</div>
+    <textarea class="codebox" id="cbOut" readonly></textarea>
+    <div class="row" style="margin:6px 0 12px"><button class="btn b-main" id="cbCopy">${t('Copy code')}</button></div>
+    <textarea class="codebox" id="cbIn" placeholder="${t('Paste a save code here')}"></textarea>
+    <div class="row" style="margin-top:6px"><button class="btn" id="cbLoad">${t('Load code')}</button></div>`;
+  const out = m.card.querySelector('#cbOut'), inp = m.card.querySelector('#cbIn'); out.value = makeCode();
+  m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
+  m.card.querySelector('#cbCopy').onclick = () => { snd.click(); out.select(); const done = () => toast('Copied!'); if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(out.value).then(done, () => { try{ document.execCommand('copy'); done(); }catch(e){} }); else { try{ document.execCommand('copy'); done(); }catch(e){} } };
+  m.card.querySelector('#cbLoad').onclick = () => { snd.click(); const text = readCode(inp.value); if(!text){ toast('That code does not work.'); snd.err(); return; } applyLoaded(text); };
+}
 function downloadSave(){
   const blob = new Blob([serializeGame(G)], {type:'application/json'}), url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = 'matcha-game-save.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -513,7 +575,7 @@ function applyLoaded(text){
   G = res.game; P = G.player || {...DEFAULT_PLAYER}; persist(); updateBudget(); drawChip(); closeAllModals(); goto(clamp(G.screen, 0, G.stage)); toast('Game loaded'); snd.ding(); return true;
 }
 
-/* ---------- sound: tiny synthesized sounds (no sound files, nothing to license) ---------- */
+/* ---------- sound: tiny syntheSsized sounds (no sound files, nothing to license) ---------- */
 const snd = {
   ctx:null, buf:null,
   init(){ if(this.ctx) return; try{ const A = window.AudioContext || window.webkitAudioContext; if(A){ this.ctx = new A(); const n = this.ctx.sampleRate*.5, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random()*2-1; this.buf = b; } }catch(e){} },
@@ -527,8 +589,22 @@ const snd = {
 document.addEventListener('pointerdown', () => { snd.init(); if(snd.ctx && snd.ctx.state === 'suspended') snd.ctx.resume(); });
 
 /* ---------- small ui helpers ---------- */
-const say = t => { const h = $('hint'); if(h) h.textContent = t; };
-function toast(t, ms = 1700){ const el = $('toast'); if(!el) return; el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), ms); }
+const say = message => {
+  const h = $('hint');
+  if (h) h.textContent = t(message);
+};
+
+function toast(message, ms = 1700) {
+  const el = $('toast');
+  if (!el) return;
+
+  el.textContent = t(message);
+  el.classList.add('on');
+
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove('on'), ms);
+}
+
 function updateBudget(){ const n = $('budN'); if(n) n.textContent = money(G.budget); }
 function shakeBudget(){ const b = $('bud'); if(!b) return; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
 function dust(x, y, n, o = {}){
@@ -544,8 +620,7 @@ function dust(x, y, n, o = {}){
 function toStage(e){ const r = $('stage').getBoundingClientRect(); return {x:(e.clientX-r.left)/scale, y:(e.clientY-r.top)/scale}; }
 const starsHTML = n => `<span class="star">${'\u2605'.repeat(n)}</span><span class="dim">${'\u2605'.repeat(5-n)}</span>`;
 const barsHTML = e => [['Sweet','sweet','#F2C879'],['Bitter','bitter','#A9876B'],['Umami','umami','#8DB77A'],['Creamy','creamy','#E9D9B5'],['Grassy','grassy','#7FB35A']]
-  .map(([l,k,c]) => `<div class="srow"><span>${l}</span><div class="bar"><div style="width:${clamp((e[k]||0)*10,0,100)}%;background:${c}"></div></div></div>`).join('');
-
+  .map(([l,k,c]) => `<div class="srow"><span>${t(l)}</span><div class="bar"><div style="width:${clamp((e[k]||0)*10,0,100)}%;background:${c}"></div></div></div>`).join('');
 /* ---------- popups ---------- */
 const modals = [];
 function openModal(html, o = {}){
@@ -558,72 +633,211 @@ function openModal(html, o = {}){
 }
 function closeAllModals(){ modals.slice().forEach(m => m.close()); }
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && modals.length) modals[modals.length-1].close(); });
-const mhead = (title, sub = '') => `<div class="mhead"><span>${title}</span><small>${sub}</small><button class="btn" data-close>Close</button></div>`;
+const mhead = (title, sub = '') => `<div class="mhead"><span>${t(title)}</span><small>${t(sub)}</small><button class="btn" data-close>${t('Close')}</button></div>`;
 
 function faceSVG(fill, size = 58){ return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" stroke="#8A6F5A" stroke-width="2.5" stroke-linecap="round"><circle cx="32" cy="34" r="24" fill="${fill}"/><path d="M17 22L27 27M47 22L37 27"/><circle cx="24" cy="32" r="2.5" fill="#4A3B2F"/><circle cx="40" cy="32" r="2.5" fill="#4A3B2F"/><path d="M24 47Q32 40 40 47"/><path d="M12 12Q16 6 20 12M44 10Q48 4 52 10" stroke-width="2"/></svg>`; }
 /* the "what a waste" popup: asks first, then takes the money */
 function wasteDialog(cost, then){
   if(cost < 0.01){ then(); return; }
+
   const tin = (G.bowl && TINS.find(t => t.id === G.bowl.tin)) || TINS[0];
-  const m = openModal(`<div class="wcard">${faceSVG(tin.tin)}<div class="wtitle">${pick(WASTE_TITLES)}</div><div class="wmsg">-${money(cost)}. ${pick(WASTE_LINES)}</div><div class="row" style="justify-content:center"><button class="btn b-main" id="wKeep">Keep it</button><button class="btn b-danger" id="wDump">Dump it</button></div></div>`, {w:340, dismiss:false});
+  const wasteTitle = line('wasteTitles', null, pick(WASTE_TITLES));
+  const wasteLine = line('wasteLines', null, pick(WASTE_LINES));
+
+  const m = openModal(`<div class="wcard">${faceSVG(tin.tin)}<div class="wtitle">${wasteTitle}</div><div class="wmsg">-${money(cost)}. ${wasteLine}</div><div class="row" style="justify-content:center"><button class="btn b-main" id="wKeep">${t('Keep it')}</button><button class="btn b-danger" id="wDump">${t('Dump it')}</button></div></div>`, {w:340, dismiss:false});
+
   snd.err();
   m.el.querySelector('#wKeep').onclick = () => { snd.click(); m.close(); };
-  m.el.querySelector('#wDump').onclick = () => { m.close(); G.budget = Math.max(0, +(G.budget-cost).toFixed(2)); if(G.budget < LOW_BUDGET) G.staff = true; persist(); updateBudget(); shakeBudget(); then(); say('Fresh start.'); if(G.staff) toast('Staff shift: free practice'); };
+  m.el.querySelector('#wDump').onclick = () => {
+    m.close();
+    G.budget = Math.max(0, +(G.budget-cost).toFixed(2));
+    if(G.budget < LOW_BUDGET) G.staff = true;
+    persist();
+    updateBudget();
+    shakeBudget();
+    then();
+    say('Fresh start.');
+    if(G.staff) toast('Staff shift: free practice');
+  };
 }
 
 /* ---------- character chip in the top bar ---------- */
 function drawChip(){
   const keep = P; P = G.player || DEFAULT_PLAYER;
-  const name = esc((P.name || '').trim() || 'Barista'), svg = `<svg width="30" height="30" viewBox="-78 -88 156 150" fill="none" stroke="#8A6F5A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${charSVG('happy', false)}</svg>`;
-  P = keep; if($('chip')) $('chip').innerHTML = svg + `<span>${name}</span>`;
+  const rawName = (P.name || '').trim();
+  const name = esc(rawName || t('Barista'));
+  const svg = `<svg width="30" height="30" viewBox="-78 -88 156 150" fill="none" stroke="#8A6F5A" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${charSVG('happy', false)}</svg>`;
+  P = keep;
+  if($('chip')) $('chip').innerHTML = svg + `<span>${name}</span>`;
 }
-
 /* ---------- menu, how to play, new game ---------- */
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
 function openMenu(){
+  const half = (a, label) => `<button class="btn" style="flex:1" data-a="${a}">${label}</button>`;
   const m = openModal(`${mhead('Menu')}<div style="display:flex;flex-direction:column;gap:8px">
-    <button class="btn b-main" data-close>Resume</button><button class="btn" data-a="journal">Journal</button><button class="btn" data-a="how">How to play</button>
-    <button class="btn" data-a="sound">Sound: ${G.sound ? 'On' : 'Off'}</button><button class="btn" data-a="save">Save game to file</button><button class="btn" data-a="load">Load game from file</button>
-    <button class="btn b-danger" data-a="new">New game</button></div>`, {w:300});
+    <button class="btn b-main" data-close>${t('Resume')}</button>
+    <div class="row" style="flex-wrap:nowrap">${half('journal', t('Journal'))}${half('how', t('How to play'))}</div>
+    <div class="row" style="flex-wrap:nowrap">${half('lang', `${t('Language')}: ${G.lang === 'vi' ? 'Tiếng Việt' : 'English'}`)}${half('sound', `${t('Sound')}: ${t(G.sound ? 'On' : 'Off')}`)}</div>
+    <div class="row" style="flex-wrap:nowrap">${half('save', t('Save to file'))}${half('load', t('Load from file'))}</div>
+    <div class="row" style="flex-wrap:nowrap">${half('code', t('Save code'))}${installEvt ? half('install', t('Install app')) : ''}</div>
+    <button class="btn b-danger" data-a="new">${t('New game')}</button>
+  </div>`, {w:420});
+
   m.el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
-    const a = b.dataset.a; snd.click();
-    if(a === 'journal'){ m.close(); openJournal(); } else if(a === 'how'){ m.close(); openHow(); }
-    else if(a === 'sound'){ G.sound = !G.sound; persist(); b.textContent = 'Sound: ' + (G.sound ? 'On' : 'Off'); if(G.sound) snd.ding(); }
-    else if(a === 'save') downloadSave(); else if(a === 'load'){ m.close(); loadFromFile(); } else if(a === 'new'){ m.close(); confirmNew(); }
+    const a = b.dataset.a;
+    snd.click();
+
+    if(a === 'journal'){ m.close(); openJournal(); }
+    else if(a === 'how'){ m.close(); openHow(); }
+    else if(a === 'lang'){ m.close(); setLang(G.lang === 'vi' ? 'en' : 'vi'); }
+    else if(a === 'sound'){
+      G.sound = !G.sound;
+      persist();
+      b.textContent = `${t('Sound')}: ${t(G.sound ? 'On' : 'Off')}`;
+      if(G.sound) snd.ding();
+    }
+    else if(a === 'save'){ downloadSave(); }
+    else if(a === 'load'){ m.close(); loadFromFile(); }
+    else if(a === 'code'){ m.close(); openCodeBox(); }
+    else if(a === 'install'){ m.close(); if(installEvt){ installEvt.prompt(); installEvt = null; } }
+    else if(a === 'new'){ m.close(); confirmNew(); }
   });
 }
-function confirmNew(){
-  const m = openModal(`<div class="wcard" style="animation:none"><div class="wtitle" style="color:#4A3B2F">New game?</div><div class="wmsg">Your journal, shop items and budget will be erased.</div><div class="row" style="justify-content:center"><button class="btn b-main" data-close>Keep playing</button><button class="btn b-danger" id="nErase">Erase</button></div></div>`, {w:340});
-  m.el.querySelector('#nErase').onclick = () => { m.close(); G = defaultGame(); P = {...DEFAULT_PLAYER}; persist(); updateBudget(); drawChip(); G.screen = 0; goto(0); toast('New game'); };
-}
+
 function openHow(){
   const ico = {
     scoop:'<path d="M10 52L50 28Q62 22 66 32Q64 42 52 38" stroke="#8A6F5A" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="62" cy="36" r="3" fill="#8DB77A"/><circle cx="72" cy="28" r="2" fill="#8DB77A"/>',
     whisk:'<path d="M10 40L22 20L34 44L46 18L58 46L70 22" stroke="#8A6F5A" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
     build:'<path d="M26 14H58L54 58H30Z" fill="#F6E7C8" stroke="#8A6F5A" stroke-width="4" stroke-linejoin="round"/><path d="M29 30H55L54 40H30Z" fill="#BFD8A5"/>',
-    serve:'<circle cx="42" cy="36" r="20" fill="#FBDDC9" stroke="#8A6F5A" stroke-width="4"/><path d="M34 42Q42 50 50 42" stroke="#8A6F5A" stroke-width="3" fill="none"/><circle cx="35" cy="32" r="2.5" fill="#4A3B2F"/><circle cx="49" cy="32" r="2.5" fill="#4A3B2F"/>'};
-  const card = (k, t, s) => `<div style="text-align:center;width:112px"><svg width="84" height="68" viewBox="0 0 84 68" style="background:#FBF6EA;border:2px solid #8A6F5A;border-radius:12px">${ico[k]}</svg><div style="font-family:var(--head);font-size:16px;margin-top:4px">${t}</div><div style="font-size:12px;opacity:.8">${s}</div></div>`;
-  openModal(`${mhead('How to play')}<div class="row" style="justify-content:center;gap:12px">${card('scoop','1 Scoop','Scoop, sift')}${card('whisk','2 Whisk','Zigzag fast')}${card('build','3 Build','Pour, layer')}${card('serve','4 Serve','Sip, earn $')}</div><p style="text-align:center;margin:12px 0 0;font-size:14px">Waste costs money. Good drinks pay a bonus.</p>`, {w:520});
-}
+    serve:'<circle cx="42" cy="36" r="20" fill="#FBDDC9" stroke="#8A6F5A" stroke-width="4"/><path d="M34 42Q42 50 50 42" stroke="#8A6F5A" stroke-width="3" fill="none"/><circle cx="35" cy="32" r="2.5" fill="#4A3B2F"/><circle cx="49" cy="32" r="2.5" fill="#4A3B2F"/>'
+  };
 
+  const card = (k, title, description) =>
+    `<div style="text-align:center;width:112px">
+      <svg width="84" height="68" viewBox="0 0 84 68" style="background:#FBF6EA;border:2px solid #8A6F5A;border-radius:12px">${ico[k]}</svg>
+      <div style="font-family:var(--head);font-size:16px;margin-top:4px">${t(title)}</div>
+      <div style="font-size:12px;opacity:.8">${t(description)}</div>
+    </div>`;
+
+  openModal(`${mhead(t('How to play'))}
+    <div class="row" style="justify-content:center;gap:12px">
+      ${card('scoop','1 Scoop','Scoop, sift')}
+      ${card('whisk','2 Whisk','Zigzag fast')}
+      ${card('build','3 Build','Pour, layer')}
+      ${card('serve','4 Serve','Sip, earn $')}
+    </div>
+    <p style="text-align:center;margin:12px 0 0;font-size:14px">${t('Waste costs money. Good drinks pay a bonus.')}</p>
+  `, {w:520});
+}
 /* ---------- journal (recipes, real drinks, save file) ---------- */
 function openJournal(which = 'recipes'){
-  const m = openModal('', {w:600}); let t = which;
-  const draw = () => {
-    const tabs = [['recipes','My drinks'],['real','Real drinks'],['save','Save file']].map(([k,l]) => `<button class="chip ${t === k ? 'on' : ''}" data-t="${k}">${l}</button>`).join('');
-    let body = '';
-    if(t === 'recipes') body = G.journal.length ? G.journal.map(e => `<div class="entry"><div><b>${esc(e.name)}</b>${e.real ? ' <span class="chip on" style="font-size:11px;padding:0 7px">Real drink</span>' : ''}<br>${starsHTML(e.stars)}<br>${esc(e.tin)} · ${e.mode === 'iced' ? 'iced' : 'hot'}</div><div>${barsHTML(e)}</div></div>`).join('') : '<p>No drinks yet. Serve one and it appears here.</p>';
-    else if(t === 'real') body = Object.entries(REAL_SETS).map(([set, ids]) => { const got = ids.filter(i => G.collection.includes(i)).length; return `<h4>${set[0].toUpperCase()+set.slice(1)}: ${got}/${ids.length} <span style="opacity:.6;font-family:var(--body);font-size:12px">(set bonus ${money(SET_BONUS[set])})</span></h4><div class="row">${ids.map(i => { const r = RECIPES.find(x => x.id === i), ok = G.collection.includes(i); return `<span class="chip ${ok ? 'on' : ''}" title="${esc(r.hint)}">${ok ? '\u2713 ' : '\u25CB '}${esc(r.name)}</span>`; }).join('')}</div>`; }).join('');
-    else body = `<p>Your game saves itself in this browser. To keep a copy or move to another device, save a file.</p>
-      <div class="row" style="gap:10px"><button class="btn b-main" data-a="save">Save to file</button><button class="btn" data-a="load">Load from file</button></div>
-      <p style="font-size:13px;opacity:.75">File name: matcha-game-save.json. It holds your barista, budget, shop items and journal.</p>`;
-    m.card.innerHTML = `${mhead('Journal', G.journal.length + ' drinks')}<div class="row" style="margin-bottom:8px">${tabs}</div><div>${body}</div>`;
-    m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
-    m.card.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { snd.click(); t = b.dataset.t; draw(); });
-    m.card.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { snd.click(); if(b.dataset.a === 'save') downloadSave(); else { m.close(); loadFromFile(); } });
-  };
-  draw(); return m;
-}
+  const m = openModal('', {w:640});
+  let tab = which;
 
+  const draw = () => {
+    const tabs = [
+      ['recipes', 'My drinks'],
+      ['real', 'Real drinks'],
+      ['save', 'Save file']
+    ].map(([k, label]) =>
+      `<button class="chip ${tab === k ? 'on' : ''}" data-t="${k}">${t(label)}</button>`
+    ).join('');
+
+    let body = '';
+
+    if(tab === 'recipes'){
+      body = G.journal.length
+        ? G.journal.map(e => `
+          <div class="entry">
+            <div>
+              <b>${esc((e.names && e.names[G.lang]) || e.name)}</b>
+              ${e.real ? ` <span class="chip on" style="font-size:11px;padding:0 7px">${t('Real drink')}</span>` : ''}
+              <br>${starsHTML(e.stars)}
+              <br>${esc(e.tin)} · ${t(e.mode === 'iced' ? 'iced' : 'hot')}
+            </div>
+            <div>${barsHTML(e)}</div>
+          </div>
+        `).join('')
+        : `<p>${t('No drinks yet. Serve one and it appears here.')}</p>`;
+    }
+
+    else if(tab === 'real'){
+      body = Object.entries(REAL_SETS).map(([set, ids]) => {
+        const got = ids.filter(i => G.collection.includes(i)).length;
+
+        return `
+          <h4>${t(set[0].toUpperCase() + set.slice(1))}: ${got}/${ids.length}
+            <span style="opacity:.6;font-family:var(--body);font-size:12px">
+              (${t('set bonus')} ${money(SET_BONUS[set])})
+            </span>
+          </h4>
+          <div class="row">
+            ${ids.map(i => {
+              const r = RECIPES.find(x => x.id === i);
+              const ok = G.collection.includes(i);
+              return `<span class="chip ${ok ? 'on' : ''}" title="${esc(r.hint)}">${ok ? '\u2713 ' : '\u25CB '}${esc(r.name)}</span>`;
+            }).join('')}
+          </div>
+        `;
+      }).join('');
+    }
+
+    else {
+      body = `
+        <p>${t('Your game saves itself in this browser. To keep a copy or move to another device, save a file.')}</p>
+        <div class="row" style="gap:10px">
+          <button class="btn b-main" data-a="save">${t('Save to file')}</button>
+          <button class="btn" data-a="load">${t('Load from file')}</button>
+          <button class="btn" data-a="code">${t('Save code')}</button>
+        </div>
+        <p style="font-size:13px;opacity:.75">
+          ${t('File name')}: matcha-game-save.json.
+          ${t('It holds your barista, budget, shop items and journal.')}
+        </p>
+      `;
+    }
+
+    m.card.innerHTML = `
+      ${mhead(t('Journal'), t('{n} drinks', {n:G.journal.length}))}
+      <div class="row" style="margin-bottom:8px">${tabs}</div>
+      <div>${body}</div>
+    `;
+
+    m.card.querySelectorAll('[data-close]').forEach(b =>
+      b.onclick = () => {
+        snd.click();
+        m.close();
+      }
+    );
+
+    m.card.querySelectorAll('[data-t]').forEach(b =>
+      b.onclick = () => {
+        snd.click();
+        tab = b.dataset.t;
+        draw();
+      }
+    );
+
+    m.card.querySelectorAll('[data-a]').forEach(b =>
+      b.onclick = () => {
+        snd.click();
+        if(b.dataset.a === 'save'){
+          downloadSave();
+        } else if(b.dataset.a === 'code'){
+          m.close();
+          openCodeBox();
+        } else {
+          m.close();
+          loadFromFile();
+        }
+      }
+    );
+  };
+
+  draw();
+  return m;
+}
 /* ---------- tool shop (first and last page only) ---------- */
 function shopState(tool, row){
   const id = row[0], price = row[3], tier = row[2];
@@ -633,27 +847,111 @@ function shopState(tool, row){
   return G.budget >= price ? 'buy' : 'poor';
 }
 function openShop(startTool = 'chawan'){
-  const m = openModal('', {w:720}); let tl = startTool;
+  const m = openModal('', {w:720});
+  let tl = startTool;
+
   const draw = () => {
     const T = TOOLS.find(x => x.id === tl);
-    const tabs = TOOLS.map(x => `<button class="chip ${x.id === tl ? 'on' : ''}" data-tool="${x.id}">${x.label}</button>`).join('');
-    const cards = T.rows.map(r => {
-      const st = shopState(tl, r), label = {eq:'Equipped', own:'Equip', buy:'$' + r[3], poor:'$' + r[3], lock:'Needs 10 recipes'}[st], extra = st === 'poor' ? `<div style="font-size:10px;color:#B5523B">save ${money(r[3]-G.budget)} more</div>` : '';
-      return `<div class="tcard ${st === 'eq' ? 'eq' : ''}"><span class="tier" style="background:${TIER_COLOR[r[2]]}">${r[2]}</span><svg width="140" height="72" viewBox="-72 -38 144 76" fill="none" stroke="#8A6F5A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" style="margin-top:12px"><defs>${MESH}</defs>${T.draw(r[0])}</svg><div class="nm">${esc(r[1])}</div><button class="btn ${st === 'buy' ? 'b-main' : ''} ${st === 'poor' || st === 'lock' ? 'poor' : ''}" data-id="${r[0]}" ${st === 'eq' || st === 'poor' || st === 'lock' ? 'disabled' : ''}>${label}</button>${extra}</div>`;
-    }).join('');
-    m.card.innerHTML = `${mhead('Tool shop', `${T.label} (${T.sub}) · Budget ${money(G.budget)}`)}<div class="row" style="margin-bottom:8px">${tabs}</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${cards}</div>`;
-    m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
-    m.card.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { snd.click(); tl = b.dataset.tool; draw(); });
-    m.card.querySelectorAll('.tcard .btn').forEach(b => b.onclick = () => {
-      const row = T.rows.find(r => r[0] === b.dataset.id), st = shopState(tl, row);
-      if(st === 'own'){ G.equip[tl] = row[0]; snd.pop(); toast(`${row[1]} equipped`); }
-      else if(st === 'buy'){ G.budget = +(G.budget-row[3]).toFixed(2); G.owned[tl].push(row[0]); G.equip[tl] = row[0]; snd.coin(); updateBudget(); toast(`New ${T.label.toLowerCase()}! Equipped.`); }
-      persist(); draw();
-    });
-  };
-  draw(); return m;
-}
+    const toolLabel = tr('tools', tl, 'label', T.label);
+    const toolSub = tr('tools', tl, 'sub', T.sub);
 
+    const tabs = TOOLS.map(x => `
+      <button class="chip ${x.id === tl ? 'on' : ''}" data-tool="${x.id}">
+        ${tr('tools', x.id, 'label', x.label)}
+      </button>
+    `).join('');
+
+    const cards = T.rows.map(r => {
+      const st = shopState(tl, r);
+
+      const label = {
+        eq: t('Equipped'),
+        own: t('Equip'),
+        buy: '$' + r[3],
+        poor: '$' + r[3],
+        lock: t('Needs 10 recipes')
+      }[st];
+
+      const extra = st === 'poor'
+        ? `<div style="font-size:10px;color:#B5523B">${t('Save {n} more', {n:money(r[3]-G.budget)})}</div>`
+        : '';
+
+      const designName = G.lang === 'vi'
+        ? (window.VI?.designs?.[tl]?.[r[0]] || r[1])
+        : r[1];
+
+      return `
+        <div class="tcard ${st === 'eq' ? 'eq' : ''}">
+          <span class="tier" style="background:${TIER_COLOR[r[2]]}">
+            ${tr('tiers', r[2], null, r[2])}
+          </span>
+          <svg width="140" height="72" viewBox="-72 -38 144 76" fill="none" stroke="#8A6F5A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" style="margin-top:12px">
+            <defs>${MESH}</defs>${T.draw(r[0])}
+          </svg>
+          <div class="nm">${esc(designName)}</div>
+          <button class="btn ${st === 'buy' ? 'b-main' : ''} ${st === 'poor' || st === 'lock' ? 'poor' : ''}"
+            data-id="${r[0]}"
+            ${st === 'eq' || st === 'poor' || st === 'lock' ? 'disabled' : ''}>
+            ${label}
+          </button>
+          ${extra}
+        </div>
+      `;
+    }).join('');
+
+    m.card.innerHTML = `
+      ${mhead(t('Tool shop'), `${toolLabel} (${toolSub}) · ${t('Budget')} ${money(G.budget)}`)}
+      <div class="row" style="margin-bottom:8px">${tabs}</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${cards}</div>
+    `;
+
+    m.card.querySelectorAll('[data-close]').forEach(b =>
+      b.onclick = () => {
+        snd.click();
+        m.close();
+      }
+    );
+
+    m.card.querySelectorAll('[data-tool]').forEach(b =>
+      b.onclick = () => {
+        snd.click();
+        tl = b.dataset.tool;
+        draw();
+      }
+    );
+
+    m.card.querySelectorAll('.tcard .btn').forEach(b =>
+      b.onclick = () => {
+        const row = T.rows.find(r => r[0] === b.dataset.id);
+        const st = shopState(tl, row);
+
+        if(st === 'own'){
+          G.equip[tl] = row[0];
+          snd.pop();
+          toast(t('{item} equipped', {
+            item: G.lang === 'vi'
+              ? (window.VI?.designs?.[tl]?.[row[0]] || row[1])
+              : row[1]
+          }));
+        }
+        else if(st === 'buy'){
+          G.budget = +(G.budget-row[3]).toFixed(2);
+          G.owned[tl].push(row[0]);
+          G.equip[tl] = row[0];
+          snd.coin();
+          updateBudget();
+          toast(t('New {tool}! Equipped.', {tool: toolLabel}));
+        }
+
+        persist();
+        draw();
+      }
+    );
+  };
+
+  draw();
+  return m;
+}
 /* ---------- shell: top bar, hint, bottom bar ---------- */
 const SHELL = `<div id="scr"></div><div id="fx"></div>
 <div id="topbar"><div id="track"></div><button id="chip" aria-label="Your barista"></button>
@@ -664,15 +962,21 @@ const SHELL = `<div id="scr"></div><div id="fx"></div>
 <div id="layer"></div><div id="toast"></div>`;
 
 function renderTracker(){
-  $('track').innerHTML = STEPS.map((n, i) => `<button class="pill ${i === cur ? 'on' : i < G.stage ? 'done' : i > G.stage ? 'off' : ''}" data-i="${i}">${i < G.stage && i !== cur ? '\u2713 ' : ''}${n}</button>`).join('');
-  $('track').querySelectorAll('.pill').forEach(b => b.onclick = () => { const i = +b.dataset.i; if(i <= G.stage && i !== cur){ snd.click(); go(i); } });
+  $('track').innerHTML = STEPS.map((n, i) =>
+    `<button class="pill ${i === cur ? 'on' : i < G.stage ? 'done' : i > G.stage ? 'off' : ''}" data-i="${i}">${i < G.stage && i !== cur ? '\u2713 ' : ''}${t(n)}</button>`
+  ).join('');
+
+  $('track').querySelectorAll('.pill').forEach(b =>
+    b.onclick = () => {
+      const i = +b.dataset.i;
+      if(i <= G.stage && i !== cur){
+        snd.click();
+        go(i);
+      }
+    }
+  );
 }
-function setBar(c = {}){
-  if(c.tools !== undefined) $('tools').innerHTML = c.tools;
-  if(c.main){ const b = $('bMain'); if(c.main.label !== undefined) b.innerHTML = c.main.label; if(c.main.enabled !== undefined) b.disabled = !c.main.enabled; }
-  if(c.over){ const b = $('bOver'); if(c.over.label !== undefined) b.textContent = c.over.label; if(c.over.enabled !== undefined) b.disabled = !c.over.enabled; }
-  if(c.back) $('bBack').disabled = !c.back.enabled;
-}
+
 const PAGES = ['index.html','scoop.html','whisk.html','build.html','serve.html'];
 let PAGE = 0;
 /* add a page's file name here when its html is added to the game */
@@ -690,15 +994,74 @@ function enterPage(i){
   rootEl.className = (i >= 1 && i < G.stage) ? 'locked' : '';
   setBar({tools:'', main:{label:'Next &rarr;', enabled:true}, over:{label:'Start over', enabled:false}, back:{enabled:i > 0}});
   curScreen.enter(rootEl); if(curScreen.bar){ const bc = curScreen.bar(); setBar(bc); if(bc.init) bc.init(); }
-  renderTracker(); updateBudget();
+  renderTracker(); updateBudget(); labelShell();
 }
-function placeholder(i){   /* used for steps that are not built yet */
-  return {name:STEPS[i], enter(root){ root.innerHTML = `<div class="card" style="left:200px;top:150px;width:400px;text-align:center;padding:22px"><div style="font-family:var(--head);font-size:26px">${STEPS[i]}</div><div style="margin-top:8px">This page arrives in the next piece of code.</div></div>`; say('Coming next.'); },
-    main(){ if(i < 4){ G.stage = Math.max(G.stage, i+1); persist(); go(i+1); } }, bar(){ return {main:{label:i < 4 ? 'Next &rarr;' : 'Done', enabled:i < 4}}; }};
+function setBar(c = {}){
+  if(c.tools !== undefined) $('tools').innerHTML = c.tools;
+
+  if(c.main){
+    const b = $('bMain');
+    if(c.main.label !== undefined) b.innerHTML = tl(c.main.label);
+    if(c.main.enabled !== undefined) b.disabled = !c.main.enabled;
+  }
+
+  if(c.over){
+    const b = $('bOver');
+    if(c.over.label !== undefined) b.innerHTML = tl(c.over.label);
+    if(c.over.enabled !== undefined) b.disabled = !c.over.enabled;
+  }
+
+  if(c.back) $('bBack').disabled = !c.back.enabled;
 }
 function fit(){ scale = Math.min(1, (window.innerWidth-24)/800); $('stage').style.transform = `scale(${scale})`; $('wrap').style.width = 800*scale+'px'; $('wrap').style.height = 500*scale+'px'; }
-function boot(){
+/* ---------- language: data lists follow G.lang, so every .name/.tag/.line shows the right words ---------- */
+const EN_LINES = {};
+function applyLang(){
+  const vi = isVi();
+  const swap = (list, group, fields) => list.forEach(o => {
+    o._en = o._en || {};
+    const v = vi && VI[group] && VI[group][o.id];
+    fields.forEach(f => { if(!(f in o._en)) o._en[f] = o[f]; o[f] = (v && v[f]) || o._en[f]; });
+  });
+  swap(TINS, 'tins', ['grade', 'note']); swap(MILKS, 'milks', ['name', 'short', 'line']); swap(SYRUPS, 'syrups', ['name', 'tag']);
+  swap(FOAMS, 'foams', ['name', 'short', 'tag']); swap(TOPS, 'tops', ['name', 'short', 'tag']); swap(EXTRAS, 'extras', ['name', 'short', 'tag']);
+  swap(RECIPES, 'recipes', ['name', 'hint']);
+  RECIPES.forEach(r => r.checks.forEach(c => { if(c._en === undefined) c._en = c[0]; c[0] = (vi && VI.recipeChecks && VI.recipeChecks[c._en]) || c._en; }));
+  if(!EN_LINES.star){ EN_LINES.star = {...STAR_LINES}; EN_LINES.cause = {...CAUSE_LINES}; }
+  Object.keys(EN_LINES.star).forEach(k => { STAR_LINES[k] = (vi && VI.starLines && VI.starLines[k]) || EN_LINES.star[k]; });
+  Object.keys(EN_LINES.cause).forEach(k => { CAUSE_LINES[k] = (vi && VI.causeLines && VI.causeLines[k]) || EN_LINES.cause[k]; });
+}
+function withLang(l, fn){ const old = G.lang; if(old === l) return fn(); G.lang = l; applyLang(); try{ return fn(); } finally { G.lang = old; applyLang(); } }
+function labelShell(){
+  const set = (id, html) => { const e = $(id); if(e) e.innerHTML = html; };
+  set('bJour', t('Journal')); set('bBack', '&larr; ' + t('Back'));
+}
+function setLang(l){
+  G.lang = l === 'vi' ? 'vi' : 'en'; persist(); applyLang();
+  document.documentElement.lang = G.lang;
+  closeAllModals(); labelShell(); drawChip(); renderTracker();
+  if(cur >= 0) enterPage(cur);
+}
+/* safety net: any plain English label that was not wrapped in t() is swapped when its exact text is in VI.ui */
+function viSweep(node){
+  if(!isVi() || !node) return;
+  const fix = n => { const p = n.parentNode; if(!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName)) return; const raw = n.nodeValue, txt = raw.trim(); if(!txt) return; const v = VI.ui[txt]; if(v && v !== txt) n.nodeValue = raw.replace(txt, v); };
+  if(node.nodeType === 3){ fix(node); return; }
+  if(node.nodeType !== 1) return;
+  const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), list = []; let n; while((n = w.nextNode())) list.push(n); list.forEach(fix);
+  [node, ...node.querySelectorAll('[placeholder],[aria-label]')].forEach(el => ['placeholder', 'aria-label'].forEach(a => { const v = el.getAttribute(a); if(v && VI.ui[v] && VI.ui[v] !== v) el.setAttribute(a, VI.ui[v]); }));
+}
+function startLangWatch(){
+  const st = $('stage'); viSweep(st);
+  new MutationObserver(recs => { if(!isVi()) return; recs.forEach(r => { if(r.type === 'characterData') viSweep(r.target); else r.addedNodes.forEach(viSweep); }); }).observe(st, {childList:true, subtree:true, characterData:true});
+}
+function fit(){ scale = Math.min(1, (window.innerWidth-24)/800); $('stage').style.transform = `scale(${scale})`; $('wrap').style.width = 800*scale+'px'; $('wrap').style.height = 500*scale+'px'; }
+async function boot(){
+  await restoreBackup();
   G = loadGame(); P = G.player || {...DEFAULT_PLAYER};
+  if(P.preset !== 'girl' && P.preset !== 'boy') P.preset = 'girl';   /* old saves had a Blank preset */
+  if(G.lang !== 'vi') G.lang = 'en';
+  document.documentElement.lang = G.lang; applyLang();
   const stage = $('stage'); stage.innerHTML = SHELL; rootEl = $('scr');
   PAGE = +(document.body.dataset.page || 0);
   if(PAGE > G.stage){ location.replace(PAGES[G.stage]); return; }   /* cannot skip ahead */
@@ -709,7 +1072,10 @@ function boot(){
   $('bJour').onclick = () => { snd.click(); openJournal(); }; $('bMenu').onclick = () => { snd.click(); openMenu(); };
   $('chip').onclick = () => { if(G.stage >= 0 && cur !== 0){ snd.click(); go(0); } };
   addEventListener('resize', fit); addEventListener('pagehide', persist);
-  fit(); drawChip(); updateBudget(); enterPage(PAGE);
+  document.addEventListener('visibilitychange', () => { if(document.hidden) persist(); });
+  fit(); labelShell(); drawChip(); updateBudget(); startLangWatch(); enterPage(PAGE);
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 /* ===== screen_barista.js : page 1, make your barista ===== */
@@ -733,6 +1099,7 @@ const BARISTA = (() => {
       brows:pick(['soft','thick','arched','soft']), fhair:r() < .2 ? pick(['stubble','mustache','beard']) : 'none', freckles:r() < .25, mark:r() < .2, blush:r() < .8, vitiligo:r() < .08, scar:r() < .08,
       glasses:r() < .3 ? pick(['round','square']) : 'none', acc:r() < .25 ? pick(['clip','bow']) : 'none', hat:r() < .2 ? pick(['beanie','cap','headband','crown']) : 'none', hatC:n(COVER),
       ear:r() < .3 ? pick(['studs','hoops']) : 'none', hearing:r() < .06, shirt:n(SHIRT), apron:n(APRON), top:pick(['crew','crew','collar','turtle']), pattern:pick(['plain','plain','stripes','dots']), build:pick(['slim','avg','broad'])});
+    P.touched = Object.fromEntries(Object.keys(PRESETS.girl).map(k => [k, true]));
     keep(); render();
   }
   return {
@@ -740,7 +1107,7 @@ const BARISTA = (() => {
     enter(r){
       P = G.player || (G.player = {...DEFAULT_PLAYER}); mood = 'happy';
       r.innerHTML = `<div class="card" style="left:24px;top:106px;width:340px;height:336px"></div>
-        <div class="seg sm" id="preset" style="position:absolute;left:44px;top:114px;width:300px"><button data-p="girl">Girl</button><button data-p="boy">Boy</button><button data-p="blank">Blank</button></div>
+        <div class="seg sm" id="preset" style="position:absolute;left:44px;top:114px;width:300px"><button data-p="girl">Girl</button><button data-p="boy">Boy</button></div>
         <div id="prev" style="position:absolute;left:29px;top:146px;width:330px;height:206px"></div>
         <div class="seg sm" id="mood" style="position:absolute;left:104px;top:356px;width:200px;height:24px"><button data-m="happy" class="on">happy</button><button data-m="love">loves it</button><button data-m="yuck">yuck</button></div>
         <input class="txt" id="nm" maxlength="16" placeholder="Name your barista" aria-label="Character name" autocomplete="off" style="position:absolute;left:44px;top:388px;width:300px;height:32px">
@@ -754,19 +1121,19 @@ const BARISTA = (() => {
         const el = e.target.closest('[data-k],[data-t],[data-tex]'); if(!el) return; snd.pop();
         if(el.dataset.tex){ tex = el.dataset.tex; renderPanel(); return; }
         if(el.dataset.t) P[el.dataset.t] = !P[el.dataset.t]; else if(el.dataset.n !== undefined) P[el.dataset.k] = +el.dataset.n; else P[el.dataset.k] = el.dataset.v;
+        (P.touched = P.touched || {})[el.dataset.t || el.dataset.k] = true;   /* remember what the player changed */
         keep(); render();
       };
       $('panel').oninput = e => { if(e.target.id === 'under'){ P.under = +e.target.value; keep(); drawPreview(); } };
-      $('preset').onclick = e => { const b = e.target.closest('[data-p]'); if(!b) return; snd.pop(); P.preset = b.dataset.p; Object.assign(P, PRESETS[P.preset]); keep(); render(); };
+      $('preset').onclick = e => { const b = e.target.closest('[data-p]'); if(!b) return; snd.pop(); P.preset = b.dataset.p; const tc = P.touched || {}; Object.keys(PRESETS[P.preset]).forEach(k => { if(!tc[k]) P[k] = PRESETS[P.preset][k]; }); keep(); render(); };
       $('mood').onclick = e => { const b = e.target.closest('[data-m]'); if(!b) return; snd.click(); mood = b.dataset.m; $('mood').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawPreview(); };
       $('nm').oninput = e => { P.name = e.target.value; keep(); drawPreview(); };
       render(); say('Any look. Any name.');
     },
     bar(){
-      return {tools:`<button class="btn" id="tSurprise">Surprise me</button><button class="btn" id="tRandom">Random</button><button class="btn b-pick" id="tShop" style="min-width:104px">Shop <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5h12l-1 9H3zM5.5 5V4a2.5 2.5 0 0 1 5 0v1"/></svg></button>`,
+      return {tools:`<button class="btn" id="tRandom">Random</button><button class="btn b-pick" id="tShop" style="min-width:104px">Shop <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="1.8" stroke-linejoin="round"><path d="M2 5h12l-1 9H3zM5.5 5V4a2.5 2.5 0 0 1 5 0v1"/></svg></button>`,
         main:{label:'Start brewing &rarr;', enabled:true}, init(){
-          $('tSurprise').onclick = () => { snd.pop(); P.name = pick(NAMES); $('nm').value = P.name; keep(); drawPreview(); };
-          $('tRandom').onclick = () => { snd.pop(); randomize(); };
+          $('tRandom').onclick = () => { snd.pop(); randomize();P.name = pick(NAMES);$('nm').value = P.name;keep(); render()  };
           $('tShop').onclick = () => { snd.click(); openShop(); };
         }};
     },
@@ -794,7 +1161,7 @@ const SCOOP = (() => {
   const pendingAll = () => G.staff ? 0 : G.cost.bowl + G.cost.whisk + G.cost.glass;
   const usedAny = () => { const b = B(); return b.grams + b.mesh + b.stuck + b.loaded > .05; };
   const first = k => { if(!G.seen[k]){ G.seen[k] = true; persist(); toast(NAMES_FIRST[k]); } };
-  const moundSize = g => g > .02 ? [Math.min(52, 6+g*12), Math.min(8, 1.5+g*1.6)] : [0, 0];
+  const moundSize = g => g > .02 ? [Math.min(46, 6+g*12), Math.min(8, 1.5+g*1.6)] : [0, 0];
 
   /* ----- drawing ----- */
   function sceneSVG(){
@@ -806,8 +1173,8 @@ const SCOOP = (() => {
         <path d="M270 170H372M270 188H372" stroke="#B89878" stroke-width="1.5"/><rect x="283" y="160" width="76" height="30" rx="6" fill="#FBF6EA"/><text x="321" y="181" text-anchor="middle" font-size="17" fill="#8A6F5A" stroke="none" font-family="Itim">Matcha</text></g>
       <text x="321" y="224" text-anchor="middle" font-size="13" fill="#8A6F5A" stroke="none" font-family="Mali">tap the box to pick a tin</text>
       <path d="M260 405L560 405L520 340L300 340Z" fill="#FBF6EA"/><path d="M260 405V428H560V405" fill="#EFE4D0"/>
+      <g transform="translate(410 350) scale(1.05)">${chawanSVG(G.equip.chawan, '#EDE3D0')}</g>
       <rect x="352" y="406" width="116" height="20" rx="6" fill="#EAF3E3" stroke-width="2"/><text id="gtxt" x="410" y="422" text-anchor="middle" font-size="18" fill="#3C5A3A" stroke="none" font-family="Itim">0.0 g</text>
-      <g transform="translate(410 352) scale(1.2)">${chawanSVG(G.equip.chawan, '#EDE3D0')}</g>
       <ellipse id="mound" cx="410" cy="331" rx="0" ry="0" stroke-width="2"/><ellipse id="zS" class="zone" cx="410" cy="326" rx="90" ry="29"/>
       <path id="tbody" d="M90 372V420Q170 446 250 420V372" stroke-width="2.5"/><ellipse cx="170" cy="372" rx="80" ry="24" fill="#FBF6EA"/>
       <ellipse id="tpow" cx="170" cy="374" rx="66" ry="16" stroke-width="2"/><text id="tlabel" x="170" y="422" text-anchor="middle" font-size="16" fill="#8A6F5A" stroke="none" font-family="Itim"></text>
@@ -827,7 +1194,7 @@ const SCOOP = (() => {
     if(g && b.grams !== lastG){ lastG = b.grams; clearTimeout(settle); if(b.grams < .05) g.textContent = '0.0 g'; else { g.textContent = Math.max(0, b.grams + (Math.random()-.5)*.4).toFixed(1) + ' g'; settle = setTimeout(() => { if($('gtxt')) $('gtxt').textContent = b.grams.toFixed(1) + ' g'; }, 350); } }
     $('tinPrompt').style.display = b.docked && !locked() ? 'block' : 'none';
     $('fillbar').style.display = (b.docked || b.loaded) && !locked() ? 'block' : 'none'; $('fillin').style.width = Math.min(100, b.loaded/CAP*100) + '%';
-    $('ticket').innerHTML = `<b style="font-family:var(--head);font-size:16px;font-weight:400">${esc(t.name)}</b><br>${esc(t.grade)}<br>Ticket: <b>${b.ticket.n}</b> · ${b.ticket.g.toFixed(1)} g`;
+    $('ticket').innerHTML = `<b style="font-family:var(--head);font-size:16px;font-weight:400">${esc(t.name)}</b><br>${esc(t.grade)}<br>${_t('Ticket')}: <b>${_t(b.ticket.n)}</b> · ${b.ticket.g.toFixed(1)} g`;
     setBar({main:{enabled:b.grams >= .5 || locked()}, over:{enabled:usedAny() || pendingAll() > 0}});
   }
 
@@ -915,22 +1282,22 @@ const SCOOP = (() => {
     const draw = () => {
       const t = TINS.find(x => x.id === selId), own = G.tinsOwned.includes(t.id), inUse = t.id === B().tin;
       const tiles = TINS.map(x => `<div class="tin ${G.tinsOwned.includes(x.id) ? '' : 'locked'} ${x.id === selId ? 'sel' : ''}" data-id="${x.id}"><div class="body" style="background:${x.tin}"></div><div class="lid"></div><div class="lbl">${esc(x.cult)}</div>${G.tinsOwned.includes(x.id) ? '' : '<div class="tag">Locked</div>'}</div>`).join('');
-      const btn = locked() ? '<button class="btn" disabled>Start over to change</button>' : inUse ? '<button class="btn" disabled>In use</button>' : own ? '<button class="btn b-main" id="tUse">Use this matcha</button>' : G.budget >= t.unlock ? `<button class="btn b-main" id="tBuy">Unlock ${money(t.unlock)}</button>` : `<button class="btn" disabled>Unlock ${money(t.unlock)} (save ${money(t.unlock-G.budget)} more)</button>`;
+      const btn = locked() ? '<button class="btn" disabled>Start over to change</button>' : inUse ? '<button class="btn" disabled>In use</button>' : own ? '<button class="btn b-main" id="tUse">Use this matcha</button>' : G.budget >= t.unlock ? `<button class="btn b-main" id="tBuy">${_t('Unlock {x}', {x:money(t.unlock)})}</button>` : `<button class="btn" disabled>${_t('Unlock {x}', {x:money(t.unlock)})} (${_t('save {x} more', {x:money(t.unlock-G.budget)})})</button>`;
       m.card.innerHTML = `${mhead('Matcha box', 'Scroll, hover or tap a tin')}<div class="tins" id="tins">${tiles}</div>
         <div style="border:2px solid var(--line);border-radius:12px;background:#FBF6EA;padding:10px 14px;margin-top:6px;display:grid;grid-template-columns:1fr 190px;gap:12px;align-items:center">
-          <div><div style="font-family:var(--head);font-size:20px">${esc(t.name)}</div><div style="font-size:13px;opacity:.8">${esc(t.grade)} · ${money(t.price)} per gram</div><div style="margin-top:4px">${esc(t.note)}</div></div>
+          <div><div style="font-family:var(--head);font-size:20px">${esc(t.name)}</div><div style="font-size:13px;opacity:.8">${esc(t.grade)} · ${_t('{x} per gram', {x:money(t.price)})}</div><div style="margin-top:4px">${esc(t.note)}</div></div>
           <div style="font-size:13px"><div>Sweet <span class="dots">${dots(t.sweet)}</span></div><div>Bitter <span class="dots">${dots(t.bitter)}</span></div><div>Umami <span class="dots">${dots(t.umami)}</span></div><div>Creamy <span class="dots">${dots(t.creamy)}</span></div><div>Grassy <span class="dots">${dots(t.grassy)}</span></div></div></div>
         <div style="margin-top:10px;text-align:right">${btn}</div>`;
       m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
       m.card.querySelectorAll('.tin').forEach(el => { el.onclick = () => { snd.click(); selId = el.dataset.id; const sc = m.card.querySelector('#tins').scrollLeft; draw(); m.card.querySelector('#tins').scrollLeft = sc; }; });
       const use = m.card.querySelector('#tUse'), buy = m.card.querySelector('#tBuy');
       if(use) use.onclick = () => { m.close(); chooseTin(t.id); };
-      if(buy) buy.onclick = () => { G.budget = +(G.budget - t.unlock).toFixed(2); G.tinsOwned.push(t.id); snd.coin(); updateBudget(); persist(); toast(`${t.name} unlocked!`); draw(); };
+      if(buy) buy.onclick = () => { G.budget = +(G.budget - t.unlock).toFixed(2); G.tinsOwned.push(t.id); snd.coin(); updateBudget(); persist(); toast(_t('{name} unlocked!', {name:t.name})); draw(); };
     };
     draw();
   }
   function chooseTin(id){
-    const swap = () => { const keep = G.bowl; G.bowl = newBowl(); G.bowl.tin = id; G.bowl.ticket = keep ? keep.ticket : G.bowl.ticket; G.cost.bowl = 0; persist(); enterPage(1); say(`${tinOf().name}. Set the sifter.`); snd.pop(); };
+    const swap = () => { const keep = G.bowl; G.bowl = newBowl(); G.bowl.tin = id; G.bowl.ticket = keep ? keep.ticket : G.bowl.ticket; G.cost.bowl = 0; persist(); enterPage(1); say(`${tinOf().name}. ` + _t('Set the furui on the bowl.')); snd.pop(); };
     if(usedAny() || G.cost.bowl > 0) wasteDialog(pendingAll(), swap); else swap();
   }
 
@@ -963,16 +1330,16 @@ const SCOOP = (() => {
     },
     leave(){ cancelAnimationFrame(raf); filling = false; clearInterval(beadTimer); clearTimeout(settle); persist(); },
     bar(){
-      return {tools:`<button class="btn b-pick" id="tTin" style="min-width:150px">Matcha tin <svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" stroke="#8A6F5A" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button>`,
+      return {
         main:{label:'Next &rarr;', enabled:B().grams >= .5 || locked()}, over:{label:'Start over', enabled:usedAny() || pendingAll() > 0},
-        init(){ $('tTin').onclick = () => { snd.click(); openTinBox(); }; }};
+        };
     },
     main(){
       const b = B();
       if(!locked()){
         if(b.grams < .5){ toast('Scoop some matcha first'); snd.err(); return; }
         if(b.mesh > .15){ toast('Press the rest through'); snd.err(); return; }
-        const d = b.grams - b.ticket.g; say(`${b.grams.toFixed(1)} g: ` + (Math.abs(d) <= .3 ? 'Perfect!' : d < 0 ? 'A bit light.' : 'Too strong.')); snd.ding();
+        const d = b.grams - b.ticket.g; say(`${b.grams.toFixed(1)} g: ` + _t(Math.abs(d) <= .3 ? 'Perfect!' : d < 0 ? 'A bit light.' : 'Too strong.')); snd.ding();
         G.stage = Math.max(G.stage, 2); persist();
       }
       go(2);
@@ -1040,15 +1407,15 @@ const WHISK = (() => {
     $('fdots').innerHTML = DP.slice(0, nD).map(([x, y, r]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}"/>`).join('');
     set('fdisc', {rx:lr*.96, ry:lr*.96*.17, opacity:wet ? clamp(S.fine*1.1, 0, 1)*Math.min(1, S.foam*2) : 0});
     $('lumps').innerHTML = LP.slice(0, nL).map(([x, y]) => `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="4.5" ry="2.8"/>`).join('');
-    $('bs').style.width = (wet ? S.diss*(S.L0 ? 1 - .7*S.lumps/S.L0 : 1)*100 : 0) + '%'; $('bf').style.width = S.foam*100 + '%'; $('fl').textContent = 'Foam: ' + (wet ? STAGE[stageOf()] : '-');
-    $('aim').textContent = `${esc(tin().cult)} · ${S.grams.toFixed(1)} g · aim ~${TGT()} ml`; chip();
+    $('bs').style.width = (wet ? S.diss*(S.L0 ? 1 - .7*S.lumps/S.L0 : 1)*100 : 0) + '%'; $('bf').style.width = S.foam*100 + '%'; $('fl').textContent = _t('Foam') + ': ' + (wet ? _t(STAGE[stageOf()]) : '-');
+    $('aim').textContent = `${esc(tin().cult)} · ${S.grams.toFixed(1)} g · ${_t('aim ~{n} ml', {n:TGT()})}`; chip();
     const sg = stageOf();
     if(wet && sg > lastStage){ lastStage = sg; say(sg === 1 ? 'Bubbly! Zigzag faster.' : sg === 2 ? 'Foamy! Almost silky.' : 'Silky! Stop anytime.'); if(sg === 3) snd.sparkle(); }
     setBar({main:{enabled:(S.ml >= 5 && S.diss >= .15) || locked()}, over:{enabled:S.ml > 0 || G.cost.bowl > 0 || pendingAll() > 0}});
   }
   function chip(){
     const t = $('temp'); if(!t) return;
-    t.textContent = (hot() ? `Kettle ${Math.round(temp)}°C` + (onBase ? ' · heating' : ' · cooling') : `${milk().short} 5°C`) + (S.ml > 5 ? ` · ~${Math.round(S.ml/5)*5} ml` : '');
+    t.textContent = (hot() ? _t(onBase ? 'Kettle {t}°C · heating' : 'Kettle {t}°C · cooling', {t:Math.round(temp)}) : `${milk().short} 5°C`) + (S.ml > 5 ? ` · ~${Math.round(S.ml/5)*5} ml` : '');
     const led = $('led'); if(led) led.setAttribute('fill', hot() && onBase && temp < 99.5 ? '#E86A5A' : '#CFC8BC');
   }
   function kettleSpout(){ return docked ? DOCK : {x:REST.kettle.x + HOT.kettle.x, y:REST.kettle.y + HOT.kettle.y}; }
@@ -1138,10 +1505,10 @@ const WHISK = (() => {
   /* ----- result card ----- */
   function result(){
     const T = S.ml ? S.tsum/S.ml : 0, n = Math.round(S.lumps), ml = Math.round(S.ml/5)*5, sg = stageOf(), tgt = TGT(), tol = hot() ? 15 : 30, L = [];
-    L.push(!hot() ? `${milk().name}: ${milk().line}.` : T > 85 ? `Too hot (${Math.round(T)}°C): bitter.` : T < 65 ? `Too cool (${Math.round(T)}°C): slow to mix.` : `Temperature just right (${Math.round(T)}°C).`);
-    L.push(Math.abs(ml - tgt) <= tol ? `About ${ml} ml: balanced.` : ml < tgt ? `About ${ml} ml: very strong.` : `About ${ml} ml: a bit watery.`);
-    L.push(n <= 1 ? 'Smooth, no lumps.' : `${n} lumps. Chunky! Sift next time.`);
-    L.push(sg === 0 ? 'No foam. Zigzag fast!' : sg === 1 ? 'Still bubbly. Zigzag faster.' : sg === 2 ? 'Nicely foamy.' : 'Silky microfoam!');
+    L.push(!hot() ? `${milk().name}: ${milk().line}.` : T > 85 ? _t('Too hot ({t}°C): bitter.', {t:Math.round(T)}) : T < 65 ? _t('Too cool ({t}°C): slow to mix.', {t:Math.round(T)}) : _t('Temperature just right ({t}°C).', {t:Math.round(T)}));
+    L.push(Math.abs(ml - tgt) <= tol ? _t('About {ml} ml: balanced.', {ml}) : ml < tgt ? _t('About {ml} ml: very strong.', {ml}) : _t('About {ml} ml: a bit watery.', {ml}));
+    L.push(n <= 1 ? _t('Smooth, no lumps.') : _t('{n} lumps. Chunky! Sift next time.', {n}));
+    L.push(_t(sg === 0 ? 'No foam. Zigzag fast!' : sg === 1 ? 'Still bubbly. Zigzag faster.' : sg === 2 ? 'Nicely foamy.' : 'Silky microfoam!'));
     S.result = {mode:S.mode, liquid:hot() ? 'hot' : S.milk, ml, avgTemp:Math.round(T), foam:S.foam, fine:S.fine, lumps:n, bitter:hot() ? clamp((T-80)/20, 0, 1) : 0, grams:S.grams, tin:S.tin};
     return L;
   }
@@ -1160,7 +1527,7 @@ const WHISK = (() => {
       setupChasen(); makeTool('kettle', liquidCb); makeTool('bottle', liquidCb);
       const hit = $('bowlHit');
       hit.addEventListener('pointerdown', e => {
-        if(locked()) return; if(!docked){ say(`Drag the ${hot() ? 'kettle' : 'milk'} over the bowl.`); return; }
+        if(locked()) return; if(!docked){ say(hot() ? 'Drag the kettle over the bowl.' : 'Drag the milk over the bowl.'); return; }
         if(hit.setPointerCapture) try{ hit.setPointerCapture(e.pointerId); }catch(x){}
         pouring = true; pt = performance.now(); ph = Math.random()*6.28; first('kettle', hot() ? 'Electric kettle' : 'Milk');
         $('stream').setAttribute('stroke', hot() ? '#BFDDE8' : milk().color === '#FBF6EA' ? '#F3EAD6' : milk().color); $('stream').setAttribute('opacity', 1); pourLoop();
@@ -1268,11 +1635,11 @@ const BUILD = (() => {
     $('iSyr').innerHTML = pumpArt(sy().color); $('iFoam').innerHTML = cupArt(fm().color); $('iTop').innerHTML = jarArt(tp().color); $('iIce').innerHTML = iceArt; $('iBowl').innerHTML = bowlArt();
     const e = ext(); $('iExtra').innerHTML = e.kind === 'pump' ? pumpArt(e.color) : cupArt(e.color); const ex = e.kind === 'pump' ? [42, 24] : [3, 17]; ITEMS.extra.sx = ex[0]; ITEMS.extra.sy = ex[1];
     const cap = (id, label, dot, extra = '') => { $(id).innerHTML = `${dot ? `<i style="background:${dot}"></i>` : ''}${label}${extra}`; };
-    cap('cMilk', 'Milk \u25BE', mk().color); cap('cSyr', 'Syrup \u25BE' + (GL.pumps[sy().id] ? ' \u00B7' + GL.pumps[sy().id] : ''), sy().color); cap('cEx', 'Extras \u25BE', ext().color); cap('cFoam', 'Foam \u25BE', fm().color); cap('cTop', 'Topping \u25BE', tp().color);
-    $('cIce').textContent = GL.mode === 'iced' ? `Ice \u00B7 ${GL.ice}` : 'Hot: no ice'; $('cBowl').textContent = `Matcha \u00B7 ${Math.round(GL.left)} ml`;
+    cap('cMilk', _t('Milk') + ' \u25BE', mk().color); cap('cSyr', _t('Syrup') + ' \u25BE' + (GL.pumps[sy().id] ? ' \u00B7' + GL.pumps[sy().id] : ''), sy().color); cap('cEx', _t('Extras#build') + ' \u25BE', ext().color); cap('cFoam', _t('Foam') + ' \u25BE', fm().color); cap('cTop', _t('Topping') + ' \u25BE', tp().color);
+    $('cIce').textContent = GL.mode === 'iced' ? `${_t('Ice')} \u00B7 ${GL.ice}` : _t('Hot: no ice'); $('cBowl').textContent = `${_t('Matcha')} \u00B7 ${Math.round(GL.left)} ml`;
     const D = GL.poured > 1 ? describe(GL, W, tinR) : null, ev = D ? evaluate(D) : null;
-    $('stats').innerHTML = (ev ? barsHTML(ev.e) + `<div style="font-size:12px;margin-top:2px">${ev.D.grams.toFixed(1)} g · ${ev.D.conc.toFixed(1)} g/100 ml · ${ev.strength}</div>` : '<div style="font-size:13px">Pour the matcha to begin.</div>')
-      + `<div id="real" class="${ev && ev.recipe ? 'on' : ''}">${ev ? (ev.recipe ? 'Real drink: ' + esc(ev.recipe.name) : ev.hint ? 'Almost: ' + esc(ev.hint) : 'Custom drink') : ''}</div>`;
+    $('stats').innerHTML = (ev ? barsHTML(ev.e) + `<div style="font-size:12px;margin-top:2px">${ev.D.grams.toFixed(1)} g · ${ev.D.conc.toFixed(1)} g/100 ml · ${_t(ev.strength)}</div>` : '<div style="font-size:13px">Pour the matcha to begin.</div>')
+      + `<div id="real" class="${ev && ev.recipe ? 'on' : ''}">${ev ? (ev.recipe ? _t('Real drink: {name}', {name:esc(ev.recipe.name)}) : ev.hint ? _t('Almost: {hint}', {hint:esc(ev.hint)}) : _t('Custom drink')) : ''}</div>`;
     setBar({main:{enabled:GL.poured > 1 || locked()}, over:{enabled:hasStuff() || pendingAll() > 0 || locked()}}); return ev;
   }
 
@@ -1330,7 +1697,7 @@ const BUILD = (() => {
   function openPicker(title, sub, list, cur, onPick){
     if(locked()){ toast('Start over to change'); return; }
     const m = openModal('', {w:620}); let lastGroup = '';
-    const rows = list.map(k => { let h = ''; if(k.group && k.group !== lastGroup){ lastGroup = k.group; h = `<div class="grp" style="grid-column:1/3">${esc(k.group)}</div>`; }
+    const rows = list.map(k => { let h = ''; if(k.group && k.group !== lastGroup){ lastGroup = k.group; h = `<div class="grp" style="grid-column:1/3">${esc(tr('syrupGroups', k.group, null, k.group))}</div>`; }
       return h + `<div class="opt ${k.id === cur ? 'cur' : ''}" data-id="${k.id}"><i style="background:${k.color}"></i><span><b>${esc(k.name)}</b><br>${esc(k.tag || k.line || '')}</span></div>`; }).join('');
     m.card.innerHTML = `${mhead(title, sub)}<div class="pgrid" style="max-height:340px;overflow-y:auto;touch-action:pan-y;padding:2px 4px 6px 2px">${rows}</div>`;
     m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
@@ -1339,15 +1706,15 @@ const BUILD = (() => {
 
   /* ----- result card ----- */
   function showResult(ev){
-    const stars = starsHTML(ev.stars), lines = ev.checks.map(c => `<div>${c.ok ? '\u2714 ' + esc(c.good) : '\u2022 ' + esc(c.tip)}</div>`).join('');
+    const stars = starsHTML(ev.stars), lines = ev.checks.map(c => `<div>${c.ok ? '\u2714 ' + esc(_t(c.good)) : '\u2022 ' + esc(_t(c.tip))}</div>`).join('');
     const m = openModal(`<div class="wcard" style="animation:none;width:400px;text-align:left"><div style="font-family:var(--head);font-size:24px;line-height:1.15">${esc(ev.name)}</div><div style="font-size:22px;margin:4px 0">${stars}</div>
-      <div>${ev.recipe ? '<b>Real drink:</b> ' + esc(ev.recipe.name) : ev.hint ? 'Almost: ' + esc(ev.hint) : 'A custom drink.'}</div><div style="margin:4px 0">About ${ev.caffeine} mg caffeine.</div>${lines}
-      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-close>Keep building</button><button class="btn b-main" id="rServe">Serve it &rarr;</button></div></div>`, {w:400});
+      <div>${ev.recipe ? '<b>' + _t('Real drink') + ':</b> ' + esc(ev.recipe.name) : ev.hint ? _t('Almost: {hint}', {hint:esc(ev.hint)}) : _t('A custom drink.')}</div><div style="margin:4px 0">${_t('About {n} mg caffeine.', {n:ev.caffeine})}</div>${lines}
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-close>${_t('Keep building')}</button><button class="btn b-main" id="rServe">${tl('Serve it &rarr;')}</button></div></div>`, {w:400});
     m.el.querySelector('#rServe').onclick = () => { m.close(); serveIt(ev); };
   }
   function serveIt(ev){
     const D = ev.D;
-    G.drink = {name:ev.name, stars:ev.stars, real:ev.recipe ? ev.recipe.id : null, realName:ev.recipe ? ev.recipe.name : null, tin:D.tin.name, tinId:D.tin.id, mode:GL.mode, grams:D.grams, conc:D.conc, strength:ev.strength, caffeine:ev.caffeine, e:ev.e, checks:ev.checks,
+    G.drink = {name:ev.name, names:ev.names, stars:ev.stars, real:ev.recipe ? ev.recipe.id : null, realName:ev.recipe ? ev.recipe.name : null, tin:D.tin.name, tinId:D.tin.id, mode:GL.mode, grams:D.grams, conc:D.conc, strength:ev.strength, caffeine:ev.caffeine, e:ev.e, checks:ev.checks,
       rx:{lumps:D.lumps, fine:D.fine, conc:D.conc, bitter:ev.e.bitter, sweet:ev.e.sweet, trad:!!ev.trad}, layers:GL.layers.map(l => ({ml:l.ml, color:l.color})), ice:GL.ice, foam:{d:GL.foamDepth, c:GL.foamColor}, specks:GL.specks.slice(0, 40).map(s => ({dx:s.dx, r:s.r, c:s.c})), ts:Date.now()};
     G.served = false; G.stage = Math.max(G.stage, 4); persist(); snd.ding(); go(4);
   }
@@ -1374,7 +1741,7 @@ const BUILD = (() => {
       $('iIce').onclick = addIce; $('cIce').onclick = addIce; $('iSyr').onclick = () => { if(locked()) return; first('syr', 'Syrup pump'); pump(sy().id, 10, sy().color, 'syr', () => { GL.pumps[sy().id] = (GL.pumps[sy().id] || 0) + 1; addCost(sy().price); }); };
       $('cMilk').onclick = () => openPicker('Milk', 'Hold the carton to pour', MILKS.filter(k => k.id !== 'water'), sel().milk, k => { sel().milk = k.id; say(`${k.name}: ${k.line}.`); });
       $('cSyr').onclick = () => openPicker('Syrup', 'Tap the bottle to pump', SYRUPS, sel().syrup, k => { sel().syrup = k.id; say(`${k.name}: ${k.tag}.`); });
-      $('cEx').onclick = () => openPicker('Extras', 'Espresso, tonic, purees and sauces', EXTRAS, sel().extra, k => { sel().extra = k.id; say(`${k.name}: ${k.tag}.`); });
+      $('cEx').onclick = () => openPicker('Extras#build', 'Espresso, tonic, purees and sauces', EXTRAS, sel().extra, k => { sel().extra = k.id; say(`${k.name}: ${k.tag}.`); });
       $('cFoam').onclick = () => openPicker('Foam', 'Hold the pitcher to top it', FOAMS, sel().foam, k => { sel().foam = k.id; say(`${k.name}: ${k.tag}.`); });
       $('cTop').onclick = () => openPicker('Topping', 'Hold the jar to sprinkle', TOPS, sel().top, k => { sel().top = k.id; say(`${k.name}: ${k.tag}.`); });
       steamT = setInterval(() => { if(GL.mode === 'hot' && liquidMl() > 5){ const y = geo().top; dust(400 + (Math.random()-.5)*50, y-4, 1, {sx:20, sy:2, dy:-40, dx:12, color:'rgba(235,235,235,.8)', light:'rgba(255,255,255,.9)'}); } }, 300);
@@ -1409,7 +1776,7 @@ const SERVE = (() => {
   const inEll = (p, cx, cy, rx, ry) => ((p.x-cx)/rx)**2 + ((p.y-cy)/ry)**2 <= 1;
   const inZone = p => inEll(p, 230, 250, 175, 110);
   let held = null, mood = 'happy', timers = [];
-  const D = () => G.drink, name = () => ((G.player && G.player.name) || '').trim() || 'Your barista';
+  const D = () => G.drink, name = () => ((G.player && G.player.name) || '').trim() || _t('Your barista');
   const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); };
 
   function drinkSVG(sipped){
@@ -1446,26 +1813,26 @@ const SERVE = (() => {
   function bubble(r){
     const d = D(), b = $('bubble');
     b.innerHTML = `<div style="font-family:var(--head);font-size:21px;line-height:1.15">"${esc(r.main)}"</div>${r.extra ? `<div style="font-size:14px;opacity:.85;margin-top:2px">${esc(r.extra)}</div>` : ''}<div style="font-size:20px;margin:3px 0">${starsHTML(d.stars)}</div>
-      ${d.realName ? `<div style="font-size:13px"><b>${esc(d.realName)}</b>${r.firstReal ? ' · new real drink!' : ''}</div>` : ''}${r.firstDrink ? '<div style="font-size:13px"><b>New recipe!</b></div>' : ''}<div style="font-family:var(--head);font-size:16px;color:#2F6B2F;margin-top:2px">+${money(r.bonus)}</div>`;
+      ${d.realName ? `<div style="font-size:13px"><b>${esc(d.real ? ((RECIPES.find(x => x.id === d.real) || {}).name || d.realName) : d.realName)}</b>${r.firstReal ? ' · ' + _t('new real drink!') : ''}</div>` : ''}${r.firstDrink ? `<div style="font-size:13px"><b>${_t('New recipe!')}</b></div>` : ''}<div style="font-family:var(--head);font-size:16px;color:#2F6B2F;margin-top:2px">+${money(r.bonus)}</div>`;
     b.style.display = 'block'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
   }
   function doServe(){
     const d = D(); if(G.served) return;
-    const key = d.name + '|' + d.tinId, firstDrink = !G.journal.some(j => j.key === key), firstReal = !!d.real && !G.collection.includes(d.real);
+    const key = ((d.names && d.names.en) || d.name) + '|' + d.tinId, firstDrink = !G.journal.some(j => j.key === key), firstReal = !!d.real && !G.collection.includes(d.real);
     const doneBefore = Object.entries(REAL_SETS).filter(([, ids]) => ids.every(i => G.collection.includes(i))).map(([k]) => k);
     if(firstReal) G.collection.push(d.real);
     let bonus = bonusFor(d.stars, firstDrink, firstReal); const sets = [];
     Object.entries(REAL_SETS).forEach(([k, ids]) => { if(ids.every(i => G.collection.includes(i)) && !doneBefore.includes(k)){ bonus += SET_BONUS[k]; sets.push(k); } });
     const r = reactionFor({D:{lumps:d.rx.lumps, fine:d.rx.fine, conc:d.rx.conc}, e:{bitter:d.rx.bitter, sweet:d.rx.sweet}, stars:d.stars, trad:d.rx.trad});
-    if(firstDrink){ G.journal.unshift({key, name:d.name, tin:d.tin, mode:d.mode, stars:d.stars, real:d.realName, ...d.e, ts:Date.now()}); G.recipesMade++; }
+    if(firstDrink){ G.journal.unshift({key, name:(d.names && d.names.en) || d.name, names:d.names, tin:d.tin, mode:d.mode, stars:d.stars, real:d.realName, ...d.e, ts:Date.now()}); G.recipesMade++; }
     G.budget = +(G.budget + bonus).toFixed(2); G.cost = {bowl:0, whisk:0, glass:0}; G.staff = false; G.served = true;
     d.result = {mood:r.mood, main:r.main, extra:r.extra, bonus, firstDrink, firstReal, sets}; persist(); return d.result;
   }
   function finishUi(res, animate){
     mood = res.mood; setScene(); $('drink').innerHTML = drinkSVG(true); $('drink').style.left = '330px'; $('drink').style.top = '250px'; $('drink').style.transform = 'scale(.62)';
-    bubble(res); updateBudget(); setBar({main:{label:'Make another', enabled:true}, over:{enabled:false}, back:{enabled:false}}); shopBtn(); say(`${name()} ${res.mood === 'yuck' ? 'made a face.' : 'loved it!'}`);
+    bubble(res); updateBudget(); setBar({main:{label:'Make another', enabled:true}, over:{enabled:false}, back:{enabled:false}}); shopBtn(); say(res.mood === 'yuck' ? _t('{name} made a face.', {name:name()}) : _t('{name} loved it!', {name:name()}));
     if(animate){ snd.coin(); shakeBudget(); if(res.mood === 'love' || res.firstDrink){ snd.sparkle(); for(let i = 0; i < 4; i++) later(() => dust(120 + Math.random()*220, 110 + Math.random()*60, 6, {sx:60, sy:30, dy:-50, dx:90, color:pick(['#F4A6BE', '#F2C94C', '#B8A1E3', '#9ED08A']), light:'rgba(255,255,255,.9)'}), i*160); }
-      (res.sets || []).forEach((s, i) => later(() => toast(`${s[0].toUpperCase() + s.slice(1)} set complete! Bonus`), 1200 + i*1400)); if(res.firstDrink) later(() => toast('New recipe in your journal!'), 800); }
+      (res.sets || []).forEach((s, i) => later(() => toast(_t('{set} set complete! Bonus', {set:_t(s[0].toUpperCase() + s.slice(1))})), 1200 + i*1400)); if(res.firstDrink) later(() => toast('New recipe in your journal!'), 800); }
   }
   return {
     name:'Serve',
@@ -1479,11 +1846,11 @@ const SERVE = (() => {
       el.addEventListener('pointerdown', e => { if(G.served) return; if(el.setPointerCapture) try{ el.setPointerCapture(e.pointerId); }catch(x){} const p = toStage(e); held = {dx:p.x - el.offsetLeft, dy:p.y - el.offsetTop}; el.classList.add('drag'); $('zone').classList.add('show'); snd.click(); });
       el.addEventListener('pointermove', e => { if(!held) return; const p = toStage(e); el.style.left = (p.x-held.dx) + 'px'; el.style.top = (p.y-held.dy) + 'px'; $('zone').classList.toggle('hot', inZone(p)); });
       const drop = e => { if(!held) return; const p = toStage(e); held = null; el.classList.remove('drag'); $('zone').classList.remove('show', 'hot');
-        if(inZone(p)){ say(`${name()} takes a sip...`); el.style.left = '120px'; el.style.top = '140px'; el.style.transform = 'scale(.62) rotate(-12deg)'; snd.pour();
+        if(inZone(p)){ say(_t('{name} takes a sip...', {name:name()})); el.style.left = '120px'; el.style.top = '140px'; el.style.transform = 'scale(.62) rotate(-12deg)'; snd.pour();
           later(() => { const res = doServe(); if(res) finishUi(res, true); }, 1100); }
         else { el.style.left = REST.x + 'px'; el.style.top = REST.y + 'px'; say('Drag it to your barista.'); } };
       el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop);
-      if(G.served && D().result) finishUi(D().result, false); else say(`Drag it to ${name()}.`);
+      if(G.served && D().result) finishUi(D().result, false); else say(_t('Drag it to {name}.', {name:name()}));
     },
     leave(){ timers.forEach(clearTimeout); timers = []; },
     bar(){ const served = G.served && G.drink && G.drink.result;

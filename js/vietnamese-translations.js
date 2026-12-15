@@ -4,7 +4,7 @@
    - Words in {braces} are filled in by the game, keep them as they are.
    - Everything else is keyed by the item id used in data.js / designs.js.
    ===================================================================== */
-const VI = {
+window.VI = {
 
 /* ---------- menus, buttons, popups ---------- */
 ui: {
@@ -203,4 +203,19 @@ designs: {
 /* ---------- hair style names on the Hair tab ---------- */
 hair: {short:'Ngắn', bob:'Bob', long:'Dài', wavy:'Sóng', curly:'Xoăn', afro:'Afro', puffs:'Búi bông', braids:'Tết', locs:'Dreadlock', buns:'Búi hai bên', pony:'Đuôi ngựa', fade:'Cắt fade', bald:'Trọc', hijab:'Hijab', turban:'Khăn turban',
        sweep:'Rẽ lệch', longcurly:'Xoăn dài', cornrows:'Tết sát da đầu', knots:'Búi Bantu', pigtails:'Hai bím', topknot:'Búi đỉnh đầu', undercut:'Undercut'}
-};
+
+
+      };
+window.VI = VI;
+
+/* ---------- extra entries used by the menu, save code, shop and drink names ---------- */
+Object.assign(VI.ui, {
+  'Sound':'Âm thanh', 'On':'Bật', 'Off':'Tắt', 'Budget':'Ngân sách',
+  'File name':'Tên tệp', 'It holds your barista, budget, shop items and journal.':'Tệp chứa barista, ngân sách, đồ đã mua và nhật ký của bạn.',
+  'Save {n} more':'Còn thiếu {n}', '{item} equipped':'Đã dùng {item}',
+  'Ticket':'Phiếu', 'aim ~{n} ml':'mục tiêu ~{n} ml', 'Keep whisking.':'Tiếp tục đánh nhé.', 'Start over to switch':'Làm lại để chuyển',
+  'Extras#build':'Thêm vị',
+  'Install app':'Cài ứng dụng', 'Save code':'Mã lưu', 'Copy code':'Sao chép mã', 'Copied!':'Đã sao chép!', 'Load code':'Tải mã',
+  'Paste a save code here':'Dán mã lưu vào đây', 'That code does not work.':'Mã này không dùng được.',
+  'Copy this code to move your game to another device, then paste it there.':'Sao chép mã này để chuyển game sang thiết bị khác, rồi dán vào đó.'
+});
