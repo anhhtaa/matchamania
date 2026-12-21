@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Matcha Game · Page 1 · Barista</title>
+<title>Matcha Game · Welcome</title>
 <meta name="theme-color" content="#A9C79B">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -11,11 +11,132 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&family=Itim&display=swap">
-<link rel="stylesheet" href="css/game.css">
+<style>
+:root{--ink:#4A3B2F;--line:#8A6F5A;--head:'Itim','Mali',cursive;--body:'Mali','Comic Sans MS',cursive}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#EFE3CC;color:var(--ink);font-family:var(--body);display:flex;justify-content:center;padding:12px 12px calc(12px + var(--ad,0px));overflow:auto}
+#home{position:relative;width:min(640px,100%);height:max-content;margin:auto 0;background:#F6EFE0;border:2px solid var(--line);border-radius:20px;box-shadow:5px 5px 0 var(--line);padding:16px 22px 14px;text-align:center}
+#lang{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:5px;height:34px;padding:0 10px;font-family:var(--head);font-size:14px;border:2px solid var(--line);border-radius:99px;background:#FFFDF2;color:inherit;cursor:pointer}
+svg.bowl{width:min(120px,22vh);height:auto;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+h1{font-family:var(--head);font-weight:400;font-size:clamp(28px,6vh,40px);margin:2px 0 0}
+#tag{margin:2px 0 8px;font-family:var(--head);font-size:18px;opacity:.9}
+#back{min-height:20px;font-family:var(--head);font-size:17px;margin-bottom:6px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button.b{font-family:var(--head);border:2px solid var(--line);border-radius:12px;background:#FBF6EA;color:inherit;cursor:pointer;height:40px;padding:0 16px;font-size:16px;max-width:100%;white-space:nowrap;overflow:hidden}
+button.b:hover{background:#E9F2DF} button.b:active{transform:scale(.95)}
+button.main{background:#8FC77F;box-shadow:3px 3px 0 var(--line);font-weight:700;font-size:20px;height:48px;padding:0 30px}
+button.danger{background:transparent;border-style:dashed;border-color:#B5523B;color:#B5523B}
+#how{margin-top:16px;text-align:left}
+#how h2{font-family:var(--head);font-weight:400;font-size:20px;margin:0 0 8px;text-align:center}
+mark{background:linear-gradient(transparent 58%,#F7DE6A 58%);color:inherit;padding:0 2px;font-weight:600}
+.duo{display:grid;grid-template-columns:1fr 34px 1fr;gap:6px;align-items:stretch}
+.panel{background:#FBF6EA;border:2px solid var(--line);border-radius:14px;padding:8px 10px;text-align:center;font-size:13.5px;line-height:1.35}
+.panel h3{font-family:var(--head);font-weight:400;font-size:17px;margin:2px 0 0}
+.panel svg{height:84px;width:auto;display:block;margin:0 auto}
+.arrow{display:flex;align-items:center;justify-content:center}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.step{position:relative;background:#FFFDF2;border:2px solid var(--line);border-radius:14px;padding:8px 4px 6px;text-align:center;font-family:var(--head);font-size:15px}
+.step svg{width:58px;height:58px;display:block;margin:0 auto 2px}
+.step i{position:absolute;left:-6px;top:-8px;width:22px;height:22px;border-radius:50%;background:#8FC77F;border:2px solid var(--line);font-style:normal;font-size:13px;line-height:18px}
+.tips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tip{display:flex;gap:7px;align-items:center;background:#FBF6EA;border:2px dashed var(--line);border-radius:12px;padding:6px 8px;font-size:12.5px;line-height:1.3}
+.tip svg{flex:0 0 28px;width:28px;height:28px}
+#savebox{margin-top:14px;padding:9px 14px;background:#FBF6EA;border:2px dashed var(--line);border-radius:12px;text-align:left;font-size:13px;line-height:1.4} #savebox h2{margin:0 0 3px;font-family:var(--head);font-weight:400;font-size:16px} #savebox p{margin:0 0 8px}
+#getapp{height:34px;font-size:14px} #getapp[disabled]{opacity:.55;cursor:not-allowed}
+footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
+@media (max-width:560px){.steps{grid-template-columns:repeat(2,1fr)}.tips{grid-template-columns:1fr}.duo{grid-template-columns:1fr}.arrow{display:none}}
+</style>
 </head>
-<body data-page="0">
-<div id="wrap"><div id="stage"></div></div>
+<body>
+<main id="home">
+  <button id="lang" aria-label="Language"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2.6 2.4 2.6 10.6 0 13M8 1.5c-2.6 2.4-2.6 10.6 0 13"/></svg><span id="lt">EN</span></button>
+  <svg class="bowl" viewBox="0 0 200 150" fill="none" stroke="#8A6F5A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <path d="M30 70a70 62 0 0 0 140 0z" fill="#FBF6EA"/><ellipse cx="100" cy="70" rx="70" ry="22" fill="#8FC77F"/><ellipse cx="86" cy="66" rx="22" ry="6" fill="#C8E2B8" stroke="none"/>
+    <path d="M150 20l10 38M160 14l-6 40M142 24l18 30" stroke-width="3"/><path d="M60 140h80" stroke-width="3"/>
+  </svg>
+  <h1>Matcha Game</h1>
+  <p id="tag"></p>
+  <div id="back"></div>
+  <div class="btns"><button class="b main" id="play"></button><button class="b danger" id="fresh" hidden></button></div>
+
+  <section id="how">
+    <h2 id="howH"></h2>
+    <div class="duo">
+      <div class="panel">
+        <svg viewBox="0 0 120 90" fill="none" stroke="#8A6F5A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M34 22L42 80Q42 84 46 84H74Q78 84 78 80L86 22Z" fill="#FFFDF2"/><path d="M38 44H82L78 80Q78 84 74 84H46Q42 84 42 80Z" fill="#8FC77F" stroke="none"/><path d="M40 52H80" stroke="#fff" opacity=".6"/><path d="M60 10L74 84" stroke="#F4A6BE" stroke-width="7"/><rect x="48" y="52" width="9" height="9" rx="2" fill="#E6F3F8" transform="rotate(-10 52 56)"/><rect x="62" y="62" width="9" height="9" rx="2" fill="#E6F3F8" transform="rotate(12 66 66)"/><path d="M18 40Q14 30 22 24M102 36Q108 28 100 22" stroke-width="2.5"/></svg>
+        <h3 id="youH"></h3><div id="youT"></div>
+      </div>
+      <div class="arrow"><svg width="30" height="20" viewBox="0 0 30 20" fill="none" stroke="#8A6F5A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10H25M18 3L26 10L18 17"/></svg></div>
+      <div class="panel">
+        <svg viewBox="0 0 150 90" fill="none" stroke="#8A6F5A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M18 40L22 12L42 28Z" fill="#F2C894"/><path d="M82 40L78 12L58 28Z" fill="#F2C894"/><ellipse cx="50" cy="52" rx="34" ry="30" fill="#F2C894"/><ellipse cx="50" cy="60" rx="13" ry="9" fill="#FFF1DC" stroke="none"/><circle cx="38" cy="48" r="3.5" fill="#4A3B2F" stroke="none"/><circle cx="62" cy="48" r="3.5" fill="#4A3B2F" stroke="none"/><path d="M44 64Q50 60 56 64" stroke-width="2.4"/><path d="M92 18H142Q146 18 146 22V46Q146 50 142 50H112L102 60V50H92Q88 50 88 46V22Q88 18 92 18Z" fill="#FFFDF2"/><text x="117" y="38" text-anchor="middle" font-size="11" fill="#4A3B2F" stroke="none" font-family="Itim,sans-serif">too sweet!</text></svg>
+        <h3 id="themH"></h3><div id="themT"></div>
+      </div>
+    </div>
+    <div class="steps" id="steps"></div>
+    <div class="tips" id="tips"></div>
+  </section>
+
+  <section id="savebox"><h2 id="saveH"></h2><p id="saveP"></p><button class="b" id="getapp" disabled></button></section>
+  <footer><a href="privacy.html" id="priv"></a></footer>
+</main>
 <script src="js/vietnamese-translations.js"></script>
-<script src="js/game.js"></script>
+<script src="js/ads-config.js"></script>
+<script src="js/ads.js"></script>
+<script>
+(function(){
+  var KEY = 'matchaGame1', PAGES = ['barista.html','scoop.html','whisk.html','build.html','serve.html'], $ = function(i){ return document.getElementById(i); };
+  var lang = 'en'; try{ lang = localStorage.getItem('matchaLang') || (/^vi/i.test(navigator.language || '') ? 'vi' : 'en'); }catch(e){}
+  var T = function(s, v){ var r = (lang === 'vi' && window.VI && VI.ui[s]) || s; if(v) for(var k in v) r = r.replace('{' + k + '}', v[k]); return r; };
+  var S = 'fill="none" stroke="#8A6F5A" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  var ICONS = [
+    '<svg viewBox="0 0 64 64" ' + S + '><rect x="8" y="26" width="30" height="30" rx="6" fill="#BFE0D6"/><rect x="6" y="18" width="34" height="12" rx="5" fill="#A9C79B"/><circle cx="23" cy="42" r="7" fill="#FBF6EA"/><path d="M36 40Q50 30 58 12" stroke-width="3.5"/><ellipse cx="55" cy="16" rx="6" ry="4" fill="#C8A468" transform="rotate(-50 55 16)"/><circle cx="50" cy="52" r="2" fill="#8FC77F" stroke="none"/><circle cx="56" cy="56" r="2" fill="#8FC77F" stroke="none"/></svg>',
+    '<svg viewBox="0 0 64 64" ' + S + '><path d="M8 32a24 22 0 0 0 48 0z" fill="#FBF6EA"/><ellipse cx="32" cy="32" rx="24" ry="8" fill="#8FC77F"/><path d="M44 6V24M40 6Q40 24 44 24Q48 24 48 6M42 6V22M46 6V22" stroke-width="2.4"/><rect x="40" y="2" width="8" height="6" rx="2" fill="#C8A468"/></svg>',
+    '<svg viewBox="0 0 64 64" ' + S + '><path d="M16 12L22 58H42L48 12Z" fill="#FFFDF2"/><path d="M19 34H45L42 58H22Z" fill="#F7ECDD" stroke="none"/><path d="M18 28H46L45 34H19Z" fill="#8FC77F" stroke="none"/><rect x="24" y="38" width="8" height="8" rx="2" fill="#E6F3F8"/><path d="M38 4L33 56" stroke="#F4A6BE" stroke-width="5"/></svg>',
+    '<svg viewBox="0 0 64 64" ' + S + '><path d="M12 24L15 54H33L36 24Z" fill="#FFFDF2"/><path d="M13.5 38H34.5L33 54H15Z" fill="#8FC77F" stroke="none"/><path d="M40 40H56M50 34L56 40L50 46" stroke-width="3.5"/><path d="M46 14L52 6L58 14L64 20" stroke="none"/><circle cx="52" cy="14" r="9" fill="#F2C894"/><circle cx="49" cy="13" r="1.6" fill="#4A3B2F" stroke="none"/><circle cx="55" cy="13" r="1.6" fill="#4A3B2F" stroke="none"/></svg>'];
+  var TIPICONS = [
+    '<svg viewBox="0 0 28 28" ' + S.replace('stroke-width="3"', 'stroke-width="2.4"') + '><circle cx="9" cy="14" r="6" fill="#F4A6BE"/><circle cx="19" cy="14" r="6" fill="#8FC77F"/></svg>',
+    '<svg viewBox="0 0 28 28" ' + S.replace('stroke-width="3"', 'stroke-width="2.4"') + '><circle cx="14" cy="14" r="10" fill="#F7DE6A"/><path d="M14 8V20M10 11Q14 8 18 11M10 17Q14 20 18 17"/></svg>',
+    '<svg viewBox="0 0 28 28" ' + S.replace('stroke-width="3"', 'stroke-width="2.4"') + '><path d="M14 4V16" stroke="#C25B4A"/><circle cx="14" cy="21" r="5" fill="#fff" stroke="#C25B4A"/><path d="M14 8V16" stroke-width="5" stroke="#C25B4A"/></svg>'];
+  var COPY = {
+    en:{tag:'Scoop it. Whisk it. Pour it. See if they like it.', how:'How it works', youH:'You make it', themH:'They judge it',
+      you:'No recipe cards. *Whatever goes in the cup is up to you.*', them:'Customers taste it and tell you straight: *too sweet, too bitter, or just right.*',
+      steps:['Scoop & sift', 'Whisk', 'Build', 'Serve'],
+      tips:['Flavors that *go together* score higher', 'Better drinks pay *more coins*', 'Real matcha tips help: *sift*, water about *80°C*']},
+    vi:{tag:'Xúc. Đánh. Rót. Xem khách có thích không.', how:'Cách chơi', youH:'Bạn pha', themH:'Khách chấm điểm',
+      you:'Không có công thức sẵn. *Cho gì vào ly là do bạn quyết.*', them:'Khách nếm và nói thẳng: *ngọt quá, đắng quá, hay vừa miệng.*',
+      steps:['Xúc & rây', 'Đánh', 'Pha chế', 'Phục vụ'],
+      tips:['Hương vị *hợp nhau* thì điểm cao hơn', 'Ly ngon *được nhiều xu hơn*', 'Mẹo matcha thật: *rây bột*, nước khoảng *80°C*']}
+  };
+  function save(){ try{ return JSON.parse(localStorage.getItem(KEY)); }catch(e){ return null; } }
+  var native = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+  function draw(){
+    document.documentElement.lang = lang; $('lt').textContent = lang === 'vi' ? 'VI' : 'EN';
+    var sv = save(), started = sv && ((sv.stage || 0) > 0 || (sv.recipesMade || 0) > 0 || (sv.player && sv.player.name));
+    var nm = sv && sv.player && sv.player.name ? String(sv.player.name).replace(/[<>&]/g, '') : '';
+    $('back').textContent = started ? T('Welcome back, {name}!', {name: nm || 'barista'}) : '';
+    $('play').textContent = started ? T('Continue') : T('Play');
+    $('fresh').hidden = !started; $('fresh').textContent = T('New game');
+    $('priv').textContent = T('Privacy');
+    var C = COPY[lang]; $('tag').textContent = C.tag; $('howH').textContent = C.how; $('youH').textContent = C.youH; $('themH').textContent = C.themH;
+    var hi = function(s){ return s.replace(/\*(.+?)\*/g, '<mark>$1</mark>'); }; $('youT').innerHTML = hi(C.you); $('themT').innerHTML = hi(C.them);
+    $('steps').innerHTML = C.steps.map(function(s, i){ return '<div class="step"><i>' + (i + 1) + '</i>' + ICONS[i] + s + '</div>'; }).join('');
+    $('tips').innerHTML = C.tips.map(function(s, i){ return '<div class="tip">' + TIPICONS[i] + '<span>' + hi(s) + '</span></div>'; }).join('');
+    $('saveH').textContent = T('Saving your game');
+    $('saveP').textContent = native ? T('Your game saves automatically on this phone.') : T('Your game saves automatically in this browser on this device. To keep your progress, play in the same browser, do not clear your site data, and do not use private or incognito mode.');
+    var L = window.APP_LINKS || {}, link = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? L.ios : L.android, open = !!(L.unlocked && link), g = $('getapp');
+    g.hidden = native; g.disabled = !open;
+    g.textContent = open ? T('Download the app') : '\uD83D\uDD12 ' + T('Download the app') + ' \u00B7 ' + T('Coming soon');
+    g.onclick = function(){ if(open) window.open(link, '_blank', 'noopener'); };
+    $('play').onclick = function(){ location.href = started ? PAGES[Math.min(sv.screen || 0, sv.stage || 0)] : PAGES[0]; };
+  }
+  $('lang').onclick = function(){ lang = lang === 'vi' ? 'en' : 'vi'; try{ localStorage.setItem('matchaLang', lang); }catch(e){} draw(); };
+  $('fresh').onclick = function(){ if(confirm(T('Start a new game?') + '\n' + T('Your saved progress will be erased.'))) location.href = PAGES[0] + '?new=1'; };
+  draw();
+  if(window.MatchaAds) MatchaAds.start('welcome');
+  if(!native && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(function(){});
+})();
+</script>
 </body>
 </html>

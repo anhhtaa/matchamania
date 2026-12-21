@@ -84,6 +84,13 @@ const STAR_LINES = {
  2:["Hmm.","It's okay...","Needs a little work.","Close, but not yet.","Interesting...","Room to improve."],
  1:["Water, please?","Uh... wow.","We don't speak of this.","Back to practice.","Brave attempt.","My tastebuds are confused."]};
 const CAUSE_LINES = {
+ clash:["Those flavors are fighting each other.","Hmm, that combination is confusing.","The flavors do not go together for me."],
+ busy:["So many flavors! Keep it simple next time.","Too much going on in this cup.","Pick one or two flavors and let them shine."],
+ pairs:["The flavors go so well together!","What a lovely combination.","Matcha and that flavor are a perfect match."],
+ needsweet:["It is a bit too bitter. A little sweetness would help.","Strong and bitter. Add some syrup next time.","The bitterness needs some sweet to balance it."],
+ toosweet:["That is too sweet for this matcha.","The sweetness is covering the matcha.","Less syrup, please. It is too sweet."],
+ hot:["Tastes scorched. Use cooler water.","A bit burnt. Aim for about 80°C water.","Too hot, so the matcha turned bitter."],
+ off:["Not quite what I wanted.","It is okay, but not a great matcha.","Needs better balance. Try about 3 g matcha, 100 ml water, 100 ml milk."],
  bitter:["Too bitter!","Whoa, so bitter!","Bitter face activated.","Add milk next time.","Bitter bite!","Ouch, bitter!"],
  sweet:["So sweet!","Sugar overload!","My teeth hurt!","Sweet tooth won.","Way too sweet!","Dessert, not tea!"],
  weak:["Tastes like milk.","Where's the matcha?","Needs more matcha.","So mild...","A whisper of green.","Pale and shy."],
@@ -154,7 +161,7 @@ function matchRecipe(D){
   return {recipe:null, hint:best};
 }
 const REAL_SETS = {traditional:['usucha','koicha'], classic:['hotlatte','icedlatte','sweetlatte','shot'], trend:['dirty','tonic','strawberry','ube','earlgrey','honeycin','cloud','coconut','dubai']};
-const SET_BONUS = {traditional:5, classic:8, trend:15};
+const SET_BONUS = {traditional:2, classic:3, trend:6};
 
 /* ---------- naming ---------- */
 function drinkName(D, rec, lang){
@@ -197,34 +204,262 @@ function flavor(D){
   const umami = clamp(t.umami*1.2*cN*(traditional ? .6 : 1) - share*0.8, 0, 10);
   const creamy = clamp(t.creamy*0.5*cN*(traditional ? .6 : 1) + share*aCr*2.2 + f*fCr*2.5 + D.fine*0.8, 0, 10);
   const grassy = clamp(t.grassy*1.3*cN*(traditional ? .6 : 1) - share*1.4 - Math.min(1.5, syrSweet*0.2), 0, 10);
-  return {sweet,bitter,umami,creamy,grassy};
+  const bitterRaw = clamp(bitter + Math.min(2.5, (syrSweet+purees)*0.35), 0, 10);
+  return {sweet,bitter,bitterRaw,umami,creamy,grassy};
 }
 const strengthWord = c => c < .5 ? 'very weak' : c < .8 ? 'mild' : c <= 1.6 ? 'balanced' : c < 2.2 ? 'strong' : 'very strong';
 
 /* ---------- judging the finished drink ---------- */
+/* ---------- flavor harmony ----------
+   Every ingredient belongs to a flavor family. Real matcha guides say: pick one star flavor and one supporting flavor,
+   vanilla, berries, lavender, coconut, honey, brown sugar, rose and yuzu suit matcha, and clashing or unrelated
+   flavors (strawberry with chocolate, citrus with milk, fruit with coffee) fight each other. */
+const FLAVOR_FAM = {
+  'syr:honey':['honey'], 'syr:hothoney':['honey','spice'], 'syr:brownsugar':['caramel'], 'syr:kuromitsu':['caramel'], 'syr:maple':['caramel'], 'syr:vanilla':['vanilla'], 'syr:caramel':['caramel'],
+  'syr:whitechoc':['choc'], 'syr:hazelnut':['nutty'], 'syr:cinnamon':['spice'], 'syr:cardamom':['spice'], 'syr:gingerhoney':['honey','spice'], 'syr:ube':['asian'], 'syr:pandan':['asian','coconut'],
+  'syr:sesame':['nutty','asian'], 'syr:redbean':['asian'], 'syr:yuzu':['citrus'], 'syr:lychee':['tropical','floral'], 'syr:hojicha':['tea'], 'syr:strawberry':['berry'], 'syr:blueberry':['berry'],
+  'syr:mango':['tropical'], 'syr:banana':['tropical'], 'syr:peach':['tropical'], 'syr:coconutsyr':['coconut'], 'syr:earlgrey':['tea'], 'syr:lavender':['floral'], 'syr:rose':['floral'],
+  'syr:osmanthus':['floral'], 'syr:sakura':['floral'], 'syr:jasmine':['floral','tea'],
+  'foam:matchafoam':['matcha'], 'foam:seasalt':['salty'], 'foam:vanillacream':['vanilla'], 'foam:earlgreycream':['tea'], 'foam:honeycream':['honey'], 'foam:ubefoam':['asian'], 'foam:strawfoam':['berry'],
+  'foam:cookiefoam':['caramel'], 'foam:cocofoam':['coconut'], 'foam:whitecfoam':['choc'], 'foam:chocfoam':['choc'],
+  'top:cinnamonpow':['spice'], 'top:cocoa':['choc'], 'top:dust':['matcha'], 'top:coconut':['coconut'], 'top:sesame':['nutty','asian'], 'top:salt':['salty'], 'top:cookie':['caramel'], 'top:choccookie':['choc'],
+  'top:strawdry':['berry'], 'top:pistachio':['nutty'], 'top:rosepetal':['floral'], 'top:bananachip':['tropical'], 'top:boba':['boba'],
+  'ex:espresso':['coffee'], 'ex:tonic':['tonic'], 'ex:coconutwater':['coconut'], 'ex:strawpuree':['berry'], 'ex:mangopuree':['tropical'], 'ex:blueberrypuree':['berry'], 'ex:bananapuree':['tropical'],
+  'ex:pistachiosauce':['nutty'], 'ex:chocsauce':['choc'], 'milk:almond':['nutty'], 'milk:coconut':['coconut']
+};
+const FAM_BASE = {matcha:2, vanilla:2, honey:2, caramel:1.6, berry:2, floral:2, coconut:2, citrus:1.6, nutty:1.6, choc:1.1, spice:1.1, tea:1.6, asian:1.5, tropical:1.2, salty:1, boba:1.2, coffee:.5, tonic:.6};
+const FAM_PAIR = (() => {
+  const t = {}, rows = `vanilla|berry 2.5
+vanilla|coconut 2
+vanilla|floral 2
+vanilla|nutty 2
+vanilla|caramel 2.5
+vanilla|choc 1.5
+vanilla|honey 2
+vanilla|tea 2
+vanilla|spice 1.5
+vanilla|asian 2
+vanilla|tropical 1.5
+vanilla|coffee 2
+vanilla|salty 1
+vanilla|citrus 1
+vanilla|boba 1.5
+honey|floral 2.5
+honey|citrus 2.5
+honey|spice 2
+honey|nutty 2
+honey|tea 2
+honey|berry 1.5
+honey|caramel 1.5
+honey|coconut 1.5
+honey|tropical 1
+honey|salty 1
+honey|boba 1.5
+honey|coffee 1
+honey|asian 1
+honey|choc 0
+berry|floral 2.5
+berry|coconut 2
+berry|citrus 1
+berry|tropical 1.5
+berry|choc -1.5
+berry|spice -2
+berry|nutty .5
+berry|coffee -2.5
+berry|tea -1.5
+berry|asian -1.5
+berry|salty -1.5
+berry|caramel -.5
+berry|tonic .5
+berry|boba 1.5
+floral|citrus 2
+floral|nutty 1.5
+floral|tea 2
+floral|coconut 1
+floral|tropical 1.5
+floral|spice -1.5
+floral|choc -2
+floral|caramel -1.5
+floral|coffee -2
+floral|salty -2
+floral|asian .5
+floral|boba 1
+floral|tonic .5
+citrus|coconut 2
+citrus|tropical 2
+citrus|tonic 2.5
+citrus|tea 1.5
+citrus|spice .5
+citrus|choc -2
+citrus|caramel -1.5
+citrus|coffee .5
+citrus|nutty -.5
+citrus|asian -1
+citrus|salty -1
+citrus|boba .5
+coconut|tropical 2.5
+coconut|asian 2
+coconut|choc 1
+coconut|caramel 1
+coconut|nutty 1
+coconut|spice 0
+coconut|salty 1
+coconut|boba 1.5
+coconut|coffee 1
+coconut|tea .5
+coconut|tonic -1.5
+nutty|caramel 2.5
+nutty|choc 2.5
+nutty|coffee 2
+nutty|spice 1
+nutty|asian 1.5
+nutty|tea 1
+nutty|salty 1
+nutty|tropical -1
+nutty|boba 1
+nutty|tonic -2
+caramel|choc 2
+caramel|coffee 2.5
+caramel|spice 2
+caramel|salty 2.5
+caramel|boba 2
+caramel|tea 1
+caramel|asian .5
+caramel|tropical -1
+caramel|tonic -2
+choc|coffee 2.5
+choc|spice 1.5
+choc|salty 2
+choc|boba 1.5
+choc|tea -.5
+choc|asian -1
+choc|tropical -2
+choc|tonic -3
+spice|tea 2
+spice|coffee 1.5
+spice|asian .5
+spice|boba 1
+spice|tropical -1.5
+spice|salty 0
+spice|tonic -2
+tea|coffee -1
+tea|asian 1
+tea|boba 1
+tea|tropical -.5
+tea|salty 0
+tea|tonic .5
+asian|boba 2
+asian|tropical 0
+asian|salty 1
+asian|coffee -1
+asian|tonic -2
+tropical|boba 1.5
+tropical|coffee -2.5
+tropical|salty -1
+tropical|tonic 1.5
+salty|coffee 1
+salty|boba 1
+salty|tonic -1
+coffee|boba 1.5
+coffee|tonic 2.5
+boba|tonic -.5`;
+  rows.split('\n').forEach(l => { const m = l.trim().match(/^(\w+)\|(\w+) (-?[\d.]+)$/); if(m){ t[m[1] + '|' + m[2]] = +m[3]; t[m[2] + '|' + m[1]] = +m[3]; } });
+  return t;
+})();
+const pairWeight = (a, b) => a === b ? 1 : (FAM_PAIR[a + '|' + b] ?? (a === 'matcha' || b === 'matcha' ? 1 : -1.2));
+function flavorItems(D){
+  const out = [], add = (cat, id, name) => { const fam = FLAVOR_FAM[cat + ':' + id]; if(fam) out.push({id, fam, name}); };
+  Object.entries(D.pumps).forEach(([id, n]) => { if(n > 0) add('syr', id, syrById(id).name); });
+  Object.entries(D.ex).forEach(([id, ml]) => { if(ml > 0) add('ex', id, extraById(id).name); });
+  if(D.foamD >= .3){ const tot = Object.values(D.foamParts).reduce((a, b) => a + b, 0) || 1; Object.entries(D.foamParts).forEach(([id, v]) => { if(v/tot >= .25) add('foam', id, foamById(id).name); }); }
+  Object.entries(D.tops).forEach(([id, n]) => { if(n >= 3) add('top', id, topById(id).name); });
+  Object.entries(D.milkMl).forEach(([id, ml]) => { if(ml > 0 && (id === 'almond' || id === 'coconut')) add('milk', id, milkById(id).name); });
+  return out;
+}
+function pairing(D, recipe){
+  const items = flavorItems(D), uniq = [], echoes = [];
+  items.forEach(it => { if(uniq.find(u => u.fam[0] === it.fam[0])) echoes.push(it); else uniq.push(it); });
+  const n = uniq.length, base = it => Math.max(...it.fam.map(f => FAM_BASE[f] ?? 1)), w = (a, b) => Math.max(...a.fam.flatMap(x => b.fam.map(y => pairWeight(x, y))));
+  let score = 62, best = null, worst = null;
+  if(n > 0){
+    const avgBase = uniq.reduce((a, it) => a + base(it), 0)/n; let sum = 0, pairs = 0;
+    for(let i = 0; i < n; i++) for(let j = i + 1; j < n; j++){ const x = w(uniq[i], uniq[j]); sum += x; pairs++; if(!best || x > best.w) best = {w:x, a:uniq[i], b:uniq[j]}; if(!worst || x < worst.w) worst = {w:x, a:uniq[i], b:uniq[j]}; }
+    score = n === 1 ? 40 + 21*avgBase + Math.min(4, echoes.length*2) : 40 + 15*avgBase + 8*sum/pairs + Math.min(4, echoes.length*2);   /* one star flavor can be great, a good pair is better */
+    if(n > 2) score -= 7*(n - 2); if(n > 4) score -= 10*(n - 4);
+  }
+  const dairy = ['whole','nonfat','lf','soy'].filter(id => (D.milkMl[id] || 0) > 30)[0];
+  let milkClash = null;
+  const cit = uniq.find(it => it.fam.includes('citrus')), ton = uniq.find(it => it.fam.includes('tonic'));
+  if(dairy && cit) milkClash = {a:cit, b:{name:milkById(dairy).name}}; else if(D.milk > 30 && ton) milkClash = {a:ton, b:{name:'milk'}};
+  if(milkClash) score -= 14;
+  let kind = n === 0 ? 'plain' : 'good';
+  if(milkClash || (worst && worst.w <= -1.4)) kind = 'clash'; else if(n > 3) kind = 'busy'; else if(worst && worst.w <= -.9) kind = 'unrelated'; else if(best && best.w >= 2) kind = 'great';
+  if(recipe && kind !== 'clash' && !['sweetlatte','icedlatte','hotlatte'].includes(recipe.id)){ score = Math.max(score, 90); kind = 'great'; }   /* a named recipe is a tested combination */
+  return {score:clamp(score, 0, 100), kind, n, best, worst, milkClash};
+}
+/* sweet and bitter are judged together: a bitter drink needs more sweetness to taste balanced */
+const sweetNeed = bitter => clamp(3 + .75*bitter, 3, 7.5);
+function balanceOf(e, trad){
+  if(trad) return {need:null, diff:0, score:clamp(100 - 20*Math.max(0, e.bitter - 5.5), 0, 100), label:'balanced'};
+  const need = sweetNeed(e.bitterRaw ?? e.bitter), diff = e.sweet - need;   /* judged on the bitterness before sweetener softens it */
+  return {need, diff, score:clamp(100 - 20*Math.max(0, Math.abs(diff) - 1.4), 0, 100), label:diff < -1.8 ? 'needsSweet' : diff > 1.8 ? 'tooSweet' : 'balanced'};
+}
+
+/* ---------- judging the finished drink ----------
+   Score = 34% sweet/bitter balance + 30% how well the flavors go together + 28% technique (water temperature, lumps, strength) + 8% looks.
+   Serious mistakes (boiling water, heavy lumps, far too strong or weak) also limit the stars. */
 function evaluate(D){
   const {recipe, hint} = matchRecipe(D), e = flavor(D), trad = recipe && ['traditional','classic'].includes(recipe.era) && D.onlyBase;
-  let strengthOk, strengthTip;
-  if(trad){ const mlg = D.total/Math.max(.1,D.grams); strengthOk = recipe.id === 'koicha' ? mlg >= 7 && mlg <= 13 : recipe.id === 'shot' ? mlg >= 20 && mlg <= 40 : mlg >= 25 && mlg <= 45; strengthTip = mlg < 20 ? 'Add more water.' : 'Use less water.'; if(!strengthOk && mlg > 45) strengthTip = 'Use less water.'; }
-  else { strengthOk = D.conc >= .8 && D.conc <= 1.6; strengthTip = D.conc < .8 ? 'Use more matcha.' : 'Use less matcha.'; }
+  let strengthOk, strengthIdeal, strengthTip, extreme = false;
+  if(trad){ const mlg = D.total/Math.max(.1,D.grams); strengthOk = recipe.id === 'koicha' ? mlg >= 7 && mlg <= 13 : recipe.id === 'shot' ? mlg >= 20 && mlg <= 40 : mlg >= 25 && mlg <= 45; strengthIdeal = recipe.id === 'koicha' ? mlg >= 8 && mlg <= 12 : recipe.id === 'shot' ? mlg >= 24 && mlg <= 36 : mlg >= 28 && mlg <= 40; strengthTip = mlg < 20 ? 'Add more water.' : 'Use less water.'; if(!strengthOk && mlg > 45) strengthTip = 'Use less water.'; }
+  else { strengthOk = D.conc >= .8 && D.conc <= 1.6; strengthIdeal = D.conc >= 1 && D.conc <= 1.5; strengthTip = D.conc < .8 ? 'Use more matcha.' : 'Use less matcha.'; extreme = D.conc < .6 || D.conc > 2.2; }
   const foamed = D.foamD > .1 || D.fine >= .45, topped = Object.keys(D.tops).length > 0;
+  const bal = balanceOf(e, trad), pair = pairing(D, recipe), hotWater = D.hot && D.avgTemp;
+  let tech = 100;
+  tech -= Math.min(40, 12*Math.max(0, D.lumps - 1));
+  if(hotWater && D.avgTemp > 85) tech -= Math.min(35, 4*(D.avgTemp - 85));
+  if(hotWater && D.avgTemp < 65) tech -= Math.min(30, 3*(65 - D.avgTemp));
+  tech -= strengthOk ? (strengthIdeal ? 0 : 10) : (extreme ? 45 : 30);
+  if(D.fine < .45 && !foamed) tech -= 8;
+  tech = clamp(tech, 0, 100);
+  const look = recipe ? 100 : 50 + (foamed ? 25 : 0) + (topped ? 25 : 0);
+  const total = .34*bal.score + .30*pair.score + .28*tech + .08*look;
+  let stars = total >= 88 ? 5 : total >= 74 ? 4 : total >= 58 ? 3 : total >= 42 ? 2 : 1, cap = 5;
+  const lim = n => { cap = Math.min(cap, n); };
+  if(D.lumps > 3) lim(2); else if(D.lumps > 1) lim(3);
+  if(e.bitter > 8) lim(2);
+  if(e.sweet > 9) lim(1); else if(e.sweet > 8) lim(2);
+  if(!trad){ if(extreme) lim(2); else if(!strengthOk) lim(4); } else if(!strengthOk) lim(3);
+  if(hotWater && D.avgTemp > 88) lim(3);
+  if(hotWater && D.avgTemp < 60) lim(3);
+  if(pair.kind === 'clash') lim(3); else if(pair.kind === 'busy') lim(3);
+  if(pair.score < 35) lim(2);                                                              /* a random pile of flavors */
+  if(!(strengthOk && D.lumps <= 1 && !(hotWater && D.avgTemp > 85))) lim(4);
+  stars = Math.max(1, Math.min(stars, cap));
+  const pn = pair.worst || pair.best, na = pn ? pn.a.name : '', nb = pn ? pn.b.name : '';
   const checks = [
     {ok:strengthOk, good:'Strength is right.', tip:strengthTip},
-    {ok:e.sweet >= 3 && e.sweet <= 7.5 || (trad && e.sweet < 3), good:'Sweetness is right.', tip:e.sweet < 3 ? 'Add a pump of syrup.' : 'Too sweet, skip a pump.'},
-    {ok:e.bitter <= 5.5, good:'Bitterness is gentle.', tip:'Too bitter, add milk.'},
-    {ok:D.lumps <= 1 && (D.fine >= .45 || foamed || D.hot === false), good:'Smooth and silky.', tip:D.lumps > 1 ? 'Sift next time.' : 'Whisk faster for foam.'},
+    {ok:bal.label === 'balanced', good:'Sweet and bitter are in balance.', tip:bal.label === 'needsSweet' ? 'Too bitter for this sweetness. Add syrup or milk.' : 'Too sweet for this bitterness. Use less syrup.'},
+    {ok:['plain','good','great'].includes(pair.kind), good:pair.kind === 'great' ? 'The flavors go well together.' : pair.kind === 'plain' ? 'Simple and clean.' : 'A tasty flavor choice.',
+      tip:pair.kind === 'busy' ? 'Too many flavors at once. Keep it to one or two.' : pair.kind === 'unrelated' ? '{a} and {b} do not really go together.' : (pair.milkClash ? '{a} and {b} clash.' : 'Those flavors clash: {a} and {b}.'),
+      vars:pair.milkClash ? {a:pair.milkClash.a.name, b:pair.milkClash.b.name} : {a:na, b:nb}},
+    {ok:tech >= 80, good:'Smooth and silky.', tip:D.lumps > 1 ? 'Sift next time.' : (hotWater && D.avgTemp > 85) ? 'The water was too hot. Aim for about 80°C.' : 'Whisk faster for foam.'},
     {ok:foamed || topped || !!recipe, good:'Looks lovely.', tip:'Try a foam or topping.'}];
-  const stars = checks.filter(c => c.ok).length;
-  return {D, e, recipe, hint, checks, stars, name:drinkName(D, recipe), names:namesBoth(D, recipe), strength:strengthWord(D.conc), caffeine:Math.round(D.grams*30), trad};
+  return {D, e, recipe, hint, checks, stars, score:Math.round(total), bal, pair, name:drinkName(D, recipe), names:namesBoth(D, recipe), strength:strengthWord(D.conc), caffeine:Math.round(D.grams*30), trad};
 }
-const BONUS = {1:1, 2:2, 3:4, 4:6, 5:8};
-const bonusFor = (stars, firstDrink, firstReal) => BONUS[stars] + (firstDrink ? 2 : 0) + (firstReal ? 3 : 0);
+/* The customer pays a share of what the ingredients cost: a very bad drink loses money, a weak drink breaks even,
+   a good drink earns a little, a perfect drink earns a bit more. The price has a small floor and a ceiling. */
+const PRICE_X = {1:.5, 2:1, 3:1.3, 4:1.65, 5:2};
+const PRICE_MIN = {1:0, 2:.75, 3:1.1, 4:1.6, 5:2.1};
+const bonusFor = (stars, firstDrink, firstReal, cost = 0) => +(Math.min(7, Math.max(PRICE_MIN[stars], cost*PRICE_X[stars])) + (firstDrink ? .5 : 0) + (firstReal ? 1 : 0)).toFixed(2);
 
 /* ---------- reactions ---------- */
 function reactionFor(res){
   const {D, e, stars} = res; let cause = null;
-  if(D.lumps > 1) cause = 'lumps'; else if(e.bitter > 5.5) cause = 'bitter'; else if(e.sweet > 7.5) cause = 'sweet'; else if(!res.trad && D.conc < .7) cause = 'weak'; else if(!res.trad && D.conc > 1.9) cause = 'strong'; else if(D.fine >= .7 && stars >= 4) cause = 'silky';
-  const mood = stars >= 5 || cause === 'silky' ? 'love' : (stars <= 2 || ['bitter','lumps','weak'].includes(cause)) ? 'yuck' : 'happy';
+  const diff = res.trad ? 0 : e.sweet - sweetNeed(e.bitterRaw ?? e.bitter), kind = res.pair || 'plain';
+  if(D.lumps > 1) cause = 'lumps'; else if(D.hot && D.avgTemp > 88) cause = 'hot'; else if(kind === 'clash') cause = 'clash'; else if(diff < -1.8) cause = 'needsweet'; else if(diff > 1.8) cause = 'toosweet'; else if(!res.trad && D.conc < .8) cause = 'weak'; else if(!res.trad && D.conc > 1.6) cause = 'strong'; else if(kind === 'busy') cause = 'busy'; else if(kind === 'great' && stars >= 4) cause = 'pairs'; else if(D.fine >= .7 && stars >= 4) cause = 'silky';
+  if(!cause && stars <= 3) cause = 'off';
+  const mood = stars >= 5 || cause === 'silky' || cause === 'pairs' ? 'love' : (stars <= 2 || ['needsweet','lumps','weak','clash'].includes(cause)) ? 'yuck' : 'happy';
   return {mood, cause, main:rnd(STAR_LINES[stars]), extra:cause ? rnd(CAUSE_LINES[cause]) : null};
 }
 
@@ -541,9 +776,20 @@ const idbGet = () => idbOpen().then(db => new Promise(res => { const r = db.tran
 function persist(){
   let text = ''; try{ text = JSON.stringify(G); }catch(e){ return; }
   try{ localStorage.setItem(KEY, text); }catch(e){}
+  try{ const np = nativePrefs(); if(np) np.set({key:KEY, value:text}); }catch(e){}
   clearTimeout(idbTimer); idbTimer = setTimeout(() => idbPut(text), 500);
 }
-async function restoreBackup(){ try{ if(localStorage.getItem(KEY)) return; const text = await idbGet(); if(text) localStorage.setItem(KEY, text); }catch(e){} }
+const IS_NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const nativePrefs = () => (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Preferences) || null;
+const idbDel = () => idbOpen().then(db => new Promise(res => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(KEY); tx.oncomplete = () => res(true); tx.onerror = () => res(false); })).catch(() => false);
+async function restoreBackup(){
+  try{
+    if(localStorage.getItem(KEY)) return;
+    const np = nativePrefs(); if(np){ const r = await np.get({key:KEY}); if(r && r.value){ localStorage.setItem(KEY, r.value); return; } }
+    const text = await idbGet(); if(text) localStorage.setItem(KEY, text);
+  }catch(e){}
+}
+async function wipeSave(){ try{ localStorage.removeItem(KEY); }catch(e){} await idbDel(); try{ const np = nativePrefs(); if(np) await np.remove({key:KEY}); }catch(e){} }
 const CODE_PREFIX = 'MG1:';
 const makeCode = () => CODE_PREFIX + btoa(unescape(encodeURIComponent(serializeGame(G))));
 function readCode(c){ c = String(c || '').replace(/\s+/g, ''); if(c.indexOf(CODE_PREFIX) !== 0) return null; try{ return decodeURIComponent(escape(atob(c.slice(CODE_PREFIX.length)))); }catch(e){ return null; } }
@@ -561,11 +807,13 @@ function openCodeBox(){
   m.card.querySelector('#cbLoad').onclick = () => { snd.click(); const text = readCode(inp.value); if(!text){ toast('That code does not work.'); snd.err(); return; } applyLoaded(text); };
 }
 function downloadSave(){
+  if(IS_NATIVE){ openCodeBox(); return; }   /* phones cannot download files from the game: use the save code */
   const blob = new Blob([serializeGame(G)], {type:'application/json'}), url = URL.createObjectURL(blob), a = document.createElement('a');
   a.href = url; a.download = 'matcha-game-save.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
   toast('Save file downloaded'); snd.ding();
 }
 function loadFromFile(){
+  if(IS_NATIVE){ openCodeBox(); return; }
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = () => { const f = inp.files && inp.files[0]; if(!f) return; const r = new FileReader(); r.onload = () => applyLoaded(String(r.result)); r.readAsText(f); };
   inp.click();
@@ -577,21 +825,63 @@ function applyLoaded(text){
 
 /* ---------- sound: tiny syntheSsized sounds (no sound files, nothing to license) ---------- */
 const snd = {
-  ctx:null, buf:null,
-  init(){ if(this.ctx) return; try{ const A = window.AudioContext || window.webkitAudioContext; if(A){ this.ctx = new A(); const n = this.ctx.sampleRate*.5, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random()*2-1; this.buf = b; } }catch(e){} },
+  ctx:null, buf:null, master:null, musicGain:null, musicTimer:0, unlocked:false,
+  init(){
+    try{ if(navigator.audioSession) navigator.audioSession.type = 'playback'; }catch(e){}   /* iPhone: play even with the silent switch on */
+    if(this.ctx) return;
+    try{
+      const A = window.AudioContext || window.webkitAudioContext; if(!A) return;
+      const c = this.ctx = new A();
+      this.master = c.createGain(); this.master.gain.value = 1;
+      const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 5;
+      this.master.connect(comp); comp.connect(c.destination);
+      this.musicGain = c.createGain(); this.musicGain.gain.value = .5; this.musicGain.connect(this.master);
+      const n = c.sampleRate*.5, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for(let i = 0; i < n; i++) d[i] = Math.random()*2-1; this.buf = b;
+    }catch(e){}
+  },
+  unlock(){
+    this.init(); const c = this.ctx; if(!c) return;
+    if(!this.unlocked){ this.unlocked = true; try{ const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); }catch(e){} }
+    if(c.state !== 'running') c.resume().then(() => this.startMusic()).catch(() => {}); else this.startMusic();
+  },
   ok(){ return !!(G && G.sound !== false && this.ctx); },
-  tone(f, d = .1, type = 'sine', v = .06, f2){ if(!this.ok()) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t+d); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+.02); },
-  noise(d = .1, v = .04, fc = 1500){ if(!this.ok()) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.buf; f.type = 'bandpass'; f.frequency.value = fc; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t+d); s.connect(f); f.connect(g); g.connect(c.destination); s.start(t); s.stop(t+d+.02); },
-  click(){ this.tone(560, .05, 'triangle', .05); }, pop(){ this.tone(300, .08, 'sine', .07, 700); }, scoop(){ this.noise(.12, .05, 1800); }, pour(){ this.noise(.18, .035, 700); },
-  whisk(){ this.noise(.05, .03, 3200); }, ding(){ this.tone(880, .25, 'sine', .07); this.tone(1320, .35, 'sine', .04); }, coin(){ this.tone(988, .08, 'square', .03); setTimeout(() => this.tone(1319, .18, 'square', .03), 70); },
-  err(){ this.tone(200, .22, 'sawtooth', .04, 110); }, sparkle(){ [1046, 1318, 1568, 2093].forEach((f, i) => setTimeout(() => this.tone(f, .16, 'sine', .04), i*70)); }
+  tone(f, d = .1, type = 'sine', v = .06, f2, out){ if(!this.ok()) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t+d); g.gain.setValueAtTime(v*3, t); g.gain.exponentialRampToValueAtTime(.0001, t+d); o.connect(g); g.connect(out || this.master); o.start(t); o.stop(t+d+.02); },
+  noise(d = .1, v = .04, fc = 1500, type = 'bandpass', fc2){ if(!this.ok() || !this.buf) return; const c = this.ctx, t = c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.buf; f.type = type; f.frequency.setValueAtTime(fc, t); if(fc2) f.frequency.exponentialRampToValueAtTime(fc2, t+d); g.gain.setValueAtTime(v*3, t); g.gain.exponentialRampToValueAtTime(.0001, t+d); s.connect(f); f.connect(g); g.connect(this.master); s.start(t); s.stop(t+d+.02); },
+  seq(notes, step = 110, type = 'sine', v = .06, d = .24){ notes.forEach((f, i) => setTimeout(() => this.tone(f, d, type, v), i*step)); },
+  click(){ this.tone(520, .06, 'triangle', .05); this.tone(780, .05, 'sine', .025); },
+  pop(){ this.tone(300, .09, 'sine', .08, 760); },
+  scoop(){ this.noise(.16, .06, 2200, 'bandpass', 900); },
+  sift(){ this.noise(.05, .045, 5200, 'highpass'); },
+  pour(){ this.noise(.2, .05, 600 + Math.random()*350, 'bandpass'); if(Math.random() < .35) this.tone(220 + Math.random()*120, .08, 'sine', .02, 330); },
+  whisk(){ this.noise(.06, .045, 2600 + Math.random()*1800, 'bandpass'); },
+  ice(){ this.tone(2300, .07, 'sine', .05); setTimeout(() => this.tone(3100, .06, 'sine', .04), 45); this.noise(.05, .05, 6500, 'highpass'); },
+  pump(){ this.noise(.14, .05, 520, 'bandpass', 260); this.tone(170, .12, 'sine', .07, 85); },
+  lid(){ this.tone(190, .07, 'square', .03, 300); this.noise(.06, .04, 1500); },
+  whoosh(){ this.noise(.28, .05, 400, 'bandpass', 2400); },
+  sip(){ this.tone(230, .12, 'sine', .08, 140); setTimeout(() => this.tone(210, .12, 'sine', .07, 120), 170); },
+  ding(){ this.tone(880, .25, 'sine', .07); this.tone(1320, .35, 'sine', .04); },
+  coin(){ this.tone(988, .08, 'square', .03); setTimeout(() => this.tone(1319, .18, 'square', .03), 70); },
+  err(){ this.tone(200, .24, 'sawtooth', .05, 100); },
+  sparkle(){ this.seq([1046, 1318, 1568, 2093], 70, 'sine', .04, .16); },
+  jingle(stars){ this.seq({1:[330, 262, 196], 2:[392, 330], 3:[523, 659], 4:[523, 659, 784], 5:[523, 659, 784, 1047, 1319]}[stars] || [523, 659], 120, 'triangle', .07, .3); },
+  startMusic(){
+    if(this.musicTimer || !this.ctx || this.ctx.state !== 'running' || !G || G.sound === false || G.music === false) return;
+    const sc = [262, 294, 330, 392, 440, 523, 587, 659], pat = [0,2,4,2, 3,5,4,2, 0,2,4,6, 5,4,2,1]; let i = 0;
+    this.musicTimer = setInterval(() => {
+      if(!G || G.sound === false || G.music === false || document.hidden) return;
+      const k = i++ % pat.length, f = sc[pat[k]];
+      this.tone(f, 1.1, 'triangle', .02, null, this.musicGain);
+      if(k % 4 === 0) this.tone(f/2, 1.6, 'sine', .028, null, this.musicGain);
+    }, 520);
+  },
+  stopMusic(){ clearInterval(this.musicTimer); this.musicTimer = 0; }
 };
-document.addEventListener('pointerdown', () => { snd.init(); if(snd.ctx && snd.ctx.state === 'suspended') snd.ctx.resume(); });
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, () => snd.unlock(), {passive:true}));
 
 /* ---------- small ui helpers ---------- */
 const say = message => {
   const h = $('hint');
-  if (h) h.textContent = t(message);
+  if (h){ h.textContent = t(message); fitEl(h); }
 };
 
 function toast(message, ms = 1700) {
@@ -600,6 +890,7 @@ function toast(message, ms = 1700) {
 
   el.textContent = t(message);
   el.classList.add('on');
+  fitEl(el);
 
   clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('on'), ms);
@@ -618,6 +909,9 @@ function dust(x, y, n, o = {}){
   }
 }
 function toStage(e){ const r = $('stage').getBoundingClientRect(); return {x:(e.clientX-r.left)/scale, y:(e.clientY-r.top)/scale}; }
+const METER_TXT = {needsSweet:'needs more sweet', tooSweet:'a bit too sweet', balanced:'balanced', plain:'simple', good:'good', great:'great together', unrelated:'unrelated', clash:'clashing', busy:'too many'};
+const METER_COL = {needsSweet:'#B5792F', tooSweet:'#B5792F', balanced:'#2F6B2F', plain:'#6B5A4A', good:'#2F6B2F', great:'#2F6B2F', unrelated:'#B5792F', clash:'#B5523B', busy:'#B5792F'};
+const meterHTML = ev => `<div class="meter"><span>${t('Balance')}</span><b style="color:${METER_COL[ev.bal.label]}">${t(METER_TXT[ev.bal.label])}</b></div><div class="meter"><span>${t('Flavors')}</span><b style="color:${METER_COL[ev.pair.kind]}">${t(METER_TXT[ev.pair.kind])}</b></div>`;
 const starsHTML = n => `<span class="star">${'\u2605'.repeat(n)}</span><span class="dim">${'\u2605'.repeat(5-n)}</span>`;
 const barsHTML = e => [['Sweet','sweet','#F2C879'],['Bitter','bitter','#A9876B'],['Umami','umami','#8DB77A'],['Creamy','creamy','#E9D9B5'],['Grassy','grassy','#7FB35A']]
   .map(([l,k,c]) => `<div class="srow"><span>${t(l)}</span><div class="bar"><div style="width:${clamp((e[k]||0)*10,0,100)}%;background:${c}"></div></div></div>`).join('');
@@ -678,9 +972,8 @@ function openMenu(){
   const m = openModal(`${mhead('Menu')}<div style="display:flex;flex-direction:column;gap:8px">
     <button class="btn b-main" data-close>${t('Resume')}</button>
     <div class="row" style="flex-wrap:nowrap">${half('journal', t('Journal'))}${half('how', t('How to play'))}</div>
-    <div class="row" style="flex-wrap:nowrap">${half('lang', `${t('Language')}: ${G.lang === 'vi' ? 'Tiếng Việt' : 'English'}`)}${half('sound', `${t('Sound')}: ${t(G.sound ? 'On' : 'Off')}`)}</div>
-    <div class="row" style="flex-wrap:nowrap">${half('save', t('Save to file'))}${half('load', t('Load from file'))}</div>
-    <div class="row" style="flex-wrap:nowrap">${half('code', t('Save code'))}${installEvt ? half('install', t('Install app')) : ''}</div>
+    <div class="row" style="flex-wrap:nowrap">${half('sound', `${t('Sound')}: ${t(G.sound ? 'On' : 'Off')}`)}${half('music', `${t('Music')}: ${t(G.music !== false ? 'On' : 'Off')}`)}</div>
+    <div style="font-size:12px;opacity:.75;line-height:1.3">${IS_NATIVE ? t('Your progress saves automatically on this phone.') : t('Your progress saves automatically in this browser. Keep playing in the same browser and do not clear site data.')}</div>
     <button class="btn b-danger" data-a="new">${t('New game')}</button>
   </div>`, {w:420});
 
@@ -695,7 +988,13 @@ function openMenu(){
       G.sound = !G.sound;
       persist();
       b.textContent = `${t('Sound')}: ${t(G.sound ? 'On' : 'Off')}`;
-      if(G.sound) snd.ding();
+      if(G.sound){ snd.ding(); snd.startMusic(); } else snd.stopMusic();
+    }
+    else if(a === 'music'){
+      G.music = G.music === false;
+      persist();
+      b.textContent = `${t('Music')}: ${t(G.music !== false ? 'On' : 'Off')}`;
+      if(G.music !== false) snd.startMusic(); else snd.stopMusic();
     }
     else if(a === 'save'){ downloadSave(); }
     else if(a === 'load'){ m.close(); loadFromFile(); }
@@ -738,8 +1037,7 @@ function openJournal(which = 'recipes'){
   const draw = () => {
     const tabs = [
       ['recipes', 'My drinks'],
-      ['real', 'Real drinks'],
-      ['save', 'Save file']
+      ['real', 'Real drinks']
     ].map(([k, label]) =>
       `<button class="chip ${tab === k ? 'on' : ''}" data-t="${k}">${t(label)}</button>`
     ).join('');
@@ -956,6 +1254,7 @@ function openShop(startTool = 'chawan'){
 const SHELL = `<div id="scr"></div><div id="fx"></div>
 <div id="topbar"><div id="track"></div><button id="chip" aria-label="Your barista"></button>
  <div id="bud"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#F2C94C" stroke="#8A6F5A" stroke-width="1.8"/><path d="M8 4.5v7M5.8 6.5h4.4" stroke="#8A6F5A" stroke-width="1.5" stroke-linecap="round"/></svg><span id="budN">$0.00</span></div>
+ <button class="btn" id="bLang" aria-label="Language"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2.6 2.4 2.6 10.6 0 13M8 1.5c-2.6 2.4-2.6 10.6 0 13"/></svg><span id="langTxt">EN</span></button>
  <button class="btn" id="bJour">Journal</button><button class="btn" id="bMenu" aria-label="Menu"><svg width="18" height="14" viewBox="0 0 18 14"><path d="M1 2h16M1 7h16M1 12h16" stroke="#8A6F5A" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
 <div id="hint" class="card"></div>
 <div id="bottom"><button class="btn" id="bBack">&larr; Back</button><div id="tools"></div><button class="btn b-danger" id="bOver">Start over</button><button class="btn b-main" id="bMain">Next &rarr;</button></div>
@@ -977,10 +1276,10 @@ function renderTracker(){
   );
 }
 
-const PAGES = ['index.html','scoop.html','whisk.html','build.html','serve.html'];
+const PAGES = ['barista.html','scoop.html','whisk.html','build.html','serve.html'];
 let PAGE = 0;
 /* add a page's file name here when its html is added to the game */
-const PAGES_READY = ['index.html','scoop.html','whisk.html','build.html','serve.html'];
+const PAGES_READY = ['barista.html','scoop.html','whisk.html','build.html','serve.html'];
 function go(i){   /* every step is its own html page; the game state is saved first */
   if(i === cur) return;
   if(!PAGES_READY.includes(PAGES[i])){ snd.click(); toast(`${STEPS[i]} page is coming next`); return; }
@@ -994,7 +1293,7 @@ function enterPage(i){
   rootEl.className = (i >= 1 && i < G.stage) ? 'locked' : '';
   setBar({tools:'', main:{label:'Next &rarr;', enabled:true}, over:{label:'Start over', enabled:false}, back:{enabled:i > 0}});
   curScreen.enter(rootEl); if(curScreen.bar){ const bc = curScreen.bar(); setBar(bc); if(bc.init) bc.init(); }
-  renderTracker(); updateBudget(); labelShell();
+  renderTracker(); updateBudget(); labelShell(); snd.whoosh();
 }
 function setBar(c = {}){
   if(c.tools !== undefined) $('tools').innerHTML = c.tools;
@@ -1012,8 +1311,99 @@ function setBar(c = {}){
   }
 
   if(c.back) $('bBack').disabled = !c.back.enabled;
+  refit();
 }
-function fit(){ scale = Math.min(1, (window.innerWidth-24)/800); $('stage').style.transform = `scale(${scale})`; $('wrap').style.width = 800*scale+'px'; $('wrap').style.height = 500*scale+'px'; }
+/* ---------- customers: a random person (built from the same body parts as the barista) or an animal ---------- */
+const ANIMALS = ['cat','dog','bunny','bear','panda','frog','fox','pig'];
+const CUSTOMER_NAMES = ['Mochi','Boba','Pudding','Nori','Kiwi','Biscuit','Miso','Yuzu','Taro','Sesame','Peach','Cocoa'];
+function randomLook(){
+  const r = Math.random, n = a => Math.floor(r()*a.length);
+  return {skin:Math.floor(r()*12), under:Math.floor(r()*101), hair:pick(HAIRS)[0], hairC:n(HAIRC), cover:n(COVER), eyes:pick(['round','almond','curved','sleepy']), eyeC:n(EYEC), face:pick(['round','oval','square']),
+    brows:pick(['soft','thick','arched','soft']), fhair:r() < .2 ? pick(['stubble','mustache','beard']) : 'none', freckles:r() < .25, mark:r() < .2, blush:r() < .8, vitiligo:r() < .08, scar:r() < .08,
+    glasses:r() < .3 ? pick(['round','square']) : 'none', acc:r() < .25 ? pick(['clip','bow']) : 'none', hat:r() < .2 ? pick(['beanie','cap','headband','crown']) : 'none', hatC:n(COVER),
+    ear:r() < .3 ? pick(['studs','hoops']) : 'none', hearing:r() < .06, shirt:n(SHIRT), apron:n(APRON), top:pick(['crew','crew','collar','turtle']), pattern:pick(['plain','plain','stripes','dots']), build:pick(['slim','avg','broad'])};
+}
+function makeCustomer(){
+  if(Math.random() < .45) return {kind:'animal', type:pick(ANIMALS), name:pick(CUSTOMER_NAMES)};
+  return {kind:'person', name:pick(NAMES), look:randomLook()};
+}
+function animalSVG(type, mood){
+  const SK = {cat:['#F2C894','#FFF1DC'], dog:['#D9B38C','#F7E6D0'], bunny:['#F4F0EA','#FFD9E0'], bear:['#B98A62','#E8CFAE'], panda:['#FFFFFF','#FFFFFF'], frog:['#9ED08A','#E4F4C8'], fox:['#E8924A','#FFF1DC'], pig:['#F7B6C2','#FFD9E0']};
+  const [fur, light] = SK[type] || SK.cat, ink = '#4A3B2F', dark = type === 'dog' ? '#A9805A' : fur;
+  const ears = {
+    cat:`<path d="M-46 -18L-42 -68L-8 -40Z" fill="${fur}"/><path d="M46 -18L42 -68L8 -40Z" fill="${fur}"/><path d="M-40 -30L-38 -54L-22 -41Z" fill="#F7B6C2" stroke="none"/><path d="M40 -30L38 -54L22 -41Z" fill="#F7B6C2" stroke="none"/>`,
+    dog:`<ellipse cx="-50" cy="-2" rx="15" ry="30" fill="${dark}" transform="rotate(12 -50 -2)"/><ellipse cx="50" cy="-2" rx="15" ry="30" fill="${dark}" transform="rotate(-12 50 -2)"/>`,
+    bunny:`<ellipse cx="-22" cy="-70" rx="12" ry="34" fill="${fur}"/><ellipse cx="22" cy="-70" rx="12" ry="34" fill="${fur}"/><ellipse cx="-22" cy="-68" rx="5.5" ry="24" fill="${light}" stroke="none"/><ellipse cx="22" cy="-68" rx="5.5" ry="24" fill="${light}" stroke="none"/>`,
+    bear:`<circle cx="-38" cy="-38" r="15" fill="${fur}"/><circle cx="38" cy="-38" r="15" fill="${fur}"/><circle cx="-38" cy="-38" r="7" fill="${light}" stroke="none"/><circle cx="38" cy="-38" r="7" fill="${light}" stroke="none"/>`,
+    panda:`<circle cx="-40" cy="-38" r="15" fill="${ink}"/><circle cx="40" cy="-38" r="15" fill="${ink}"/>`,
+    frog:`<circle cx="-26" cy="-40" r="16" fill="${fur}"/><circle cx="26" cy="-40" r="16" fill="${fur}"/>`,
+    fox:`<path d="M-48 -14L-46 -72L-8 -42Z" fill="${fur}"/><path d="M48 -14L46 -72L8 -42Z" fill="${fur}"/><path d="M-46 -58L-46 -72L-33 -63Z" fill="#fff" stroke="none"/><path d="M46 -58L46 -72L33 -63Z" fill="#fff" stroke="none"/>`,
+    pig:`<path d="M-44 -26L-52 -58L-18 -42Z" fill="${fur}"/><path d="M44 -26L52 -58L18 -42Z" fill="${fur}"/>`}[type] || '';
+  const body = `<path d="M-60 124Q-60 70 0 66Q60 70 60 124Z" fill="${fur}"/><ellipse cx="0" cy="118" rx="30" ry="30" fill="${light}" stroke="none"/>`;
+  const head = `<ellipse cx="0" cy="2" rx="54" ry="46" fill="${fur}"/>`;
+  const patches = type === 'panda' ? `<ellipse cx="-21" cy="-6" rx="12" ry="16" fill="${ink}" transform="rotate(-18 -21 -6)"/><ellipse cx="21" cy="-6" rx="12" ry="16" fill="${ink}" transform="rotate(18 21 -6)"/>`
+    : type === 'fox' ? `<path d="M-54 8Q-30 30 0 24Q30 30 54 8Q40 40 0 44Q-40 40 -54 8Z" fill="#fff" stroke="none"/>` : '';
+  const muzzle = type === 'pig' ? `<ellipse cx="0" cy="14" rx="20" ry="14" fill="#FFB5C2"/><circle cx="-7" cy="14" r="2.6" fill="#8A6F5A" stroke="none"/><circle cx="7" cy="14" r="2.6" fill="#8A6F5A" stroke="none"/>`
+    : type === 'frog' ? '' : `<ellipse cx="0" cy="16" rx="20" ry="14" fill="${light}" stroke="none"/><ellipse cx="0" cy="9" rx="5" ry="3.6" fill="${ink}" stroke="none"/>`;
+  const ey = type === 'frog' ? [[-26,-40],[26,-40]] : [[-20,-8],[20,-8]];
+  const eyes = mood === 'yuck' ? ey.map(([x,y]) => `<path d="M${x-7} ${y-6}L${x+7} ${y+5}M${x-7} ${y+5}L${x+7} ${y-6}" stroke="${ink}" stroke-width="3"/>`).join('')
+    : mood === 'love' ? ey.map(([x,y]) => `<path d="M${x-8} ${y+3}Q${x} ${y-9} ${x+8} ${y+3}" stroke="${ink}" stroke-width="3"/>`).join('')
+    : ey.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="${type === 'frog' ? 6 : 5}" fill="${ink}" stroke="none"/><circle cx="${x+1.8}" cy="${y-2}" r="1.7" fill="#fff" stroke="none"/>`).join('');
+  const my = type === 'frog' ? 18 : 28;
+  const mouth = mood === 'yuck' ? `<path d="M-9 ${my+6}Q0 ${my-2} 9 ${my+6}" stroke-width="2.5"/>`
+    : mood === 'love' ? `<path d="M-10 ${my-3}Q0 ${my+14} 10 ${my-3}Z" fill="#E58A8A"/>`
+    : `<path d="M-9 ${my-1}Q-4 ${my+6} 0 ${my}Q4 ${my+6} 9 ${my-1}" stroke-width="2.5"/>`;
+  const blush = mood === 'love' ? `<circle cx="-36" cy="10" r="6" fill="#F4A6BE" stroke="none" opacity=".8"/><circle cx="36" cy="10" r="6" fill="#F4A6BE" stroke="none" opacity=".8"/>` : '';
+  const whisk = type === 'cat' ? `<path d="M-30 14L-54 10M-30 20L-54 22M30 14L54 10M30 20L54 22" stroke-width="2"/>` : '';
+  return `<g>${ears}${body}${head}${patches}${muzzle}${eyes}${mouth}${blush}${whisk}</g>`;
+}
+
+/* ---------- matcha tin sketches: every tin has its own shape and emblem ---------- */
+const TIN_LOOK = {saemidori:['round','volcano'], yabukita:['tall','fuji'], asahi:['wide','wave'], samidori:['hex','torii'], gokou:['oval','sun'], okumidori:['cube','leaf'], hikari:['bottle','sparkle'], ichibancha:['pouch','sprout']};
+const TIN_MARK = {
+  volcano:'<path d="M4 34L14 18L18 14H22L26 18L36 34Z"/><path d="M20 10Q16 6 20 2M25 11Q22 8 25 5" fill="none"/>',
+  fuji:'<path d="M2 34L20 8L38 34Z"/><path d="M13 19L20 8L27 19L23 17L20 20L17 17Z" fill="#fff"/>',
+  wave:'<path d="M3 26Q10 12 18 24Q24 14 32 22Q36 18 38 24" fill="none"/><path d="M3 33H37" fill="none"/>',
+  torii:'<path d="M5 12H35M10 8V34M30 8V34M12 19H28" fill="none" stroke-width="3.4"/>',
+  sun:'<circle cx="20" cy="20" r="8"/><path d="M20 4V8M20 32V36M4 20H8M32 20H36M9 9L12 12M28 28L31 31M31 9L28 12M12 28L9 31" fill="none"/>',
+  leaf:'<path d="M8 30Q8 8 32 8Q32 30 8 30Z"/><path d="M10 28L28 12" fill="none"/>',
+  sparkle:'<path d="M20 3L24 16L37 20L24 24L20 37L16 24L3 20L16 16Z"/>',
+  sprout:'<path d="M20 35V18" fill="none"/><path d="M20 24Q7 24 7 10Q20 10 20 24Z"/><path d="M20 19Q33 19 33 5Q20 5 20 19Z"/>'};
+function tinSketch(x, size){
+  const [shape, mark] = TIN_LOOK[x.id] || ['round', 'leaf'], body = x.tin, lid = mixHex(x.tin, '#8A6F5A', .28), cream = '#FBF6EA';
+  let g = '', cx = 50, cy = 72, sc = .8;
+  if(shape === 'round'){ g = `<rect x="10" y="30" width="80" height="82" rx="16" fill="${body}"/><rect x="14" y="14" width="72" height="22" rx="9" fill="${lid}"/><circle cx="50" cy="74" r="25" fill="${cream}"/>`; cy = 74; }
+  else if(shape === 'tall'){ g = `<rect x="26" y="20" width="48" height="92" rx="9" fill="${body}"/><rect x="23" y="8" width="54" height="18" rx="7" fill="${lid}"/><rect x="32" y="44" width="36" height="56" rx="7" fill="${cream}"/>`; cy = 72; sc = .75; }
+  else if(shape === 'wide'){ g = `<rect x="4" y="58" width="92" height="54" rx="14" fill="${body}"/><rect x="2" y="44" width="96" height="20" rx="10" fill="${lid}"/><ellipse cx="50" cy="88" rx="32" ry="16" fill="${cream}"/>`; cy = 88; sc = .62; }
+  else if(shape === 'hex'){ g = `<path d="M20 38L80 38L94 56V104Q94 112 86 112H14Q6 112 6 104V56Z" fill="${body}"/><rect x="16" y="22" width="68" height="20" rx="7" fill="${lid}"/><rect x="22" y="58" width="56" height="42" rx="9" fill="${cream}"/>`; cy = 79; sc = .75; }
+  else if(shape === 'oval'){ g = `<ellipse cx="50" cy="74" rx="44" ry="38" fill="${body}"/><rect x="24" y="20" width="52" height="20" rx="8" fill="${lid}"/><ellipse cx="50" cy="76" rx="25" ry="21" fill="${cream}"/>`; cy = 76; sc = .8; }
+  else if(shape === 'cube'){ g = `<path d="M10 36L26 18H92L88 36Z" fill="${lid}"/><path d="M88 36L92 18V94L88 112Z" fill="${mixHex(body, '#4A3B2F', .18)}"/><rect x="8" y="36" width="80" height="76" rx="4" fill="${body}"/><rect x="22" y="54" width="52" height="46" rx="5" fill="${cream}"/>`; cx = 48; cy = 77; sc = .75; }
+  else if(shape === 'bottle'){ g = `<rect x="34" y="3" width="32" height="12" rx="4" fill="#E6C25A"/><rect x="38" y="14" width="24" height="16" fill="${lid}"/><path d="M38 30Q10 34 10 62V104Q10 112 18 112H82Q90 112 90 104V62Q90 34 62 30Z" fill="${body}"/><path d="M10 52H90" fill="none" stroke="#E6C25A" stroke-width="4"/><ellipse cx="50" cy="82" rx="26" ry="24" fill="${cream}"/>`; cy = 82; sc = .8; }
+  else { g = `<path d="M18 18L82 18L88 112L12 112Z" fill="${body}"/><path d="M18 30H82" fill="none" stroke-dasharray="4 3"/><path d="M18 18L26 12L34 18L42 12L50 18" fill="none"/><path d="M14 62Q22 58 16 52M86 70Q78 66 84 60" fill="none" opacity=".4"/><rect x="26" y="50" width="48" height="52" rx="6" fill="${cream}"/>`; cy = 76; sc = .75; }
+  const w = size || 84;
+  return `<svg viewBox="0 0 100 120" width="${w}" height="${(w*1.2).toFixed(0)}" fill="none" stroke="#8A6F5A" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" style="display:block;margin:0 auto">${g}<g transform="translate(${cx-20*sc} ${cy-20*sc}) scale(${sc})" fill="${x.pow}" stroke="#4A3B2F" stroke-width="2.6">${TIN_MARK[mark]}</g></svg>`;
+}
+const powderDish = x => `<span class="dish" style="background:radial-gradient(circle at 35% 30%,${mixHex(x.pow, '#FFFFFF', .45)},${x.pow} 55%,${mixHex(x.pow, '#4A3B2F', .25)})"></span>`;
+
+/* ---------- drink art shared by Build and Serve ---------- */
+const mixHex = (a, b, t) => { const h = c => [1,3,5].map(i => parseInt(c.slice(i, i+2), 16)); return '#' + h(a).map((v, i) => Math.round(v + (h(b)[i]-v)*t).toString(16).padStart(2, '0')).join(''); };
+const DRINK_DEFS = `<linearGradient id="iceGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".8"/><stop offset="1" stop-color="#BFE0EE" stop-opacity=".45"/></linearGradient>
+<linearGradient id="depthGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".2"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#4A3B2F" stop-opacity=".2"/></linearGradient>
+<linearGradient id="glassGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".6"/><stop offset=".45" stop-color="#FFFFFF" stop-opacity=".14"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".45"/></linearGradient>`;
+const iceCubeArt = (x, y, r) => `<g transform="rotate(${r} ${x} ${y})"><rect x="${x-12}" y="${y-12}" width="24" height="24" rx="5" fill="url(#iceGrad)" stroke="rgba(255,255,255,.95)" stroke-width="1.6"/><rect x="${x-12}" y="${y-12}" width="24" height="24" rx="5" fill="none" stroke="rgba(138,111,90,.38)" stroke-width="1"/><path d="M${x-8} ${y-5}V${y+2}M${x-8} ${y-8}H${x-1}" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".95"/><path d="M${x+5} ${y+7}L${x+9} ${y+3}" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none" opacity=".65"/></g>`;
+function foamArt(ft, xl, xr, px, color){
+  if(px <= .5) return '';
+  const lt = mixHex(color, '#FFFFFF', .5), n = Math.max(4, Math.round((xr-xl)/14)), w = (xr-xl)/n; let bumps = '', dots = '';
+  for(let i = 0; i < n; i++) bumps += `<circle cx="${(xl + w*(i+.5)).toFixed(1)}" cy="${(ft+1).toFixed(1)}" r="${(w*.62 + (i*7)%3).toFixed(1)}" fill="${color}"/>`;
+  for(let i = 0; i < Math.min(10, Math.round(px/3) + 3); i++) dots += `<circle cx="${(xl + 8 + ((i*37)%100)/100*(xr-xl-16)).toFixed(1)}" cy="${(ft + 2 + ((i*53)%100)/100*Math.max(px-4, 2)).toFixed(1)}" r="${(1.2 + ((i*5)%3)*.5).toFixed(1)}" fill="${lt}" opacity=".9"/>`;
+  return `<rect x="300" y="${(ft+2).toFixed(1)}" width="200" height="${px.toFixed(1)}" fill="${color}"/>${bumps}<ellipse cx="400" cy="${(ft+1).toFixed(1)}" rx="${((xr-xl)/2).toFixed(1)}" ry="6" fill="${lt}" opacity=".55"/>${dots}`;
+}
+const strawArt = () => `<path d="M424 396L452 166" stroke="#8A6F5A" stroke-width="11" stroke-linecap="round" fill="none"/><path d="M424 396L452 166" stroke="#F4A6BE" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M424 396L452 166" stroke="#FFFFFF" stroke-width="8" stroke-dasharray="9 13" fill="none" opacity=".85"/>`;
+const steamArt = mode => mode === 'hot' ? `<g class="steam" fill="none" stroke-linecap="round"><path d="M380 238Q370 220 382 206Q394 192 384 176" stroke="#E4D8C2" stroke-width="7"/><path d="M404 234Q394 216 406 202Q418 188 408 172" stroke="#E4D8C2" stroke-width="7"/><path d="M428 238Q418 220 430 206Q442 192 432 178" stroke="#E4D8C2" stroke-width="7"/><path d="M380 238Q370 220 382 206Q394 192 384 176" stroke="#fff" stroke-width="3"/><path d="M404 234Q394 216 406 202Q418 188 408 172" stroke="#fff" stroke-width="3"/><path d="M428 238Q418 220 430 206Q442 192 432 178" stroke="#fff" stroke-width="3"/></g>` : '';
+const shineArt = mode => mode === 'iced'
+  ? `<path d="M344 234L357 380" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".6"/><path d="M455 242L449 296" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".45"/>`
+  : `<path d="M357 268V372" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".6"/><path d="M444 274V328" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity=".45"/>`;
+
 /* ---------- language: data lists follow G.lang, so every .name/.tag/.line shows the right words ---------- */
 const EN_LINES = {};
 function applyLang(){
@@ -1032,12 +1422,13 @@ function applyLang(){
   Object.keys(EN_LINES.cause).forEach(k => { CAUSE_LINES[k] = (vi && VI.causeLines && VI.causeLines[k]) || EN_LINES.cause[k]; });
 }
 function withLang(l, fn){ const old = G.lang; if(old === l) return fn(); G.lang = l; applyLang(); try{ return fn(); } finally { G.lang = old; applyLang(); } }
+function refit(){ ['hint','toast','bMain','bOver','bBack','bud','chip'].forEach(id => fitEl($(id))); }
 function labelShell(){
   const set = (id, html) => { const e = $(id); if(e) e.innerHTML = html; };
-  set('bJour', t('Journal')); set('bBack', '&larr; ' + t('Back'));
+  set('bJour', t('Journal')); set('langTxt', G.lang === 'vi' ? 'VI' : 'EN'); set('bBack', '&larr; ' + t('Back'));
 }
 function setLang(l){
-  G.lang = l === 'vi' ? 'vi' : 'en'; persist(); applyLang();
+  G.lang = l === 'vi' ? 'vi' : 'en'; try{ localStorage.setItem('matchaLang', G.lang); }catch(e){} persist(); applyLang();
   document.documentElement.lang = G.lang;
   closeAllModals(); labelShell(); drawChip(); renderTracker();
   if(cur >= 0) enterPage(cur);
@@ -1053,13 +1444,39 @@ function viSweep(node){
 }
 function startLangWatch(){
   const st = $('stage'); viSweep(st);
-  new MutationObserver(recs => { if(!isVi()) return; recs.forEach(r => { if(r.type === 'characterData') viSweep(r.target); else r.addedNodes.forEach(viSweep); }); }).observe(st, {childList:true, subtree:true, characterData:true});
+  new MutationObserver(recs => { recs.forEach(r => { if(r.type === 'characterData'){ if(isVi()) viSweep(r.target); } else r.addedNodes.forEach(n => { if(isVi()) viSweep(n); if(n.nodeType === 1) queueFit(n); }); }); }).observe(st, {childList:true, subtree:true, characterData:true});
+  queueFit(st);
 }
-function fit(){ scale = Math.min(1, (window.innerWidth-24)/800); $('stage').style.transform = `scale(${scale})`; $('wrap').style.width = 800*scale+'px'; $('wrap').style.height = 500*scale+'px'; }
+function fit(){
+  const ad = (window.MatchaAds && MatchaAds.reserved && MatchaAds.reserved()) || 0;
+  document.documentElement.style.setProperty('--ad', ad + 'px');
+  scale = Math.max(.4, Math.min((window.innerWidth - 16)/800, (window.innerHeight - 16 - ad)/500, 2.6));
+  $('stage').style.transform = `scale(${scale})`; $('wrap').style.width = 800*scale + 'px'; $('wrap').style.height = 500*scale + 'px';
+}
+/* text that is too wide or too tall for its box gets a smaller font until it fits */
+const FIT_SEL = '.btn,.pill,.chip,.cap,.tile span,.tcard .nm,#chip span,#toast,.opt,.opt b,.entry b,.tin .lbl,#temp,.mhead span,#bud,.tabbtn,.seg button,.b-pick';
+function fitEl(el){
+  if(!el || !el.isConnected) return;
+  el.style.fontSize = '';
+  let fs = parseFloat(getComputedStyle(el).fontSize) || 14, n = 0;
+  const over = () => el.scrollWidth > el.clientWidth + 1 || (el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 1);
+  while(n++ < 14 && fs > 8.5 && over()){ fs -= .75; el.style.fontSize = fs + 'px'; }
+}
+function fitAll(root){
+  const r = root || $('stage'); if(!r) return;
+  if(r.nodeType === 1 && r.matches && r.matches(FIT_SEL)) fitEl(r);
+  if(r.querySelectorAll) r.querySelectorAll(FIT_SEL).forEach(fitEl);
+  ['hint'].forEach(id => fitEl($(id)));
+}
+let fitQueue = new Set(), fitTimer = 0;
+function queueFit(node){ fitQueue.add(node); if(fitTimer) return; fitTimer = requestAnimationFrame(() => { fitTimer = 0; const q = [...fitQueue]; fitQueue.clear(); q.forEach(n => { if(n.isConnected) fitAll(n); }); }); }
 async function boot(){
-  await restoreBackup();
+  if(/[?&]new=1/.test(location.search)){ await wipeSave(); history.replaceState(null, '', location.pathname); } else await restoreBackup();
+  const hadSave = !!localStorage.getItem(KEY);
   G = loadGame(); P = G.player || {...DEFAULT_PLAYER};
   if(P.preset !== 'girl' && P.preset !== 'boy') P.preset = 'girl';   /* old saves had a Blank preset */
+  let ml = null; try{ ml = localStorage.getItem('matchaLang'); }catch(e){}
+  if(ml === 'vi' || ml === 'en') G.lang = ml; else if(!hadSave && /^vi/i.test(navigator.language || '')) G.lang = 'vi';
   if(G.lang !== 'vi') G.lang = 'en';
   document.documentElement.lang = G.lang; applyLang();
   const stage = $('stage'); stage.innerHTML = SHELL; rootEl = $('scr');
@@ -1069,13 +1486,16 @@ async function boot(){
   $('bBack').onclick = () => { snd.click(); if(curScreen.back) curScreen.back(); else go(cur-1); };
   $('bMain').onclick = () => { snd.click(); if(curScreen.main) curScreen.main(); };
   $('bOver').onclick = () => { snd.click(); if(curScreen.over) curScreen.over(); };
-  $('bJour').onclick = () => { snd.click(); openJournal(); }; $('bMenu').onclick = () => { snd.click(); openMenu(); };
+  $('bJour').onclick = () => { snd.click(); openJournal(); }; $('bLang').onclick = () => { snd.click(); setLang(G.lang === 'vi' ? 'en' : 'vi'); }; $('bMenu').onclick = () => { snd.click(); openMenu(); };
   $('chip').onclick = () => { if(G.stage >= 0 && cur !== 0){ snd.click(); go(0); } };
   addEventListener('resize', fit); addEventListener('pagehide', persist);
   document.addEventListener('visibilitychange', () => { if(document.hidden) persist(); });
   fit(); labelShell(); drawChip(); updateBudget(); startLangWatch(); enterPage(PAGE);
+  if(window.MatchaAds) MatchaAds.start('game', fit);
+  if(!G.seen) G.seen = {};
+  if(!G.seen.how){ G.seen.how = true; persist(); setTimeout(openHow, 450); }   /* first-time players see How to play */
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-  if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if(!IS_NATIVE && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
 /* ===== screen_barista.js : page 1, make your barista ===== */
@@ -1145,7 +1565,7 @@ SCREENS[0] = BARISTA;
 /* ===== screen_scoop.js : page 2, scoop and sift ===== */
 const SCOOP = (() => {
   const CAP = 3, TIN_C = {x:170, y:372}, BOWL_C = {x:410, y:322};
-  const TICKETS = [{n:'light', g:1.5}, {n:'regular', g:2}, {n:'strong', g:3}];
+  const TICKETS = [{n:'regular', g:2}];   /* one regular amount: no light or strong orders */
   const IDS = {scoop:'iScoop', spoon:'iSpoon', sifter:'iSifter'};
   const HOT = {scoop:{x:22, y:44, rot:-55}, spoon:{x:30, y:26, rot:-22}, sifter:{x:62, y:40, rot:0}};
   const REST = {scoop:{x:570, y:348, rot:-6}, spoon:{x:630, y:292, rot:-4}, sifter:{x:598, y:212, rot:-4}};
@@ -1194,7 +1614,8 @@ const SCOOP = (() => {
     if(g && b.grams !== lastG){ lastG = b.grams; clearTimeout(settle); if(b.grams < .05) g.textContent = '0.0 g'; else { g.textContent = Math.max(0, b.grams + (Math.random()-.5)*.4).toFixed(1) + ' g'; settle = setTimeout(() => { if($('gtxt')) $('gtxt').textContent = b.grams.toFixed(1) + ' g'; }, 350); } }
     $('tinPrompt').style.display = b.docked && !locked() ? 'block' : 'none';
     $('fillbar').style.display = (b.docked || b.loaded) && !locked() ? 'block' : 'none'; $('fillin').style.width = Math.min(100, b.loaded/CAP*100) + '%';
-    $('ticket').innerHTML = `<b style="font-family:var(--head);font-size:16px;font-weight:400">${esc(t.name)}</b><br>${esc(t.grade)}<br>${_t('Ticket')}: <b>${_t(b.ticket.n)}</b> · ${b.ticket.g.toFixed(1)} g`;
+    if(b.ticket.n !== 'regular') b.ticket = TICKETS[0];
+    $('ticket').innerHTML = `<div style="display:flex;gap:8px;align-items:center"><div style="flex:0 0 46px">${tinSketch(t)}</div><div><b style="font-family:var(--head);font-size:16px;font-weight:400">${esc(t.name)}</b><br>${esc(t.grade)}<br><b>${_t('Regular')}</b> · ${b.ticket.g.toFixed(1)} g</div></div>`;
     setBar({main:{enabled:b.grams >= .5 || locked()}, over:{enabled:usedAny() || pendingAll() > 0}});
   }
 
@@ -1241,7 +1662,7 @@ const SCOOP = (() => {
       move(p, dist){
         const b = B(); if(beads() || !b.sifterOn || !overBowl(p) || dist <= 0 || b.mesh <= 0) return;
         const pass = Math.min(b.mesh, dist*.01); b.mesh -= pass; b.grams += pass;
-        const now = performance.now(); if(now-lastFall > 55){ lastFall = now; dust(p.x, 330, 2, {sx:30, sy:4, dy:26, dx:12, color:tinOf().pow}); snd.whisk(); }
+        const now = performance.now(); if(now-lastFall > 55){ lastFall = now; dust(p.x, 330, 2, {sx:30, sy:4, dy:26, dx:12, color:tinOf().pow}); snd.sift(); }
         if(b.mesh < .02) say(b.stuck > .05 ? 'A few bits stay.' : 'All through!'); render();
       }
     });
@@ -1250,7 +1671,7 @@ const SCOOP = (() => {
       move(p, dist){
         const b = B(); if(!beads() || !overBowl(p) || dist <= 0 || b.mesh <= 0) return;
         const pass = Math.min(b.mesh, dist*.016); b.mesh -= pass; b.grams += pass;
-        const now = performance.now(); if(now-lastFall > 55){ lastFall = now; dust(p.x, 334, 2, {sx:50, sy:4, dy:24, dx:12, color:tinOf().pow}); snd.whisk(); }
+        const now = performance.now(); if(now-lastFall > 55){ lastFall = now; dust(p.x, 334, 2, {sx:50, sy:4, dy:24, dx:12, color:tinOf().pow}); snd.sift(); }
         if(b.mesh < .02) say(b.stuck > .05 ? 'A few bits stay.' : 'All through!'); render();
       },
       drop(p){
@@ -1277,15 +1698,17 @@ const SCOOP = (() => {
 
   /* ----- the matcha box: scroll the tins, hover or tap for details ----- */
   function openTinBox(){
-    let selId = B().tin; const m = openModal('', {w:660});
+    snd.lid(); let selId = B().tin; const m = openModal('', {w:660});
     const dots = n => '\u25CF'.repeat(n) + '\u25CB'.repeat(5-n);
     const draw = () => {
       const t = TINS.find(x => x.id === selId), own = G.tinsOwned.includes(t.id), inUse = t.id === B().tin;
-      const tiles = TINS.map(x => `<div class="tin ${G.tinsOwned.includes(x.id) ? '' : 'locked'} ${x.id === selId ? 'sel' : ''}" data-id="${x.id}"><div class="body" style="background:${x.tin}"></div><div class="lid"></div><div class="lbl">${esc(x.cult)}</div>${G.tinsOwned.includes(x.id) ? '' : '<div class="tag">Locked</div>'}</div>`).join('');
+      const tiles = TINS.map(x => `<div class="tin ${G.tinsOwned.includes(x.id) ? '' : 'locked'} ${x.id === selId ? 'sel' : ''}" data-id="${x.id}">${tinSketch(x, 88)}<div class="nm">${esc(x.cult)}</div>${G.tinsOwned.includes(x.id) ? '' : '<div class="tag">Locked</div>'}</div>`).join('');
       const btn = locked() ? '<button class="btn" disabled>Start over to change</button>' : inUse ? '<button class="btn" disabled>In use</button>' : own ? '<button class="btn b-main" id="tUse">Use this matcha</button>' : G.budget >= t.unlock ? `<button class="btn b-main" id="tBuy">${_t('Unlock {x}', {x:money(t.unlock)})}</button>` : `<button class="btn" disabled>${_t('Unlock {x}', {x:money(t.unlock)})} (${_t('save {x} more', {x:money(t.unlock-G.budget)})})</button>`;
       m.card.innerHTML = `${mhead('Matcha box', 'Scroll, hover or tap a tin')}<div class="tins" id="tins">${tiles}</div>
-        <div style="border:2px solid var(--line);border-radius:12px;background:#FBF6EA;padding:10px 14px;margin-top:6px;display:grid;grid-template-columns:1fr 190px;gap:12px;align-items:center">
-          <div><div style="font-family:var(--head);font-size:20px">${esc(t.name)}</div><div style="font-size:13px;opacity:.8">${esc(t.grade)} · ${_t('{x} per gram', {x:money(t.price)})}</div><div style="margin-top:4px">${esc(t.note)}</div></div>
+        <div style="border:2px solid var(--line);border-radius:12px;background:#FBF6EA;padding:10px 14px;margin-top:6px;display:grid;grid-template-columns:104px 1fr 190px;gap:12px;align-items:center">
+          <div>${tinSketch(t, 100)}</div>
+          <div><div style="font-family:var(--head);font-size:20px">${esc(t.name)}</div><div style="font-size:13px;opacity:.8">${esc(t.grade)} · ${_t('{x} per gram', {x:money(t.price)})}</div><div style="margin-top:4px">${esc(t.note)}</div>
+            <div style="margin-top:8px;display:flex;align-items:center;gap:8px">${powderDish(t)}<span style="font-size:12px;opacity:.8">${_t('Powder color')}</span><span>${TINS.map(y => `<i class="cmp ${y.id === t.id ? 'on' : ''}" style="background:${y.pow}"></i>`).join('')}</span></div></div>
           <div style="font-size:13px"><div>Sweet <span class="dots">${dots(t.sweet)}</span></div><div>Bitter <span class="dots">${dots(t.bitter)}</span></div><div>Umami <span class="dots">${dots(t.umami)}</span></div><div>Creamy <span class="dots">${dots(t.creamy)}</span></div><div>Grassy <span class="dots">${dots(t.grassy)}</span></div></div></div>
         <div style="margin-top:10px;text-align:right">${btn}</div>`;
       m.card.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
@@ -1458,7 +1881,7 @@ const WHISK = (() => {
     const T = S.ml ? S.tsum/S.ml : 0; let rf = hot() ? 1 : .55;
     if(hot() && T < 62) rf *= .6; if(S.ml < (hot() ? 30 : 60)) rf *= .5;
     const lmin = S.L0*(hot() ? .25 : .55); S.lumps = lmin + (S.lumps - lmin)*(1 - .06*rf); S.diss = Math.min(1, S.diss + .045*rf);
-    const mult = hot() ? (T < 62 ? .6 : 1) : milk().foam, cap = clamp(1 - .03*S.lumps, .2, 1)*(.55 + .45*Math.min(1, mult)), fcap = .25 + .75*Math.min(1, mult);
+    const mult = hot() ? (T < 62 ? .6 : 1) : milk().foam, cap = clamp(1 - .02*Math.max(0, S.lumps - 1), .3, 1), fcap = .25 + .75*Math.min(1, mult);
     if(rate >= 4){ S.foam = Math.min(cap, S.foam + .022*mult); S.fine = Math.min(fcap, S.fine + .04*Math.min(1, mult + .2)); }
     else if(rate >= 2.2){ S.foam = Math.min(Math.min(cap, .5), S.foam + .01*mult); S.fine = Math.min(Math.min(fcap, .3), S.fine + .006); }
     else S.foam = Math.min(Math.min(cap, .15), S.foam + .004);
@@ -1586,7 +2009,24 @@ const BUILD = (() => {
     return {mode:'iced', layers:[], ice:0, foamDepth:0, foamParts:{}, foamColor:'#CFE3B5', specks:[], milkMl:{}, pumps:{}, extras:{}, tops:{}, poured:0, base:w.ml || 70, left:w.ml || 70, sel:{milk:'whole', syrup:'brownsugar', extra:'espresso', foam:'matchafoam', top:'cinnamonpow'}};
   }
   function addLayer(type, ml, color){ const l = GL.layers[GL.layers.length-1]; if(l && l.type === type) l.ml += ml; else GL.layers.push({type, ml, color}); }
-  function addLiquid(type, ml, color){ const r = room(); if(r <= 0){ say('Glass full!'); return 0; } const m = Math.min(ml, r); addLayer(type, m, color); return m; }
+  /* Space kept free for the things that are not in the glass yet, so one ingredient cannot use it all */
+  const RESERVE = {ice:66, milk:90, syrup:20, extra:30};
+  function reserveFor(cat){
+    const sum = o => Object.values(o).reduce((a, b) => a + b, 0), syr = sum(GL.pumps)*10;
+    let r = 0;
+    if(cat !== 'matcha') r += GL.left;
+    if(cat !== 'ice' && GL.mode === 'iced') r += Math.max(0, RESERVE.ice - GL.ice*ICE_ML);
+    if(cat !== 'milk') r += Math.max(0, RESERVE.milk - sum(GL.milkMl));
+    if(cat !== 'syrup') r += Math.max(0, RESERVE.syrup - syr);
+    if(cat !== 'extra') r += Math.max(0, RESERVE.extra - sum(GL.extras));
+    return r;
+  }
+  const FULL_MSG = 'Enough of that. Leave room for the rest.';
+  function addLiquid(type, ml, color){
+    const cat = type === 'matcha' ? 'matcha' : type.indexOf('milk') === 0 ? 'milk' : 'extra', r = Math.min(room(), room() - reserveFor(cat));
+    if(r <= 0){ say(room() <= 0 ? 'Glass full!' : FULL_MSG); return 0; }
+    const m = Math.min(ml, r); addLayer(type, m, color); return m;
+  }
   const sel = () => GL.sel, mk = () => milkById(sel().milk), sy = () => syrById(sel().syrup), ext = () => extraById(sel().extra), fm = () => foamById(sel().foam), tp = () => topById(sel().top);
 
   /* ----- glass drawing ----- */
@@ -1597,14 +2037,19 @@ const BUILD = (() => {
     $('gout').setAttribute('d', mug ? 'M345 250V382Q345 402 365 402H435Q455 402 455 382V250' : 'M335 215L352 395Q352 402 360 402H440Q448 402 448 395L465 215');
     $('rim').setAttribute('cy', g.top); $('rim').setAttribute('rx', (g.xrT-g.xlT)/2); $('handle').setAttribute('d', 'M455 278Q496 278 496 322Q496 364 452 364'); $('handle').setAttribute('opacity', mug ? 1 : 0);
     const y1 = g.inTop-48, a = innerX(g, y1), b = innerX(g, FLOOR); $('gpoly').setAttribute('points', `${a[0]},${y1} ${a[1]},${y1} ${b[1]},${FLOOR} ${b[0]},${FLOOR}`);
-    const vol = usedMl(), H = FLOOR-g.inTop, ml = liquidMl(), k = ml > 0 ? vol/ml : 1; let y = FLOOR, out = '';
-    GL.layers.forEach(l => { const h = l.ml*k/g.cap*H; y -= h; out += `<rect x="300" y="${y.toFixed(1)}" width="200" height="${h.toFixed(1)}" fill="${l.color}"/><path d="M300 ${y.toFixed(1)}H500" stroke="rgba(138,111,90,.25)" stroke-width="1"/>`; });
-    $('layers').innerHTML = out; const top = y; let ice = '';
-    for(let i = 0; i < GL.ice; i++){ const [x, yy, r] = ICEPOS(i), cy = Math.max(yy, top-8); ice += `<rect x="${x-12}" y="${cy-12}" width="24" height="24" rx="4" fill="rgba(255,255,255,.5)" transform="rotate(${r} ${x} ${cy})"/>`; }
+    $('arect').setAttribute('height', Math.max(1, g.top - 100));
+    const vol = usedMl(), H = FLOOR-g.inTop, ml = liquidMl(), k = ml > 0 ? vol/ml : 1; let y = FLOOR, out = '', seams = '';
+    GL.layers.forEach(l => { const h = l.ml*k/g.cap*H; y -= h; out += `<rect x="300" y="${y.toFixed(1)}" width="200" height="${h.toFixed(1)}" fill="${l.color}"/>`; seams += `<path d="M300 ${y.toFixed(1)}H500" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/><path d="M300 ${(y+1.8).toFixed(1)}H500" stroke="rgba(74,59,47,.14)" stroke-width="1"/>`; });
+    const top = y;
+    $('layers').innerHTML = out + (ml > 0 ? `<rect x="300" y="${top.toFixed(1)}" width="200" height="${(FLOOR-top).toFixed(1)}" fill="url(#depthGrad)"/>${seams}` : '');
+    let ice = '';
+    for(let i = 0; i < GL.ice; i++){ const [x, yy, r] = ICEPOS(i), cy = Math.max(yy, top-8); ice += iceCubeArt(x, cy, r); }
     $('iceG').innerHTML = ice;
     const px = GL.foamDepth*34, ft = top - px, [xl, xr] = innerX(g, clamp(ft, g.top, FLOOR));
-    $('foamG').innerHTML = px > .5 ? `<rect x="300" y="${ft.toFixed(1)}" width="200" height="${(px+1).toFixed(1)}" fill="${GL.foamColor}"/><ellipse cx="400" cy="${ft.toFixed(1)}" rx="${((xr-xl)/2).toFixed(1)}" ry="7" fill="${mixc(GL.foamColor, '#FFFFFF', .35)}"/>` : '';
+    $('foamG').innerHTML = foamArt(ft, xl, xr, px, GL.foamColor);
     $('specks').innerHTML = GL.specks.map(s => `<circle cx="${(400+s.dx).toFixed(1)}" cy="${Math.min(s.y, FLOOR).toFixed(1)}" r="${s.r}" fill="${s.c}"/>`).join('');
+    const straw = mug || ml < 1 ? '' : strawArt(); $('strawIn').innerHTML = straw; $('strawOut').innerHTML = straw;
+    $('shineG').innerHTML = shineArt(GL.mode); $('steamG').innerHTML = ml > 0 ? steamArt(GL.mode) : '';
     return top;
   }
   const liquidTop = () => { const g = geo(); return FLOOR - usedMl()/g.cap*(FLOOR-g.inTop); };
@@ -1639,7 +2084,8 @@ const BUILD = (() => {
     $('cIce').textContent = GL.mode === 'iced' ? `${_t('Ice')} \u00B7 ${GL.ice}` : _t('Hot: no ice'); $('cBowl').textContent = `${_t('Matcha')} \u00B7 ${Math.round(GL.left)} ml`;
     const D = GL.poured > 1 ? describe(GL, W, tinR) : null, ev = D ? evaluate(D) : null;
     $('stats').innerHTML = (ev ? barsHTML(ev.e) + `<div style="font-size:12px;margin-top:2px">${ev.D.grams.toFixed(1)} g · ${ev.D.conc.toFixed(1)} g/100 ml · ${_t(ev.strength)}</div>` : '<div style="font-size:13px">Pour the matcha to begin.</div>')
-      + `<div id="real" class="${ev && ev.recipe ? 'on' : ''}">${ev ? (ev.recipe ? _t('Real drink: {name}', {name:esc(ev.recipe.name)}) : ev.hint ? _t('Almost: {hint}', {hint:esc(ev.hint)}) : _t('Custom drink')) : ''}</div>`;
+      + (ev ? meterHTML(ev) : '')
+      + `<div id="real" class="${ev && ev.recipe ? 'on' : ''}">${ev ? _t('Drink name: {name}', {name:esc(ev.name)}) + (!ev.recipe && ev.hint ? '<br>' + _t('Almost: {hint}', {hint:esc(ev.hint)}) : '') : ''}</div>`;
     setBar({main:{enabled:GL.poured > 1 || locked()}, over:{enabled:hasStuff() || pendingAll() > 0 || locked()}}); return ev;
   }
 
@@ -1677,15 +2123,18 @@ const BUILD = (() => {
     });
   }
   function pump(id, ml, color, type, store){
-    if(room() < ml){ say('Glass full!'); snd.err(); return; }
-    const it = type === 'syr' ? ITEMS.syrup : ITEMS.extra; lift(it); addLayer(type + ':' + id, ml, color); store(); const top = render(); streamOn(it, color, top); snd.pop();
+    const cat = type === 'syr' ? 'syrup' : 'extra';
+    if(room() - reserveFor(cat) < ml){ say(room() < ml ? 'Glass full!' : FULL_MSG); snd.err(); return; }
+    if(type === 'syr' && Object.values(GL.pumps).reduce((a, b) => a + b, 0) >= 6){ say('That is plenty of syrup.'); snd.err(); return; }
+    snd.pump(); const it = type === 'syr' ? ITEMS.syrup : ITEMS.extra; lift(it); addLayer(type + ':' + id, ml, color); store(); const top = render(); streamOn(it, color, top); snd.pop();
     setTimeout(() => { const el = $(it.id); if(el) el.style.transform = ''; streamOff(); }, 420); persist();
   }
   const tapExtra = () => { const e = ext(); pump(e.id, e.amt, e.color, 'ex', () => { GL.extras[e.id] = (GL.extras[e.id] || 0) + e.amt; addCost(COST.extra(e.id, e.amt)); }); };
   function addIce(){
     if(locked()) return; if(GL.mode !== 'iced'){ say('No ice, it is hot!'); snd.err(); return; }
-    if(GL.ice >= 10 || room() < ICE_ML*2){ say(GL.ice >= 10 ? 'Plenty of ice.' : 'Glass full!'); return; }
-    GL.ice += 2; snd.pop(); render(); $('iIce').style.transform = 'translateY(-6px)'; setTimeout(() => { const e = $('iIce'); if(e) e.style.transform = ''; }, 160); persist();
+    if(GL.ice >= 10){ say('Plenty of ice.'); return; }
+    if(room() - reserveFor('ice') < ICE_ML*2){ say(room() < ICE_ML*2 ? 'Glass full!' : FULL_MSG); return; }
+    GL.ice += 2; snd.ice(); render(); $('iIce').style.transform = 'translateY(-6px)'; setTimeout(() => { const e = $('iIce'); if(e) e.style.transform = ''; }, 160); persist();
   }
   function stir(){
     if(locked()) return; if(liquidMl() < 1){ say('Nothing to stir yet.'); return; }
@@ -1706,16 +2155,16 @@ const BUILD = (() => {
 
   /* ----- result card ----- */
   function showResult(ev){
-    const stars = starsHTML(ev.stars), lines = ev.checks.map(c => `<div>${c.ok ? '\u2714 ' + esc(_t(c.good)) : '\u2022 ' + esc(_t(c.tip))}</div>`).join('');
+    const stars = starsHTML(ev.stars), lines = ev.checks.map(c => `<div>${c.ok ? '\u2714 ' + esc(_t(c.good, c.vars)) : '\u2022 ' + esc(_t(c.tip, c.vars))}</div>`).join('');
     const m = openModal(`<div class="wcard" style="animation:none;width:400px;text-align:left"><div style="font-family:var(--head);font-size:24px;line-height:1.15">${esc(ev.name)}</div><div style="font-size:22px;margin:4px 0">${stars}</div>
-      <div>${ev.recipe ? '<b>' + _t('Real drink') + ':</b> ' + esc(ev.recipe.name) : ev.hint ? _t('Almost: {hint}', {hint:esc(ev.hint)}) : _t('A custom drink.')}</div><div style="margin:4px 0">${_t('About {n} mg caffeine.', {n:ev.caffeine})}</div>${lines}
+      <div>${!ev.recipe && ev.hint ? _t('Almost: {hint}', {hint:esc(ev.hint)}) : ''}</div><div style="margin:4px 0">${_t('About {n} mg caffeine.', {n:ev.caffeine})}</div>${lines}
       <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" data-close>${_t('Keep building')}</button><button class="btn b-main" id="rServe">${tl('Serve it &rarr;')}</button></div></div>`, {w:400});
     m.el.querySelector('#rServe').onclick = () => { m.close(); serveIt(ev); };
   }
   function serveIt(ev){
     const D = ev.D;
     G.drink = {name:ev.name, names:ev.names, stars:ev.stars, real:ev.recipe ? ev.recipe.id : null, realName:ev.recipe ? ev.recipe.name : null, tin:D.tin.name, tinId:D.tin.id, mode:GL.mode, grams:D.grams, conc:D.conc, strength:ev.strength, caffeine:ev.caffeine, e:ev.e, checks:ev.checks,
-      rx:{lumps:D.lumps, fine:D.fine, conc:D.conc, bitter:ev.e.bitter, sweet:ev.e.sweet, trad:!!ev.trad}, layers:GL.layers.map(l => ({ml:l.ml, color:l.color})), ice:GL.ice, foam:{d:GL.foamDepth, c:GL.foamColor}, specks:GL.specks.slice(0, 40).map(s => ({dx:s.dx, r:s.r, c:s.c})), ts:Date.now()};
+      rx:{lumps:D.lumps, fine:D.fine, conc:D.conc, temp:D.avgTemp, hot:D.hot, bitter:ev.e.bitter, sweet:ev.e.sweet, trad:!!ev.trad, pair:ev.pair.kind}, layers:GL.layers.map(l => ({ml:l.ml, color:l.color})), ice:GL.ice, foam:{d:GL.foamDepth, c:GL.foamColor}, specks:GL.specks.slice(0, 40).map(s => ({dx:s.dx, r:s.r, c:s.c})), ts:Date.now()};
     G.served = false; G.stage = Math.max(G.stage, 4); persist(); snd.ding(); go(4);
   }
 
@@ -1725,13 +2174,13 @@ const BUILD = (() => {
     enter(r){
       if(!G.seen) G.seen = {}; if(!G.glass) G.glass = newGlass(); GL = G.glass; W = (G.whisk && G.whisk.result) || {mode:'hot', liquid:'hot', ml:70, avgTemp:75, lumps:0, fine:0, bitter:0, grams:2, tin:'saemidori'};
       tinR = TINS.find(t => t.id === (W.tin || (G.bowl && G.bowl.tin))) || TINS[0];
-      r.innerHTML = `<svg width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0"><defs><clipPath id="gclip"><polygon id="gpoly" points="0,0"/></clipPath></defs>
+      r.innerHTML = `<svg width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0"><defs>${DRINK_DEFS}<clipPath id="gclip"><polygon id="gpoly" points="0,0"/></clipPath><clipPath id="aboveRim"><rect id="arect" x="300" y="100" width="200" height="115"/></clipPath></defs>
         <rect width="800" height="232" fill="#F3EBDD" stroke="none"/><rect y="232" width="800" height="268" fill="#E3C9A8" stroke="none"/>
         <g stroke="#C9A98A" stroke-width="1.5" opacity=".6">${[-200,0,200,330,470,600,800,1000].map(x => `<path d="M400 232L${x} 500"/>`).join('')}</g><path d="M0 232H800"/><path d="M24 228H300M500 228H776" stroke-width="3" opacity=".5"/>
-        <path id="gfill" d="" fill="rgba(255,255,255,.35)" stroke="none"/><g clip-path="url(#gclip)" stroke="none"><g id="layers"></g><g id="foamG"></g><g id="iceG" stroke="#8A6F5A" stroke-width="1.5"></g><g id="specks"></g></g>
-        <path id="gout" d="" fill="none"/><ellipse id="rim" cx="400" cy="215" rx="65" ry="6" fill="none" stroke-width="2"/><path id="handle" d="" stroke="#8A6F5A" stroke-width="8" opacity="0"/><path id="stream" d="" stroke="#BFD8A5" stroke-width="6" opacity="0"/></svg>
+        <ellipse cx="400" cy="404" rx="64" ry="7" fill="rgba(74,59,47,.16)" stroke="none"/><path id="gfill" d="" fill="url(#glassGrad)" stroke="none"/><g clip-path="url(#gclip)" stroke="none"><g id="layers"></g><g id="iceG"></g><g id="foamG"></g><g id="strawIn" opacity=".55"></g><g id="specks"></g></g><g id="strawOut" clip-path="url(#aboveRim)"></g>
+        <path id="gout" d="" fill="none"/><ellipse id="rim" cx="400" cy="215" rx="65" ry="6" fill="none" stroke-width="2"/><path id="handle" d="" stroke="#8A6F5A" stroke-width="8" opacity="0"/><g id="shineG" stroke="none"></g><g id="steamG"></g><path id="stream" d="" stroke="#BFD8A5" stroke-width="6" opacity="0"/></svg>
         <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(138,111,90,.2));pointer-events:none"></div>
-        <div class="card" id="stats" style="left:560px;top:54px;width:210px;height:132px;padding:6px 12px;overflow:hidden"></div>
+        <div class="card" id="stats" style="left:560px;top:48px;width:218px;height:206px;padding:6px 12px;overflow:hidden"></div>
         <div id="iIce" class="item" style="left:24px;top:226px;width:76px;height:66px"></div><div id="iSyr" class="item" style="left:128px;top:222px;width:44px;height:84px"></div><div id="iExtra" class="item" style="left:222px;top:230px;width:64px;height:70px"></div>
         <div id="iBowl" class="item" style="left:56px;top:364px;width:120px;height:84px"></div>
         <div id="iMilk" class="item" style="left:524px;top:246px;width:64px;height:84px"></div><div id="iFoam" class="item" style="left:620px;top:254px;width:64px;height:70px"></div><div id="iTop" class="item" style="left:714px;top:256px;width:56px;height:66px"></div>
@@ -1776,32 +2225,37 @@ const SERVE = (() => {
   const inEll = (p, cx, cy, rx, ry) => ((p.x-cx)/rx)**2 + ((p.y-cy)/ry)**2 <= 1;
   const inZone = p => inEll(p, 230, 250, 175, 110);
   let held = null, mood = 'happy', timers = [];
-  const D = () => G.drink, name = () => ((G.player && G.player.name) || '').trim() || _t('Your barista');
+  const D = () => G.drink, cust = () => G.drink.customer || (G.drink.customer = makeCustomer()), name = () => (G.drink && G.drink.customer ? G.drink.customer.name : '');
   const later = (f, ms) => { const t = setTimeout(f, ms); timers.push(t); };
 
   function drinkSVG(sipped){
     const d = D(), mug = d.mode === 'hot', FLOOR = 392, f = sipped ? .65 : 1;
     const g = mug ? {top:250, bot:395, xlT:345, xrT:455, xlB:345, xrB:455, inTop:258, cap:300} : {top:215, bot:395, xlT:335, xrT:465, xlB:352, xrB:448, inTop:225, cap:400};
     const innerX = y => { const t = (y-g.top)/(g.bot-g.top); return [g.xlT + (g.xlB-g.xlT)*t + 4, g.xrT + (g.xrB-g.xrT)*t - 4]; };
-    const ml = d.layers.reduce((a, l) => a + l.ml, 0), vol = (ml + d.ice*22)*f, H = FLOOR - g.inTop, k = ml > 0 ? vol/ml : 1; let y = FLOOR, lay = '';
-    d.layers.forEach(l => { const h = l.ml*k/g.cap*H; y -= h; lay += `<rect x="300" y="${y.toFixed(1)}" width="200" height="${h.toFixed(1)}" fill="${l.color}"/>`; });
+    const ml = d.layers.reduce((a, l) => a + l.ml, 0), vol = (ml + d.ice*22)*f, H = FLOOR - g.inTop, k = ml > 0 ? vol/ml : 1; let y = FLOOR, lay = '', seams = '';
+    d.layers.forEach(l => { const h = l.ml*k/g.cap*H; y -= h; lay += `<rect x="300" y="${y.toFixed(1)}" width="200" height="${h.toFixed(1)}" fill="${l.color}"/>`; seams += `<path d="M300 ${y.toFixed(1)}H500" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/><path d="M300 ${(y+1.8).toFixed(1)}H500" stroke="rgba(74,59,47,.14)" stroke-width="1"/>`; });
     const top = y, y1 = g.inTop-48, a = innerX(y1), b = innerX(FLOOR); let ice = '';
-    for(let i = 0; i < d.ice; i++){ const r = Math.floor(i/3), c = i%3, x = 400 + (c-1)*30 + (r%2 ? 12 : -8), cy = Math.max(FLOOR - 26*(r+1) + (c%2 ? 5 : 0), top-8); ice += `<rect x="${x-12}" y="${cy-12}" width="24" height="24" rx="4" fill="rgba(255,255,255,.5)" stroke="#8A6F5A" stroke-width="1.5" transform="rotate(${((i*37)%17)-8} ${x} ${cy})"/>`; }
+    for(let i = 0; i < d.ice; i++){ const r = Math.floor(i/3), c = i%3, x = 400 + (c-1)*30 + (r%2 ? 12 : -8), cy = Math.max(FLOOR - 26*(r+1) + (c%2 ? 5 : 0), top-8); ice += iceCubeArt(x, cy, ((i*37)%17)-8); }
     const px = d.foam.d*34*(sipped ? .7 : 1), ft = top - px, [xl, xr] = innerX(clamp(ft, g.top, FLOOR));
-    const foam = px > .5 ? `<rect x="300" y="${ft.toFixed(1)}" width="200" height="${(px+1).toFixed(1)}" fill="${d.foam.c}"/><ellipse cx="400" cy="${ft.toFixed(1)}" rx="${((xr-xl)/2).toFixed(1)}" ry="7" fill="${d.foam.c}" opacity=".85"/>` : '';
     const sp = d.specks.map(s => `<circle cx="${(400+s.dx).toFixed(1)}" cy="${(ft + (s.r%3) - 1).toFixed(1)}" r="${s.r}" fill="${s.c}"/>`).join('');
     const outline = mug ? 'M345 250V382Q345 402 365 402H435Q455 402 455 382V250' : 'M335 215L352 395Q352 402 360 402H440Q448 402 448 395L465 215', fill = outline + 'Z';
-    return `<svg width="200" height="230" viewBox="300 180 200 230" ${A} stroke-width="2.5"><defs><clipPath id="dclip"><polygon points="${a[0]},${y1} ${a[1]},${y1} ${b[1]},${FLOOR} ${b[0]},${FLOOR}"/></clipPath></defs>
-      <path d="${fill}" fill="rgba(255,255,255,.35)" stroke="none"/><g clip-path="url(#dclip)" stroke="none">${lay}${foam}</g><g clip-path="url(#dclip)">${ice}</g><g clip-path="url(#dclip)" stroke="none">${sp}</g>
-      <path d="${outline}"/><ellipse cx="400" cy="${g.top}" rx="${(g.xrT-g.xlT)/2}" ry="6" stroke-width="2"/>${mug ? '<path d="M455 278Q496 278 496 322Q496 364 452 364" stroke-width="8"/>' : ''}</svg>`;
+    const straw = mug ? '' : strawArt();
+    return `<svg width="200" height="260" viewBox="300 150 200 260" ${A} stroke-width="2.5" style="margin-top:-30px"><defs>${DRINK_DEFS}<clipPath id="dclip"><polygon points="${a[0]},${y1} ${a[1]},${y1} ${b[1]},${FLOOR} ${b[0]},${FLOOR}"/></clipPath><clipPath id="aboveRim"><rect x="300" y="100" width="200" height="${g.top-100}"/></clipPath></defs>
+      <ellipse cx="400" cy="404" rx="64" ry="7" fill="rgba(74,59,47,.16)" stroke="none"/><path d="${fill}" fill="url(#glassGrad)" stroke="none"/>
+      <g clip-path="url(#dclip)" stroke="none">${lay}${ml > 0 ? `<rect x="300" y="${top.toFixed(1)}" width="200" height="${(FLOOR-top).toFixed(1)}" fill="url(#depthGrad)"/>${seams}` : ''}${ice}${foamArt(ft, xl, xr, px, d.foam.c)}<g opacity=".55">${straw}</g>${sp}</g>
+      <g clip-path="url(#aboveRim)">${straw}</g>
+      <path d="${outline}"/><ellipse cx="400" cy="${g.top}" rx="${(g.xrT-g.xlT)/2}" ry="6" stroke-width="2"/>${mug ? '<path d="M455 278Q496 278 496 322Q496 364 452 364" stroke-width="8"/>' : ''}<g stroke="none">${shineArt(d.mode)}</g>${steamArt(d.mode)}</svg>`;
   }
   function sceneSVG(){
-    const keep = P; P = G.player || DEFAULT_PLAYER; const ch = charSVG(mood); P = keep;
+    const c = cust(); let ch;
+    if(c.kind === 'animal') ch = animalSVG(c.type, mood);
+    else { const keep = P; P = {...DEFAULT_PLAYER, ...c.look, name:''}; ch = charSVG(mood, true, false); P = keep; }
     const grain = [-200,0,200,330,470,600,800,1000].map(x => `<path d="M400 300L${x} 500"/>`).join('');
     return `<svg id="sc" width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0"><defs><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
       <rect width="800" height="300" fill="#F3EBDD" stroke="none"/><rect x="600" y="70" width="130" height="86" rx="8" fill="#FBF6EA"/><path d="M616 96H714M616 116H690M616 136H706" stroke-width="2" opacity=".5"/>
       <rect x="560" y="170" width="170" height="10" rx="4" fill="#C9A98A"/><path d="M740 300Q724 258 746 228Q758 258 740 300ZM752 300Q772 264 764 236Q744 264 752 300Z" fill="#B9D69A"/>
       <g transform="translate(230 176) scale(1.15)"><g class="bobc"><g filter="url(#wob)">${ch}</g></g></g>
+      <g transform="translate(230 284)"><rect x="-46" y="-13" width="92" height="24" rx="12" fill="#FFFDF2"/><text x="0" y="4" text-anchor="middle" font-family="Itim" font-size="15" fill="#4A3B2F" stroke="none">${esc(c.name)}</text></g>
       <rect y="300" width="800" height="200" fill="#E3C9A8" stroke="none"/><g stroke="#C9A98A" stroke-width="1.5" opacity=".6">${grain}</g><path d="M0 300H800" stroke-width="3"/>
       <ellipse id="zone" cx="${ZONE.x}" cy="${ZONE.y}" rx="${ZONE.rx}" ry="${ZONE.ry}" class="zone"/></svg>`;
   }
@@ -1812,26 +2266,30 @@ const SERVE = (() => {
   }
   function bubble(r){
     const d = D(), b = $('bubble');
-    b.innerHTML = `<div style="font-family:var(--head);font-size:21px;line-height:1.15">"${esc(r.main)}"</div>${r.extra ? `<div style="font-size:14px;opacity:.85;margin-top:2px">${esc(r.extra)}</div>` : ''}<div style="font-size:20px;margin:3px 0">${starsHTML(d.stars)}</div>
-      ${d.realName ? `<div style="font-size:13px"><b>${esc(d.real ? ((RECIPES.find(x => x.id === d.real) || {}).name || d.realName) : d.realName)}</b>${r.firstReal ? ' · ' + _t('new real drink!') : ''}</div>` : ''}${r.firstDrink ? `<div style="font-size:13px"><b>${_t('New recipe!')}</b></div>` : ''}<div style="font-family:var(--head);font-size:16px;color:#2F6B2F;margin-top:2px">+${money(r.bonus)}</div>`;
+    b.innerHTML = `<div style="font-family:var(--head);font-size:calc(21px*var(--bs,1));line-height:1.15">"${esc(r.main)}"</div>${r.extra ? `<div style="font-size:calc(14px*var(--bs,1));opacity:.85;margin-top:2px">${esc(r.extra)}</div>` : ''}<div style="font-size:calc(20px*var(--bs,1));margin:3px 0">${starsHTML(d.stars)}</div>
+      ${d.realName ? `<div style="font-size:calc(13px*var(--bs,1))"><b>${esc(d.real ? ((RECIPES.find(x => x.id === d.real) || {}).name || d.realName) : d.realName)}</b>${r.firstReal ? ' · ' + _t('new real drink!') : ''}</div>` : ''}${r.firstDrink ? `<div style="font-size:calc(13px*var(--bs,1))"><b>${_t('New recipe!')}</b></div>` : ''}<div style="font-family:var(--head);font-size:calc(16px*var(--bs,1));color:${r.bonus < 0 ? '#B5523B' : '#2F6B2F'};margin-top:2px">${r.bonus < 0 ? '\u2212' : '+'}${money(Math.abs(r.bonus))}</div>${r.spent ? `<div style="font-size:calc(12px*var(--bs,1));opacity:.8">${_t('Pay {a} \u00B7 ingredients {b}', {a:money(r.pay), b:money(r.spent)})}</div>` : ''}`;
     b.style.display = 'block'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    fitBubble(b);
   }
+  function fitBubble(b){ let k = 1, n = 0; b.style.setProperty('--bs', 1); while(n++ < 16 && k > .5 && b.scrollHeight > b.clientHeight + 1){ k -= .05; b.style.setProperty('--bs', k.toFixed(2)); } }
   function doServe(){
     const d = D(); if(G.served) return;
     const key = ((d.names && d.names.en) || d.name) + '|' + d.tinId, firstDrink = !G.journal.some(j => j.key === key), firstReal = !!d.real && !G.collection.includes(d.real);
     const doneBefore = Object.entries(REAL_SETS).filter(([, ids]) => ids.every(i => G.collection.includes(i))).map(([k]) => k);
     if(firstReal) G.collection.push(d.real);
-    let bonus = bonusFor(d.stars, firstDrink, firstReal); const sets = [];
+    const cost = +(G.cost.bowl + G.cost.whisk + G.cost.glass).toFixed(2);
+    let bonus = bonusFor(d.stars, firstDrink, firstReal, cost); const sets = [];
     Object.entries(REAL_SETS).forEach(([k, ids]) => { if(ids.every(i => G.collection.includes(i)) && !doneBefore.includes(k)){ bonus += SET_BONUS[k]; sets.push(k); } });
-    const r = reactionFor({D:{lumps:d.rx.lumps, fine:d.rx.fine, conc:d.rx.conc}, e:{bitter:d.rx.bitter, sweet:d.rx.sweet}, stars:d.stars, trad:d.rx.trad});
+    const r = reactionFor({D:{lumps:d.rx.lumps, fine:d.rx.fine, conc:d.rx.conc, avgTemp:d.rx.temp, hot:d.rx.hot}, pair:d.rx.pair, e:{bitter:d.rx.bitter, sweet:d.rx.sweet}, stars:d.stars, trad:d.rx.trad});
     if(firstDrink){ G.journal.unshift({key, name:(d.names && d.names.en) || d.name, names:d.names, tin:d.tin, mode:d.mode, stars:d.stars, real:d.realName, ...d.e, ts:Date.now()}); G.recipesMade++; }
-    G.budget = +(G.budget + bonus).toFixed(2); G.cost = {bowl:0, whisk:0, glass:0}; G.staff = false; G.served = true;
-    d.result = {mood:r.mood, main:r.main, extra:r.extra, bonus, firstDrink, firstReal, sets}; persist(); return d.result;
+    const spent = G.staff ? 0 : cost, net = +(bonus - spent).toFixed(2);   /* pay for the drink, minus what the ingredients cost */
+    G.budget = Math.max(0, +(G.budget + net).toFixed(2)); G.cost = {bowl:0, whisk:0, glass:0}; G.staff = false; G.served = true;
+    d.result = {mood:r.mood, main:r.main, extra:r.extra, bonus:net, pay:bonus, spent, firstDrink, firstReal, sets}; persist(); return d.result;
   }
   function finishUi(res, animate){
     mood = res.mood; setScene(); $('drink').innerHTML = drinkSVG(true); $('drink').style.left = '330px'; $('drink').style.top = '250px'; $('drink').style.transform = 'scale(.62)';
     bubble(res); updateBudget(); setBar({main:{label:'Make another', enabled:true}, over:{enabled:false}, back:{enabled:false}}); shopBtn(); say(res.mood === 'yuck' ? _t('{name} made a face.', {name:name()}) : _t('{name} loved it!', {name:name()}));
-    if(animate){ snd.coin(); shakeBudget(); if(res.mood === 'love' || res.firstDrink){ snd.sparkle(); for(let i = 0; i < 4; i++) later(() => dust(120 + Math.random()*220, 110 + Math.random()*60, 6, {sx:60, sy:30, dy:-50, dx:90, color:pick(['#F4A6BE', '#F2C94C', '#B8A1E3', '#9ED08A']), light:'rgba(255,255,255,.9)'}), i*160); }
+    if(animate){ snd.jingle(D().stars || 3); if(res.bonus > 0) later(() => snd.coin(), 550); shakeBudget(); if(res.mood === 'love' || res.firstDrink){ snd.sparkle(); for(let i = 0; i < 4; i++) later(() => dust(120 + Math.random()*220, 110 + Math.random()*60, 6, {sx:60, sy:30, dy:-50, dx:90, color:pick(['#F4A6BE', '#F2C94C', '#B8A1E3', '#9ED08A']), light:'rgba(255,255,255,.9)'}), i*160); }
       (res.sets || []).forEach((s, i) => later(() => toast(_t('{set} set complete! Bonus', {set:_t(s[0].toUpperCase() + s.slice(1))})), 1200 + i*1400)); if(res.firstDrink) later(() => toast('New recipe in your journal!'), 800); }
   }
   return {
@@ -1839,16 +2297,17 @@ const SERVE = (() => {
     enter(r){
       timers = []; held = null; mood = 'happy';
       if(!G.drink){ r.innerHTML = `<div class="card" style="left:200px;top:180px;width:400px;text-align:center;padding:20px"><div style="font-family:var(--head);font-size:22px">No drink yet</div><div>Build a drink first.</div></div>`; say('Build a drink first.'); return; }
+      if(!G.drink.customer){ G.drink.customer = makeCustomer(); persist(); }
       r.innerHTML = sceneSVG() + `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(138,111,90,.2));pointer-events:none"></div>
-        <div id="bubble" class="card" style="left:330px;top:60px;width:210px;height:170px;padding:8px 12px"></div>
-        <div id="drink" class="tool" role="img" aria-label="Your drink. Drag it to your barista.">${drinkSVG(false)}</div>`;
+        <div id="bubble" class="card" style="left:326px;top:44px;width:300px;height:196px;padding:8px 12px;overflow-wrap:anywhere"></div>
+        <div id="drink" class="tool" role="img" aria-label="Your drink. Drag it to the customer.">${drinkSVG(false)}</div>`;
       const el = $('drink');
       el.addEventListener('pointerdown', e => { if(G.served) return; if(el.setPointerCapture) try{ el.setPointerCapture(e.pointerId); }catch(x){} const p = toStage(e); held = {dx:p.x - el.offsetLeft, dy:p.y - el.offsetTop}; el.classList.add('drag'); $('zone').classList.add('show'); snd.click(); });
       el.addEventListener('pointermove', e => { if(!held) return; const p = toStage(e); el.style.left = (p.x-held.dx) + 'px'; el.style.top = (p.y-held.dy) + 'px'; $('zone').classList.toggle('hot', inZone(p)); });
       const drop = e => { if(!held) return; const p = toStage(e); held = null; el.classList.remove('drag'); $('zone').classList.remove('show', 'hot');
-        if(inZone(p)){ say(_t('{name} takes a sip...', {name:name()})); el.style.left = '120px'; el.style.top = '140px'; el.style.transform = 'scale(.62) rotate(-12deg)'; snd.pour();
+        if(inZone(p)){ say(_t('{name} takes a sip...', {name:name()})); el.style.left = '120px'; el.style.top = '140px'; el.style.transform = 'scale(.62) rotate(-12deg)'; snd.sip();
           later(() => { const res = doServe(); if(res) finishUi(res, true); }, 1100); }
-        else { el.style.left = REST.x + 'px'; el.style.top = REST.y + 'px'; say('Drag it to your barista.'); } };
+        else { el.style.left = REST.x + 'px'; el.style.top = REST.y + 'px'; say(_t('Drag it to {name}.', {name:name()})); } };
       el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop);
       if(G.served && D().result) finishUi(D().result, false); else say(_t('Drag it to {name}.', {name:name()}));
     },

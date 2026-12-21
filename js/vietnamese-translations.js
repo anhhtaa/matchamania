@@ -219,3 +219,57 @@ Object.assign(VI.ui, {
   'Paste a save code here':'Dán mã lưu vào đây', 'That code does not work.':'Mã này không dùng được.',
   'Copy this code to move your game to another device, then paste it there.':'Sao chép mã này để chuyển game sang thiết bị khác, rồi dán vào đó.'
 });
+
+/* ---------- welcome page, ads, pay line ---------- */
+Object.assign(VI.ui, {
+  'Advertisement':'Quảng cáo', 'Sponsored':'Được tài trợ', 'Play':'Chơi ngay', 'Continue':'Tiếp tục',
+  'Welcome back, {name}!':'Chào mừng trở lại, {name}!', 'Make matcha drinks for your customers.':'Pha đồ uống matcha cho khách hàng.',
+  'How it works':'Cách chơi', 'Privacy':'Quyền riêng tư', 'Pay {a} · ingredients {b}':'Tiền công {a} · nguyên liệu {b}',
+  'Pick your barista':'Chọn barista của bạn', 'Scoop and sift the matcha':'Xúc và rây bột matcha', 'Whisk it into foam':'Đánh matcha cho nổi bọt',
+  'Build your drink':'Pha chế đồ uống', 'Serve it to a customer':'Phục vụ khách hàng', 'Earn a little, buy better tools.':'Kiếm một ít tiền, mua dụng cụ tốt hơn.',
+  'Start a new game?':'Bắt đầu game mới?', 'Your saved progress will be erased.':'Tiến trình đã lưu sẽ bị xóa.',
+  'Your progress saves on this device.':'Tiến trình được lưu trên thiết bị này.'
+});
+
+/* ---------- intro text, saving notes, stricter customer messages ---------- */
+Object.assign(VI.ui, {
+  'You freestyle your own matcha drink. Scoop, whisk, build, then serve it to a customer. The customer is the judge, so make something they will like.':'Bạn tự do sáng tạo ly matcha của riêng mình. Xúc, đánh, pha chế rồi phục vụ cho khách. Khách là giám khảo, nên hãy làm món họ sẽ thích.',
+  'Too sweet, too weak, too bitter or lumpy? The rating drops. A real matcha recipe scores best.':'Quá ngọt, quá nhạt, quá đắng hoặc còn vón cục? Điểm sẽ thấp. Làm theo công thức matcha thật sẽ được điểm cao nhất.',
+  'Better ratings pay more, but money comes slowly.':'Điểm càng cao thì tiền công càng nhiều, nhưng kiếm tiền khá chậm.',
+  'Saving your game':'Lưu game của bạn',
+  'Your game saves automatically in this browser on this device. To keep your progress, play in the same browser, do not clear your site data, and do not use private or incognito mode.':'Game tự động lưu trong trình duyệt này trên thiết bị này. Để giữ tiến trình, hãy chơi trên cùng một trình duyệt, không xóa dữ liệu trang web và không dùng chế độ riêng tư hoặc ẩn danh.',
+  'Your game saves automatically on this phone.':'Game tự động lưu trên điện thoại này.',
+  'Your progress saves automatically on this phone.':'Tiến trình tự động lưu trên điện thoại này.',
+  'Your progress saves automatically in this browser. Keep playing in the same browser and do not clear site data.':'Tiến trình tự động lưu trong trình duyệt này. Hãy chơi trên cùng một trình duyệt và đừng xóa dữ liệu trang web.',
+  'Download the app':'Tải ứng dụng', 'Coming soon':'Sắp ra mắt'
+});
+Object.assign(VI.causeLines, {
+  hot:['Có vị khét. Dùng nước nguội hơn nhé.', 'Hơi cháy rồi. Lần sau dùng nước khoảng 80°C.', 'Nước nóng quá nên matcha bị đắng.'],
+  off:['Chưa đúng ý tôi lắm.', 'Uống được, nhưng chưa phải matcha ngon.', 'Cần cân bằng hơn. Thử khoảng 3 g matcha, 100 ml nước, 100 ml sữa.']
+});
+
+/* ---------- glass space ---------- */
+Object.assign(VI.ui, {
+  'Enough of that. Leave room for the rest.':'Đủ rồi. Hãy chừa chỗ cho các thứ còn lại.',
+  'That is plenty of syrup.':'Siro vậy là nhiều rồi.'
+});
+
+/* ---------- flavor harmony ---------- */
+Object.assign(VI.ui, {
+  'Balance':'Cân bằng', 'Flavors':'Hương vị',
+  'needs more sweet':'cần ngọt hơn', 'a bit too sweet':'hơi ngọt quá', 'balanced':'cân bằng', 'simple':'đơn giản', 'good':'tốt', 'great together':'rất hợp nhau', 'unrelated':'không liên quan', 'clashing':'xung khắc', 'too many':'quá nhiều',
+  'Sweet and bitter are in balance.':'Vị ngọt và vị đắng cân bằng.', 'Too bitter for this sweetness. Add syrup or milk.':'Đắng quá so với độ ngọt. Thêm siro hoặc sữa.', 'Too sweet for this bitterness. Use less syrup.':'Ngọt quá so với vị đắng. Dùng ít siro hơn.',
+  'The flavors go well together.':'Các hương vị rất hợp nhau.', 'Simple and clean.':'Đơn giản và thanh.', 'A tasty flavor choice.':'Một lựa chọn hương vị ngon.',
+  'Too many flavors at once. Keep it to one or two.':'Quá nhiều hương vị cùng lúc. Chỉ nên chọn một hoặc hai.', '{a} and {b} do not really go together.':'{a} và {b} không thật sự hợp nhau.',
+  '{a} and {b} clash.':'{a} và {b} xung khắc nhau.', 'Those flavors clash: {a} and {b}.':'Hai hương vị này xung khắc: {a} và {b}.', 'The water was too hot. Aim for about 80°C.':'Nước quá nóng. Hãy dùng nước khoảng 80°C.'
+});
+Object.assign(VI.causeLines, {
+  clash:['Các hương vị đang chọi nhau.', 'Hmm, sự kết hợp này làm tôi bối rối.', 'Các hương vị này không hợp nhau.'],
+  busy:['Nhiều hương vị quá! Lần sau đơn giản hơn nhé.', 'Ly này có quá nhiều thứ.', 'Chọn một hai hương vị để chúng tỏa sáng.'],
+  pairs:['Các hương vị hợp nhau quá!', 'Sự kết hợp thật đáng yêu.', 'Matcha và hương vị này là một cặp hoàn hảo.'],
+  needsweet:['Hơi đắng. Thêm chút ngọt sẽ ngon hơn.', 'Đậm và đắng. Lần sau thêm siro nhé.', 'Vị đắng cần chút ngọt để cân bằng.'],
+  toosweet:['Ngọt quá so với matcha này.', 'Vị ngọt lấn át matcha.', 'Ít siro thôi nhé. Ngọt quá.']
+});
+
+/* ---------- drink name, tins, music ---------- */
+Object.assign(VI.ui, {'Drink name: {name}':'Tên đồ uống: {name}', 'Regular':'Vừa', 'Music':'Nhạc', 'Powder color':'Màu bột'});
