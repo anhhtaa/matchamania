@@ -1358,6 +1358,7 @@ const SHELL = `<div id="scr"></div><div id="fx"></div>
 <div id="topbar"><div id="track"></div><button id="chip" aria-label="Your barista"></button>
  <div id="bud"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#F2C94C" stroke="#8A6F5A" stroke-width="1.8"/><path d="M8 4.5v7M5.8 6.5h4.4" stroke="#8A6F5A" stroke-width="1.5" stroke-linecap="round"/></svg><span id="budN">$0.00</span></div>
  <button class="btn" id="bHelp" aria-label="How to play">?</button>
+ <button class="btn" id="bFull" aria-label="Full screen"></button>
  <button class="btn" id="bLang" aria-label="Language"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2.6 2.4 2.6 10.6 0 13M8 1.5c-2.6 2.4-2.6 10.6 0 13"/></svg><span id="langTxt">EN</span></button>
  <button class="btn" id="bJour">Journal</button><button class="btn" id="bMenu" aria-label="Menu"><svg width="18" height="14" viewBox="0 0 18 14"><path d="M1 2h16M1 7h16M1 12h16" stroke="#8A6F5A" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
 <div id="hint" class="card"></div>
@@ -1387,8 +1388,45 @@ const PAGES_READY = ['barista.html','scoop.html','whisk.html','build.html','serv
 function go(i){   /* every step is its own html page; the game state is saved first */
   if(i === cur) return;
   if(!PAGES_READY.includes(PAGES[i])){ snd.click(); toast(`${STEPS[i]} page is coming next`); return; }
+  if(isFull()){ G.screen = i; persist(); softGo(i); return; }   /* a new html page would drop full screen, so switch inside this page */
   if(curScreen && curScreen.leave) curScreen.leave();
   G.screen = i; persist(); location.href = PAGES[i];
+}
+function softGo(i){
+  closeAllModals(); if(TOUR) tourEnd(true);
+  PAGE = i; document.body.dataset.page = i; document.title = `Matcha Game \u00B7 Page ${i+1} \u00B7 ${STEPS[i]}`;
+  if(!SCREENS[i]) SCREENS[i] = placeholder(i);
+  try{ history.replaceState(null, '', PAGES[i]); }catch(e){}
+  enterPage(i); firstTime(i);
+}
+function firstTime(i){
+  if(!G.seen) G.seen = {};
+  if(i === 0 && !G.seen.how){ G.seen.how = true; persist(); setTimeout(openHow, 450); }   /* first-time players see How to play */
+  else if(!G.seen['tour' + i]) setTimeout(() => { if(!modals.length && !TOUR) tourStart(i); }, 700);   /* every page explains itself once */
+}
+/* ---------- full screen and exit full screen, any time ---------- */
+const FS_IN = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';
+const FS_OUT = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg>';
+const fsRoot = document.documentElement;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const canFull = () => !!(fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen);
+function toggleFull(){
+  try{
+    if(isFull()){ try{ sessionStorage.setItem('mmFull', '0'); }catch(e){} (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if(!canFull()){ toast('Full screen is not available in this browser. On iPhone: tap Share, then Add to Home Screen, and open the game from there.', 5200); return; }
+    const p = (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen).call(fsRoot);
+    try{ sessionStorage.setItem('mmFull', '1'); }catch(e){}
+    Promise.resolve(p).then(() => { try{ screen.orientation.lock('landscape').catch(() => {}); }catch(e){} }).catch(() => {});
+  }catch(e){}
+}
+function syncFull(){
+  const b = $('bFull'); if(!b) return; const f = isFull();
+  b.innerHTML = f ? FS_OUT : FS_IN; b.setAttribute('aria-label', t(f ? 'Exit full screen' : 'Full screen')); b.title = t(f ? 'Exit full screen' : 'Full screen');
+}
+function onFull(){
+  syncFull(); fit(); setTimeout(fit, 250);
+  /* leaving full screen on purpose is remembered; a page change kills this timer, so the choice survives page changes */
+  if(!isFull()) setTimeout(() => { try{ sessionStorage.setItem('mmFull', '0'); }catch(e){} }, 60);
 }
 function goto(i){ if(i === cur) enterPage(i); else go(i); }
 function enterPage(i){
@@ -1545,7 +1583,7 @@ function withLang(l, fn){ const old = G.lang; if(old === l) return fn(); G.lang 
 function refit(){ ['hint','toast','bMain','bOver','bBack','bud','chip'].forEach(id => fitEl($(id))); }
 function labelShell(){
   const set = (id, html) => { const e = $(id); if(e) e.innerHTML = html; };
-  set('bJour', t('Journal')); if($('bHelp')) $('bHelp').setAttribute('aria-label', t('How to play')); set('langTxt', G.lang === 'vi' ? 'VI' : 'EN'); set('bBack', '&larr; ' + t('Back'));
+  set('bJour', t('Journal')); syncFull(); if($('rotate')){ $('rotate').querySelector('.rt1').textContent = t('Please rotate your device to play'); $('rotate').querySelector('.rt2').textContent = t('Matcha Game plays best sideways (landscape).'); } if($('bHelp')) $('bHelp').setAttribute('aria-label', t('How to play')); set('langTxt', G.lang === 'vi' ? 'VI' : 'EN'); set('bBack', '&larr; ' + t('Back'));
 }
 function setLang(l){
   G.lang = l === 'vi' ? 'vi' : 'en'; try{ localStorage.setItem('matchaLang', G.lang); }catch(e){} persist(); applyLang();
@@ -1575,8 +1613,13 @@ function startLangWatch(){
 function fit(){
   const ad = (window.MatchaAds && MatchaAds.reserved && MatchaAds.reserved()) || 0;
   document.documentElement.style.setProperty('--ad', ad + 'px');
-  scale = Math.max(.4, Math.min((window.innerWidth - 16)/800, (window.innerHeight - 16 - ad)/500, 2.6));
+  const cs = getComputedStyle(document.body), px = k => parseFloat(cs[k]) || 0;
+  const aw = window.innerWidth - px('paddingLeft') - px('paddingRight'), ah = window.innerHeight - px('paddingTop') - px('paddingBottom');
+  scale = Math.max(.3, Math.min(aw/800, ah/500, 2.6));
   $('stage').style.transform = `scale(${scale})`; $('wrap').style.width = 800*scale + 'px'; $('wrap').style.height = 500*scale + 'px';
+  /* small screens: text a little bigger so it stays readable after the whole game is scaled down */
+  const sm = scale < .9, xs = scale < .66, st = $('stage');
+  if(st.classList.contains('sm') !== sm || st.classList.contains('xs') !== xs){ st.classList.toggle('sm', sm); st.classList.toggle('xs', xs); queueFit(st); }
 }
 /* text that is too wide or too tall for its box gets a smaller font until it fits */
 const FIT_SEL = '.btn,.pill,.chip,.cap,.tile span,.tcard .nm,#chip span,#toast,.tfit,.opt,.opt b,.entry b,.tin .lbl,#temp,.mhead span,#bud,.tabbtn,.seg button,.b-pick';
@@ -1613,13 +1656,17 @@ async function boot(){
   $('bOver').onclick = () => { snd.click(); if(curScreen.over) curScreen.over(); };
   $('bJour').onclick = () => { snd.click(); openJournal(); }; $('bLang').onclick = () => { snd.click(); setLang(G.lang === 'vi' ? 'en' : 'vi'); }; $('bHelp').onclick = () => { snd.click(); tourStart(PAGE); }; $('bMenu').onclick = () => { snd.click(); openMenu(); };
   $('chip').onclick = () => { if(G.stage >= 0 && cur !== 0){ snd.click(); go(0); } };
-  addEventListener('resize', fit); addEventListener('pagehide', persist);
+  /* on phones the 800px stage must never widen the page: lock the viewport to the device width */
+  const vm = document.querySelector('meta[name=viewport]'); if(vm) vm.setAttribute('content', 'width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+  $('bFull').onclick = () => { snd.click(); toggleFull(); };
+  document.addEventListener('fullscreenchange', onFull); document.addEventListener('webkitfullscreenchange', onFull);
+  try{ if(sessionStorage.getItem('mmFull') === '1' && canFull() && !isFull()) document.addEventListener('pointerup', () => { try{ (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen).call(fsRoot); }catch(e){} }, {once:true}); }catch(e){}
+  document.body.insertAdjacentHTML('beforeend', '<div id="rotate" role="alert"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#8A6F5A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g class="rphone"><rect x="40" y="14" width="40" height="76" rx="9" fill="#FBF6EA"/><path d="M50 62a10 9 0 0 0 20 0z" fill="#FFFDF2"/><ellipse cx="60" cy="62" rx="10" ry="4" fill="#8FC77F"/><path d="M54 24h12" /></g><path d="M92 100Q108 96 108 80M102 84l6-4 4 7" stroke-width="3.5"/></svg><div class="rt1"></div><div class="rt2"></div></div>');
+  addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300)); addEventListener('pagehide', persist);
   document.addEventListener('visibilitychange', () => { if(document.hidden) persist(); });
-  fit(); labelShell(); drawChip(); updateBudget(); startLangWatch(); enterPage(PAGE);
+  fit(); labelShell(); syncFull(); drawChip(); updateBudget(); startLangWatch(); enterPage(PAGE);
   if(window.MatchaAds) MatchaAds.start('game', fit);
-  if(!G.seen) G.seen = {};
-  if(PAGE === 0 && !G.seen.how){ G.seen.how = true; persist(); setTimeout(openHow, 450); }   /* first-time players see How to play */
-  else if(!G.seen['tour' + PAGE]) setTimeout(() => { if(!modals.length && !TOUR) tourStart(PAGE); }, 700);   /* every page explains itself once */
+  firstTime(PAGE);
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   if(!IS_NATIVE && 'serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

@@ -366,3 +366,11 @@ Object.assign(VI.causeLines, {
   needsweet:['Hơi đắng nè. Thêm chút ngọt sẽ ngon hơn.','Đậm và đắng. Lần sau thêm siro nhé.','Vị đắng cần chút ngọt để cân bằng nha.'],
   toosweet:['Ngọt hơi quá so với matcha này.','Vị ngọt lấn át mất matcha rồi.','Bớt siro một chút nhé, ngọt quá.']
 });
+
+Object.assign(VI.ui, {
+  'Full screen':'Toàn màn hình', 'Exit full screen':'Thoát toàn màn hình',
+  'Please rotate your device to play':'Xoay ngang điện thoại để chơi nhé',
+  'Matcha Game plays best sideways (landscape).':'Matcha Game chơi đẹp nhất khi xoay ngang màn hình.',
+  'Full screen is not available in this browser. On iPhone: tap Share, then Add to Home Screen, and open the game from there.':'Trình duyệt này chưa hỗ trợ toàn màn hình. Trên iPhone: bấm Chia sẻ, chọn Thêm vào Màn hình chính, rồi mở game từ đó nhé.',
+  'Tip: turn your phone sideways to play.':'Mẹo: xoay ngang điện thoại để chơi nhé.'
+});

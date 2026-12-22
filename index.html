@@ -15,8 +15,12 @@
 :root{--ink:#4A3B2F;--line:#8A6F5A;--head:'Itim','Mali',cursive;--body:'Mali','Comic Sans MS',cursive}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
-body{background:#EFE3CC;color:var(--ink);font-family:var(--body);display:flex;justify-content:center;padding:12px 12px calc(12px + var(--ad,0px));overflow:auto}
+body{background:#EFE3CC;color:var(--ink);font-family:var(--body);display:flex;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(max(12px,env(safe-area-inset-bottom)) + var(--ad,0px)) max(12px,env(safe-area-inset-left));overflow:auto}
 #home{position:relative;width:min(640px,100%);height:max-content;margin:auto 0;background:#F6EFE0;border:2px solid var(--line);border-radius:20px;box-shadow:5px 5px 0 var(--line);padding:16px 22px 14px;text-align:center}
+#fs{position:absolute;left:12px;top:12px;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border:2px solid var(--line);border-radius:99px;background:#FFFDF2;color:inherit;cursor:pointer;padding:0}
+#fsnote{margin:6px 0 0;font-size:12.5px;line-height:1.3;color:#B5523B}
+.rot{display:none;margin:0 auto 8px;width:max-content;max-width:100%;padding:5px 12px;border:2px dashed var(--line);border-radius:99px;background:#FBF6EA;font-family:var(--head);font-size:15px}
+@media (orientation:portrait){.rot{display:block}}
 #lang{position:absolute;right:12px;top:12px;display:flex;align-items:center;gap:5px;height:34px;padding:0 10px;font-family:var(--head);font-size:14px;border:2px solid var(--line);border-radius:99px;background:#FFFDF2;color:inherit;cursor:pointer}
 svg.bowl{width:min(120px,22vh);height:auto;animation:bob 2.4s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-6px)}}
@@ -47,10 +51,15 @@ mark{background:linear-gradient(transparent 58%,#F7DE6A 58%);color:inherit;paddi
 #getapp{height:34px;font-size:14px} #getapp[disabled]{opacity:.55;cursor:not-allowed}
 footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
 @media (max-width:560px){.steps{grid-template-columns:repeat(2,1fr)}.tips{grid-template-columns:1fr}.duo{grid-template-columns:1fr}.arrow{display:none}}
+/* small phones, upright */
+@media (max-width:420px){#home{padding:14px 14px 12px;border-radius:16px}h1{font-size:30px}#tag{font-size:16px}#back{font-size:16px}.panel{font-size:14px}.panel svg{height:70px}.step{font-size:15px}.tip{font-size:13.5px}button.main{font-size:19px;padding:0 24px}#savebox{font-size:13.5px}#lang{height:32px;padding:0 8px}}
+/* phones turned sideways: short screens, so keep it compact */
+@media (orientation:landscape) and (max-height:480px){#home{width:min(760px,100%);padding:10px 18px 10px;margin:0}svg.bowl{width:64px}h1{font-size:26px}#tag{margin-bottom:4px;font-size:16px}#how{margin-top:10px}.panel svg{height:56px}.steps{margin-top:8px}.step svg{width:42px;height:42px}.tips{margin-top:8px}.tip{font-size:13px}#savebox{margin-top:10px}}
 </style>
 </head>
 <body>
 <main id="home">
+  <button id="fs" aria-label="Full screen"></button>
   <button id="lang" aria-label="Language"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2.6 2.4 2.6 10.6 0 13M8 1.5c-2.6 2.4-2.6 10.6 0 13"/></svg><span id="lt">EN</span></button>
   <svg class="bowl" viewBox="0 0 200 150" fill="none" stroke="#8A6F5A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
     <path d="M30 70a70 62 0 0 0 140 0z" fill="#FBF6EA"/><ellipse cx="100" cy="70" rx="70" ry="22" fill="#8FC77F"/><ellipse cx="86" cy="66" rx="22" ry="6" fill="#C8E2B8" stroke="none"/>
@@ -58,6 +67,7 @@ footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
   </svg>
   <h1>Matcha Game</h1>
   <p id="tag"></p>
+  <p class="rot" id="rot"></p>
   <div id="back"></div>
   <div class="btns"><button class="b main" id="play"></button><button class="b danger" id="fresh" hidden></button></div>
 
@@ -100,11 +110,11 @@ footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
     '<svg viewBox="0 0 28 28" ' + S.replace('stroke-width="3"', 'stroke-width="2.4"') + '><circle cx="14" cy="14" r="10" fill="#F7DE6A"/><path d="M14 8V20M10 11Q14 8 18 11M10 17Q14 20 18 17"/></svg>',
     '<svg viewBox="0 0 28 28" ' + S.replace('stroke-width="3"', 'stroke-width="2.4"') + '><path d="M14 4V16" stroke="#C25B4A"/><circle cx="14" cy="21" r="5" fill="#fff" stroke="#C25B4A"/><path d="M14 8V16" stroke-width="5" stroke="#C25B4A"/></svg>'];
   var COPY = {
-    en:{tag:'Scoop it. Whisk it. Pour it. See if they like it.', how:'How it works', youH:'You make it', themH:'They judge it',
+    en:{tag:'Scoop it. Whisk it. Pour it. See if they like it.', rot:'Tip: turn your phone sideways to play.', how:'How it works', youH:'You make it', themH:'They judge it',
       you:'No recipe cards. *Whatever goes in the cup is up to you.*', them:'Customers taste it and tell you straight: *too sweet, too bitter, or just right.*',
       steps:['Scoop & sift', 'Whisk', 'Build', 'Serve'],
       tips:['Flavors that *go together* score higher', 'Better drinks pay *more coins*', 'Real matcha tips help: *sift*, water about *80°C*']},
-    vi:{tag:'Xúc. Đánh. Rót. Xem khách có thích không.', how:'Cách chơi', youH:'Bạn pha', themH:'Khách chấm điểm',
+    vi:{tag:'Xúc. Đánh. Rót. Xem khách có thích không.', rot:'Mẹo: xoay ngang điện thoại để chơi nhé.', how:'Cách chơi', youH:'Bạn pha', themH:'Khách chấm điểm',
       you:'Không có công thức sẵn. *Cho gì vào ly là do bạn quyết.*', them:'Khách nếm và nói thẳng: *ngọt quá, đắng quá, hay vừa miệng.*',
       steps:['Xúc & rây', 'Đánh', 'Pha chế', 'Phục vụ'],
       tips:['Hương vị *hợp nhau* thì điểm cao hơn', 'Ly ngon *được nhiều xu hơn*', 'Mẹo matcha thật: *rây bột*, nước khoảng *80°C*']}
@@ -119,7 +129,7 @@ footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
     $('play').textContent = started ? T('Continue') : T('Play');
     $('fresh').hidden = !started; $('fresh').textContent = T('New game');
     $('priv').textContent = T('Privacy');
-    var C = COPY[lang]; $('tag').textContent = C.tag; $('howH').textContent = C.how; $('youH').textContent = C.youH; $('themH').textContent = C.themH;
+    var C = COPY[lang]; $('rot').textContent = '\uD83D\uDCF1 ' + C.rot; syncFs(); $('tag').textContent = C.tag; $('howH').textContent = C.how; $('youH').textContent = C.youH; $('themH').textContent = C.themH;
     var hi = function(s){ return s.replace(/\*(.+?)\*/g, '<mark>$1</mark>'); }; $('youT').innerHTML = hi(C.you); $('themT').innerHTML = hi(C.them);
     $('steps').innerHTML = C.steps.map(function(s, i){ return '<div class="step"><i>' + (i + 1) + '</i>' + ICONS[i] + s + '</div>'; }).join('');
     $('tips').innerHTML = C.tips.map(function(s, i){ return '<div class="tip">' + TIPICONS[i] + '<span>' + hi(s) + '</span></div>'; }).join('');
@@ -131,6 +141,19 @@ footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
     g.onclick = function(){ if(open) window.open(link, '_blank', 'noopener'); };
     $('play').onclick = function(){ location.href = started ? PAGES[Math.min(sv.screen || 0, sv.stage || 0)] : PAGES[0]; };
   }
+  var FSI = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>', FSO = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg>';
+  var root = document.documentElement, isFull = function(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }, canFull = function(){ return !!(root.requestFullscreen || root.webkitRequestFullscreen); };
+  function syncFs(){ var b = $('fs'), f = isFull(); b.innerHTML = f ? FSO : FSI; b.setAttribute('aria-label', T(f ? 'Exit full screen' : 'Full screen')); b.title = T(f ? 'Exit full screen' : 'Full screen'); }
+  $('fs').onclick = function(){
+    var note = $('fsnote'); if(note) note.remove();
+    if(isFull()){ try{ sessionStorage.setItem('mmFull', '0'); }catch(e){} (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    if(!canFull()){ var p = document.createElement('p'); p.id = 'fsnote'; p.textContent = T('Full screen is not available in this browser. On iPhone: tap Share, then Add to Home Screen, and open the game from there.'); $('back').after(p); return; }
+    try{ sessionStorage.setItem('mmFull', '1'); }catch(e){}
+    try{ Promise.resolve((root.requestFullscreen || root.webkitRequestFullscreen).call(root)).then(function(){ try{ screen.orientation.lock('landscape').catch(function(){}); }catch(e){} }).catch(function(){}); }catch(e){}
+  };
+  function onFs(){ syncFs(); if(!isFull()) setTimeout(function(){ try{ sessionStorage.setItem('mmFull', '0'); }catch(e){} }, 60); }
+  document.addEventListener('fullscreenchange', onFs); document.addEventListener('webkitfullscreenchange', onFs);
+  try{ if(sessionStorage.getItem('mmFull') === '1' && canFull() && !isFull()) document.addEventListener('pointerup', function(){ try{ (root.requestFullscreen || root.webkitRequestFullscreen).call(root); }catch(e){} }, {once:true}); }catch(e){}
   $('lang').onclick = function(){ lang = lang === 'vi' ? 'en' : 'vi'; try{ localStorage.setItem('matchaLang', lang); }catch(e){} draw(); };
   $('fresh').onclick = function(){ if(confirm(T('Start a new game?') + '\n' + T('Your saved progress will be erased.'))) location.href = PAGES[0] + '?new=1'; };
   draw();

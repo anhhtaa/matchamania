@@ -1,6 +1,6 @@
 /* Matcha Game service worker: the game opens offline after the first visit.
    Change VERSION when you upload new files so players get the update. */
-const VERSION = 'matcha-v8';
+const VERSION = 'matcha-v9';
 const FILES = ['./','index.html','barista.html','privacy.html','scoop.html','whisk.html','build.html','serve.html','css/game.css','js/game.js','js/vietnamese-translations.js','js/ads-config.js','js/ads.js','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png'];
 /* Hosts like Cloudflare Pages redirect /page.html to /page. A saved redirected response makes the browser
    refuse the page (ERR_FAILED), so we always save a clean copy without the redirect flag. */

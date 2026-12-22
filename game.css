@@ -1,7 +1,7 @@
 :root{--body:'Mali','Comic Sans MS',cursive;--head:'Itim','Mali',cursive;--ink:#4A3B2F;--line:#8A6F5A}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:#EFE3CC;display:flex;justify-content:center;align-items:center;padding:8px 8px calc(8px + var(--ad,0px));height:100vh;height:100dvh;overflow:hidden;font-family:var(--body);color:var(--ink)}
+body{margin:0;background:#EFE3CC;display:flex;justify-content:center;align-items:center;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) calc(max(8px,env(safe-area-inset-bottom)) + var(--ad,0px)) max(8px,env(safe-area-inset-left));height:100vh;height:100dvh;overflow:hidden;font-family:var(--body);color:var(--ink)}
 #wrap{position:relative}
 #stage{position:absolute;left:0;top:0;width:800px;height:500px;transform-origin:0 0;overflow:hidden;background:#F6EFE0;border-radius:16px;font-size:14px;line-height:1.25;user-select:none;-webkit-user-select:none;touch-action:none}
 #scr{position:absolute;inset:0;z-index:1} #fx{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden}
@@ -21,11 +21,11 @@ body{margin:0;background:#EFE3CC;display:flex;justify-content:center;align-items
 #topbar>*{position:absolute;top:8px;pointer-events:auto}
 #track{left:12px;width:348px;display:flex;gap:4px} .pill{font-family:var(--head);padding:5px 12px;border:2px solid var(--line);border-radius:99px;background:#FBF6EA;font-size:14px;height:32px;cursor:pointer;color:inherit}
 .pill.done{background:#E2EDD8} .pill.on{background:#A9C79B} .pill.off{opacity:.5;cursor:default}
-#chip{left:366px;width:106px;height:32px;display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:99px;background:#FFFDF2;padding:0 10px 0 4px;font-family:var(--head);font-size:14px;cursor:pointer;overflow:hidden}
+#chip{left:366px;width:92px;height:32px;display:flex;align-items:center;gap:6px;border:2px solid var(--line);border-radius:99px;background:#FFFDF2;padding:0 10px 0 4px;font-family:var(--head);font-size:14px;cursor:pointer;overflow:hidden}
 #chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#bud{left:478px;width:80px;height:32px;display:flex;align-items:center;gap:5px;justify-content:center;border:2px solid var(--line);border-radius:99px;background:#FFF1BF;font-family:var(--head);font-size:16px}
+#bud{left:462px;width:74px;height:32px;display:flex;align-items:center;gap:5px;justify-content:center;border:2px solid var(--line);border-radius:99px;background:#FFF1BF;font-family:var(--head);font-size:16px}
 #bud.shake{animation:shake .45s}
-#bHelp{left:564px;width:32px;height:32px;padding:0;font-size:17px;font-weight:700} #bLang{left:602px;width:50px;height:32px;padding:0 5px;font-size:13px;gap:3px} #bJour{left:658px;width:70px;height:32px;padding:0 6px;font-size:14px} #bMenu{left:734px;width:40px;height:32px;padding:0}
+#bHelp{left:540px;width:30px;height:32px;padding:0;font-size:17px;font-weight:700} #bFull{left:574px;width:30px;height:32px;padding:0} #bLang{left:608px;width:46px;height:32px;padding:0 4px;font-size:12px;gap:2px} #bJour{left:658px;width:70px;height:32px;padding:0 6px;font-size:14px} #bMenu{left:734px;width:40px;height:32px;padding:0}
 #hint{left:24px;top:54px;width:230px;height:46px;z-index:10;padding:5px 10px;font-size:14px;overflow:hidden;display:flex;align-items:center}
 #bottom{position:absolute;left:0;top:448px;width:800px;height:42px;z-index:10;pointer-events:none}
 #bottom>*{position:absolute;top:2px;pointer-events:auto}
@@ -129,3 +129,21 @@ html[lang=vi] #track .pill{padding:0 4px;font-size:13px}
 .crow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cdots{display:flex;gap:3px;flex-wrap:nowrap} .cdots i{display:block;width:7px;height:7px;border-radius:50%;background:#E3D8C0} .cdots i.on{background:#8FC77F;box-shadow:0 0 0 1.5px var(--line)}
 .ccard .crow .btn{height:32px;font-size:14px;padding:0 12px}
+
+/* ----- landscape only: a friendly message when the phone is upright ----- */
+#rotate{display:none;position:fixed;inset:0;z-index:100;background:#EFE3CC;color:var(--ink);flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center}
+#rotate .rt1{font-family:var(--head);font-size:clamp(22px,7vw,32px);line-height:1.15} #rotate .rt2{font-size:clamp(14px,4vw,17px);opacity:.8;max-width:320px}
+#rotate .rphone{transform-origin:60px 52px;animation:rotphone 2.6s ease-in-out infinite}
+@keyframes rotphone{0%,18%{transform:rotate(0)}58%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (hover:none) and (pointer:coarse), (orientation:portrait) and (max-width:520px){ #rotate{display:flex} #wrap{visibility:hidden} }
+/* ----- small screens: bigger text (the stage is scaled down, so small type needs a lift) ----- */
+#stage.sm{font-size:15.5px}
+#stage.sm #hint,#stage.sm .ctext,#stage.sm .wmsg{font-size:16px}
+#stage.sm .btn{font-size:17px} #stage.sm .b-main{font-size:19px} #stage.sm .pill{font-size:15px}
+#stage.sm .entry,#stage.sm .opt{font-size:14.5px} #stage.sm .srow,#stage.sm .meter{font-size:13px} #stage.sm .tile span,#stage.sm .tin .nm,#stage.sm .tcard .nm{font-size:13px}
+#stage.sm .cap{font-size:15px} #stage.sm #bud,#stage.sm #chip{font-size:16px}
+#stage.xs{font-size:16.5px} #stage.xs .btn{font-size:18px} #stage.xs #hint,#stage.xs .ctext{font-size:17px} #stage.xs .entry,#stage.xs .opt{font-size:15.5px}
+@media (max-height:520px){ #stage{border-radius:10px} }
+
+@media (max-height:520px){ body{padding:max(3px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-right)) calc(max(3px,env(safe-area-inset-bottom)) + var(--ad,0px)) max(3px,env(safe-area-inset-left))} }
+html{overflow:hidden;overscroll-behavior:none}
