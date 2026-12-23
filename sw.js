@@ -1,6 +1,6 @@
 /* Matcha Game service worker: the game opens offline after the first visit.
    Change VERSION when you upload new files so players get the update. */
-const VERSION = 'matcha-v9';
+const VERSION = 'matcha-v10';
 const FILES = ['./','index.html','barista.html','privacy.html','scoop.html','whisk.html','build.html','serve.html','css/game.css','js/game.js','js/vietnamese-translations.js','js/ads-config.js','js/ads.js','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png'];
 /* Hosts like Cloudflare Pages redirect /page.html to /page. A saved redirected response makes the browser
    refuse the page (ERR_FAILED), so we always save a clean copy without the redirect flag. */
@@ -13,13 +13,25 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if(e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  if(url.origin === location.origin){
+    /* our own files: the newest copy first (so an update shows up right away), the saved copy when offline or slow */
+    e.respondWith(caches.open(VERSION).then(async cache => {
+      const saved = async () => (await cache.match(e.request, {ignoreSearch:true})) || (await cache.match(url.pathname.replace(/\/$/, '') + '.html', {ignoreSearch:true}));
+      try{
+        const r = await Promise.race([fetch(new Request(e.request, {cache:'no-cache'})), new Promise((_, no) => setTimeout(no, 6000))]);   /* no-cache = always ask the server if the file changed */
+        if(r && r.ok){ const c = await clean(r.clone()); cache.put(e.request, c); }
+        return r;
+      }catch(err){
+        return (await saved()) || Response.error();
+      }
+    }));
+    return;
+  }
+  /* fonts and other outside files: saved copy first, refreshed in the background */
   e.respondWith(caches.open(VERSION).then(async cache => {
-    const hit = await cache.match(e.request, {ignoreSearch:true});
-    const net = fetch(e.request).then(async r => {
-      if(r && (r.ok || r.type === 'opaque')){ const c = await clean(r.clone()); cache.put(e.request, c.clone()); }
-      return r;
-    }).catch(() => hit);
-    const res = hit || await net;   /* saved copy first, refreshed in the background (fonts too) */
-    return res || Response.error();
+    const hit = await cache.match(e.request);
+    const net = fetch(e.request).then(r => { if(r && (r.ok || r.type === 'opaque')) cache.put(e.request, r.clone()); return r; }).catch(() => hit);
+    return hit || (await net) || Response.error();
   }));
 });

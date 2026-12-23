@@ -374,3 +374,15 @@ Object.assign(VI.ui, {
   'Full screen is not available in this browser. On iPhone: tap Share, then Add to Home Screen, and open the game from there.':'Trình duyệt này chưa hỗ trợ toàn màn hình. Trên iPhone: bấm Chia sẻ, chọn Thêm vào Màn hình chính, rồi mở game từ đó nhé.',
   'Tip: turn your phone sideways to play.':'Mẹo: xoay ngang điện thoại để chơi nhé.'
 });
+
+Object.assign(VI.ui, {
+  'Language':'Ngôn ngữ', 'Open the matcha box':'Mở hộp matcha',
+  '{name} enjoyed it!':'{name} thích lắm nè!', '{name} thinks it is okay.':'{name} thấy cũng ổn.', '{name} is not impressed.':'{name} chưa ưng lắm.'
+});
+Object.assign(VI.foams, {
+  whipcream:{name:'Kem tươi', short:'Kem tươi', tag:'nhẹ xốp, xoáy cao'},
+  matchawhip:{name:'Kem tươi matcha', short:'Kem matcha', tag:'xanh mát, mềm mịn'},
+  strawwhip:{name:'Kem tươi dâu', short:'Kem dâu', tag:'hồng xinh, vị dâu'},
+  chocwhip:{name:'Kem tươi sô-cô-la', short:'Kem sô-cô-la', tag:'thơm cacao'},
+  honeywhip:{name:'Kem tươi mật ong', short:'Kem mật ong', tag:'vàng óng, thơm ngọt'}
+});

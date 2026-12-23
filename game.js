@@ -52,7 +52,9 @@ const FOAM_ROWS = [
  ['honeycream','Honey cream','Honey Cream','#F4E3B0',1.3,3,'golden, silky'],['ubefoam','Ube foam','Ube','#D9C3EE',1.2,3,'purple yam, nutty'],
  ['strawfoam','Strawberry foam','Strawberry','#F8C9D2',1.4,2.5,'fruity cream'],['cookiefoam','Cookie butter foam','Cookie Butter','#E3C097',1.5,3,'spiced biscuit'],
  ['cocofoam','Coconut cream (vegan)','Coconut Cream','#F7F7F2',.9,3.5,'tropical, rich'],['whitecfoam','White chocolate foam','White Choc','#F3E8D6',1.6,3,'dessert sweet'],
- ['chocfoam','Chocolate cream foam','Chocolate Cream','#9A6B4F',1.4,3,'cocoa cream']];
+ ['chocfoam','Chocolate cream foam','Chocolate Cream','#9A6B4F',1.4,3,'cocoa cream'],
+ ['whipcream','Whipped cream','Whipped Cream','#FFFDF6',1.2,3.2,'light, airy swirl'],['matchawhip','Matcha whipped cream','Matcha Whip','#B5D98A',1.1,3.2,'green, soft swirl'],
+ ['strawwhip','Strawberry whipped cream','Strawberry Whip','#F8C9D2',1.4,3,'pink, fruity swirl'],['chocwhip','Chocolate whipped cream','Choc Whip','#B48565',1.4,3,'cocoa swirl'],['honeywhip','Honey whipped cream','Honey Whip','#F6E3A8',1.3,3,'golden swirl']];
 const FOAMS = FOAM_ROWS.map(([id,name,short,color,sweet,creamy,tag]) => ({id,name,short,color,sweet,creamy,tag}));
 const foamById = id => FOAMS.find(f => f.id === id);
 
@@ -144,7 +146,7 @@ const RECIPES = [
  {id:'ube', name:'Ube Matcha Latte', era:'trend', styled:true, hint:'ube + matcha latte', checks:[['ube',D => pc(D,'ube') >= 2 || hasFoam(D,'ubefoam')],['milk',D => D.milk >= 100]]},
  {id:'earlgrey', name:'Earl Grey Matcha Latte', era:'trend', styled:true, hint:'Earl Grey + matcha latte', checks:[['Earl Grey',D => pc(D,'earlgrey') >= 2 || hasFoam(D,'earlgreycream')],['milk',D => D.milk >= 100]]},
  {id:'honeycin', name:'Honey Cinnamon Matcha', era:'trend', styled:true, hint:'honey + cinnamon on top', checks:[['honey',D => pc(D,'honey') >= 1],['cinnamon',D => (D.tops.cinnamonpow||0) > 0 || pc(D,'cinnamon') >= 1],['milk',D => D.milk >= 100]]},
- {id:'cloud', name:'Cloud Matcha', era:'trend', styled:true, hint:'a floating cream on top', checks:[['cream on top',D => D.foamD >= .5 && D.foamIds.some(f => ['cocofoam','ubefoam','vanillacream','honeycream','whitecfoam','earlgreycream','matchafoam','seasalt'].includes(f))],['base',D => D.milk >= 100 || ex(D,'coconutwater') >= 100]]},
+ {id:'cloud', name:'Cloud Matcha', era:'trend', styled:true, hint:'a floating cream on top', checks:[['cream on top',D => D.foamD >= .5 && D.foamIds.some(f => ['cocofoam','ubefoam','vanillacream','honeycream','whitecfoam','earlgreycream','matchafoam','seasalt','whipcream','matchawhip','honeywhip'].includes(f))],['base',D => D.milk >= 100 || ex(D,'coconutwater') >= 100]]},
  {id:'coconut', name:'Coconut Matcha', era:'trend', styled:true, hint:'coconut milk or water', checks:[['coconut',D => (D.milkMl.coconut||0) >= 100 || ex(D,'coconutwater') >= 100 || pc(D,'coconutsyr') >= 2],['matcha',D => D.grams > .5]]},
  {id:'sweetlatte', name:'Sweet Matcha Latte', era:'classic', styled:true, hint:'a latte with one sweet syrup', checks:[['sweet syrup',D => SWEET_SYR.some(s => pc(D,s) >= 1)],['milk',D => D.milk >= 100],['no extras',D => !Object.keys(D.ex).length]]},
  {id:'icedlatte', name:'Iced Matcha Latte', era:'classic', hint:'matcha, cold milk and ice', checks:[['iced',D => D.mode === 'iced' && D.ice >= 2],['milk',D => D.milk >= 120],['plain',D => !D.pumpsTotal && !Object.keys(D.ex).length && D.foamD < .3]]},
@@ -455,11 +457,13 @@ const bonusFor = (stars, firstDrink, firstReal, cost = 0) => +(Math.min(7, Math.
 
 /* ---------- reactions ---------- */
 function reactionFor(res){
-  const {D, e, stars} = res; let cause = null;
+  const {D, e, stars} = res; let bad = null, good = null;
   const diff = res.trad ? 0 : e.sweet - sweetNeed(e.bitterRaw ?? e.bitter), kind = res.pair || 'plain';
-  if(D.lumps > 1) cause = 'lumps'; else if(D.hot && D.avgTemp > 88) cause = 'hot'; else if(kind === 'clash') cause = 'clash'; else if(diff < -1.8) cause = 'needsweet'; else if(diff > 1.8) cause = 'toosweet'; else if(!res.trad && D.conc < .8) cause = 'weak'; else if(!res.trad && D.conc > 1.6) cause = 'strong'; else if(kind === 'busy') cause = 'busy'; else if(kind === 'great' && stars >= 4) cause = 'pairs'; else if(D.fine >= .7 && stars >= 4) cause = 'silky';
-  if(!cause && stars <= 3) cause = 'off';
-  const mood = stars >= 5 || cause === 'silky' || cause === 'pairs' ? 'love' : (stars <= 2 || ['needsweet','lumps','weak','clash'].includes(cause)) ? 'yuck' : 'happy';
+  if(D.lumps > 1) bad = 'lumps'; else if(D.hot && D.avgTemp > 88) bad = 'hot'; else if(kind === 'clash') bad = 'clash'; else if(diff < -1.8) bad = 'needsweet'; else if(diff > 1.8) bad = 'toosweet'; else if(!res.trad && D.conc < .8) bad = 'weak'; else if(!res.trad && D.conc > 1.6) bad = 'strong'; else if(kind === 'busy') bad = 'busy';
+  if(kind === 'great') good = 'pairs'; else if(D.fine >= .7) good = 'silky';
+  /* what they say and how they look always follow the stars: happy guests praise, unhappy guests point at the problem */
+  const cause = stars >= 4 ? (good || null) : (bad || 'off');
+  const mood = {1:'yuck', 2:'meh', 3:'ok', 4:'happy', 5:'love'}[stars] || 'ok';
   const mi = Math.floor(Math.random()*STAR_LINES[stars].length), ci = cause ? Math.floor(Math.random()*CAUSE_LINES[cause].length) : 0;
   return {mood, cause, stars, mi, ci, main:STAR_LINES[stars][mi], extra:cause ? CAUSE_LINES[cause][ci] : null};
 }
@@ -647,6 +651,7 @@ function hairParts(k, h, cov){
 function eyesSVG(m){ const ec = EYEC[P.eyeC] || INK;
   if(m === 'love') return '<path d="M-28 10Q-20 -2 -12 10M12 10Q20 -2 28 10" fill="none" stroke-width="3"/>';
   if(m === 'yuck') return '<path d="M-28 2L-12 8L-28 14M28 2L12 8L28 14" fill="none" stroke-width="3"/>';
+  if(m === 'meh') return '<path d="M-28 10H-12M12 10H28" fill="none" stroke-width="3.2"/><path d="M-30 1L-9 -3M9 -3L30 1" fill="none" stroke-width="2"/>';
   switch(P.eyes){
     case 'almond': return `<path d="M-30 8Q-20 -4 -10 8Q-20 18 -30 8Z" fill="${ec}"/><path d="M10 8Q20 -4 30 8Q20 18 10 8Z" fill="${ec}"/><circle cx="-18" cy="6" r="2" fill="#fff" stroke="none"/><circle cx="22" cy="6" r="2" fill="#fff" stroke="none"/>`;
     case 'curved': return '<path d="M-29 11Q-20 -3 -11 11M11 11Q20 -3 29 11" fill="none" stroke-width="3.2"/>';
@@ -677,8 +682,9 @@ function charSVG(m, bust = true, tag = true){
   const stub = P.fhair === 'stubble' ? [[-16,36],[-8,40],[0,42],[8,40],[16,36],[-22,30],[22,30],[0,36]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="rgba(60,40,35,.55)" stroke="none"/>`).join('') : '';
   const must = P.fhair === 'mustache' ? Pa('M-14 20Q-7 14 0 19Q7 14 14 20Q7 25 0 22Q-7 25 -14 20Z', h) : '';
   const blush = P.blush ? '<ellipse cx="-34" cy="22" rx="9" ry="5.5" fill="rgba(244,150,160,.55)" stroke="none"/><ellipse cx="34" cy="22" rx="9" ry="5.5" fill="rgba(244,150,160,.55)" stroke="none"/>' : '';
-  const mouth = m === 'love' ? '<path d="M-10 22Q0 38 10 22Z" fill="#E08A8A"/>' : m === 'yuck' ? '<path d="M-10 28q5 -6 10 0q5 6 10 0" fill="none"/>' : '<path d="M-8 24Q0 33 8 24" fill="none"/>';
-  const extra = m === 'love' ? '<path d="M46 -30l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#F2C94C" stroke="#C9A227" stroke-width="1.2"/>' : m === 'yuck' ? '<path d="M46 -8q7 12 0 17q-7 -5 0 -17z" fill="#CFE8F3" stroke-width="1.3"/>' : '';
+  const mouth = m === 'love' ? '<path d="M-10 22Q0 38 10 22Z" fill="#E08A8A"/>' : m === 'yuck' ? '<path d="M-14 28q5 -6 9 0q5 6 9 0q5 -6 9 0" fill="none"/>' : m === 'meh' ? '<path d="M-9 31Q0 23 9 31" fill="none"/>' : m === 'ok' ? '<path d="M-8 27H8" fill="none"/>' : '<path d="M-8 24Q0 33 8 24" fill="none"/>';
+  const mblush = m === 'love' ? '<ellipse cx="-34" cy="22" rx="10" ry="6" fill="rgba(244,130,160,.6)" stroke="none"/><ellipse cx="34" cy="22" rx="10" ry="6" fill="rgba(244,130,160,.6)" stroke="none"/>' : m === 'yuck' ? '<ellipse cx="-34" cy="22" rx="10" ry="6" fill="rgba(160,205,120,.7)" stroke="none"/><ellipse cx="34" cy="22" rx="10" ry="6" fill="rgba(160,205,120,.7)" stroke="none"/>' : '';
+  const extra = m === 'love' ? '<path d="M46 -30l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#F2C94C" stroke="#C9A227" stroke-width="1.2"/><path d="M-50 -34c-4 -8 -14 -2 -8 5l8 8 8 -8c6 -7 -4 -13 -8 -5z" fill="#F4A6BE" stroke="#D77B93" stroke-width="1.5"/>' : m === 'happy' ? '<path d="M50 -26l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#F7DE6A" stroke="#C9A227" stroke-width="1.2"/>' : m === 'meh' ? '<path d="M52 -10q6 11 0 15q-6 -4 0 -15z" fill="#CFE8F3" stroke-width="1.3"/>' : m === 'yuck' ? '<path d="M46 -8q7 12 0 17q-7 -5 0 -17z" fill="#CFE8F3" stroke-width="1.3"/><path d="M-60 -20q-6 -6 0 -12M-68 -16q-6 -6 0 -12" fill="none" stroke="#8FB86A" stroke-width="2.5"/>' : '';
   const fr2 = P.freckles ? [[-38,16],[-31,20],[-26,14],[26,14],[31,20],[38,16]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="rgba(150,90,60,.7)" stroke="none"/>`).join('') : '';
   const mark = P.mark ? `<circle cx="27" cy="27" r="1.9" fill="${INK}" stroke="none"/>` : '';
   const vit = P.vitiligo ? '<g fill="rgba(255,246,238,.78)" stroke="none"><ellipse cx="-30" cy="-4" rx="10" ry="6"/><ellipse cx="27" cy="31" rx="7" ry="5"/><path d="M-8 -26q8 -5 13 2q-5 8 -13 -2z"/></g>' : '';
@@ -693,7 +699,7 @@ function charSVG(m, bust = true, tag = true){
     : P.hat === 'crown' ? [[-46,-22,'#F4A6BE'],[-30,-37,'#FFFFFF'],[-12,-43,'#F2C94C'],[6,-44,'#F4A6BE'],[24,-39,'#FFFFFF'],[40,-28,'#F2C94C']].map(([x,y,c]) => `<ellipse cx="${x+5}" cy="${y+3}" rx="8" ry="3.5" fill="#9ED08A"/>${Ci(x,y,6.5,c)}`).join('') : '';
   const brows = {soft:'<path d="M-30 -6Q-20 -12 -10 -6M10 -6Q20 -12 30 -6" fill="none" stroke-width="2"/>', thick:'<path d="M-31 -6Q-20 -13 -9 -6M9 -6Q20 -13 31 -6" fill="none" stroke-width="4.2"/>',
                  arched:'<path d="M-30 -3Q-22 -16 -10 -6M10 -6Q22 -16 30 -3" fill="none" stroke-width="2.4"/>', none:''}[P.brows] || '';
-  return `${bk}${body}${ears}${ear2}${aid}${headShape(skin)}${vit}${beard}${fr}${hat}${acc}${blush}${eyesSVG(m)}${brows}${mouth}${stub}${must}${fr2}${mark}${scar}${glasses}${extra}`;
+  return `${bk}${body}${ears}${ear2}${aid}${headShape(skin)}${vit}${beard}${fr}${hat}${acc}${blush}${mblush}${eyesSVG(m)}${brows}${mouth}${stub}${must}${fr2}${mark}${scar}${glasses}${extra}`;
 }
 const SVGA = 'fill="none" stroke="#8A6F5A" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 const sw = (k,i,c) => `<i class="sw ${P[k] === i ? 'on' : ''}" data-k="${k}" data-n="${i}" style="background:${c}"></i>`;
@@ -982,6 +988,7 @@ function openMenu(){
   const m = openModal(`${mhead('Menu')}<div style="display:flex;flex-direction:column;gap:8px">
     <button class="btn b-main" data-close>${t('Resume')}</button>
     <div class="row" style="flex-wrap:nowrap">${half('journal', t('Journal'))}${half('how', t('How to play'))}</div>
+    <div class="row" style="flex-wrap:nowrap">${half('full', t(isFull() ? 'Exit full screen' : 'Full screen'))}${half('lang', t('Language') + ': ' + (G.lang === 'vi' ? 'VI' : 'EN'))}</div>
     <div class="row" style="flex-wrap:nowrap">${half('sound', `${t('Sound')}: ${t(G.sound ? 'On' : 'Off')}`)}${half('music', `${t('Music')}: ${t(G.music !== false ? 'On' : 'Off')}`)}</div>
     <div style="font-size:12px;opacity:.75;line-height:1.3">${IS_NATIVE ? t('Your progress saves automatically on this phone.') : t('Your progress saves automatically in this browser. Keep playing in the same browser and do not clear site data.')}</div>
     <button class="btn b-danger" data-a="new">${t('New game')}</button>
@@ -993,6 +1000,8 @@ function openMenu(){
 
     if(a === 'journal'){ m.close(); openJournal(); }
     else if(a === 'how'){ m.close(); tourStart(PAGE); }
+      else if(a === 'full'){ m.close(); toggleFull(); }
+      else if(a === 'lang'){ m.close(); setLang(G.lang === 'vi' ? 'en' : 'vi'); }
     else if(a === 'lang'){ m.close(); setLang(G.lang === 'vi' ? 'en' : 'vi'); }
     else if(a === 'sound'){
       G.sound = !G.sound;
@@ -1489,15 +1498,25 @@ function animalSVG(type, mood){
     : type === 'frog' ? '' : `<ellipse cx="0" cy="16" rx="20" ry="14" fill="${light}" stroke="none"/><ellipse cx="0" cy="9" rx="5" ry="3.6" fill="${ink}" stroke="none"/>`;
   const ey = type === 'frog' ? [[-26,-40],[26,-40]] : [[-20,-8],[20,-8]];
   const eyes = mood === 'yuck' ? ey.map(([x,y]) => `<path d="M${x-7} ${y-6}L${x+7} ${y+5}M${x-7} ${y+5}L${x+7} ${y-6}" stroke="${ink}" stroke-width="3"/>`).join('')
+    : mood === 'meh' ? ey.map(([x,y]) => `<path d="M${x-7} ${y+2}H${x+7}" stroke="${ink}" stroke-width="3"/><path d="M${x-8} ${y-5}L${x+7} ${y-9}" stroke="${ink}" stroke-width="2"/>`).join('')
     : mood === 'love' ? ey.map(([x,y]) => `<path d="M${x-8} ${y+3}Q${x} ${y-9} ${x+8} ${y+3}" stroke="${ink}" stroke-width="3"/>`).join('')
     : ey.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="${type === 'frog' ? 6 : 5}" fill="${ink}" stroke="none"/><circle cx="${x+1.8}" cy="${y-2}" r="1.7" fill="#fff" stroke="none"/>`).join('');
   const my = type === 'frog' ? 18 : 28;
-  const mouth = mood === 'yuck' ? `<path d="M-9 ${my+6}Q0 ${my-2} 9 ${my+6}" stroke-width="2.5"/>`
+  const mouth = mood === 'yuck' ? `<path d="M-11 ${my+3}q4 -5 7 0q4 5 7 0q4 -5 7 0" stroke-width="2.5"/>`
+    : mood === 'meh' ? `<path d="M-8 ${my+6}Q0 ${my} 8 ${my+6}" stroke-width="2.5"/>`
+    : mood === 'ok' ? `<path d="M-7 ${my+2}H7" stroke-width="2.5"/>`
     : mood === 'love' ? `<path d="M-10 ${my-3}Q0 ${my+14} 10 ${my-3}Z" fill="#E58A8A"/>`
     : `<path d="M-9 ${my-1}Q-4 ${my+6} 0 ${my}Q4 ${my+6} 9 ${my-1}" stroke-width="2.5"/>`;
-  const blush = mood === 'love' ? `<circle cx="-36" cy="10" r="6" fill="#F4A6BE" stroke="none" opacity=".8"/><circle cx="36" cy="10" r="6" fill="#F4A6BE" stroke="none" opacity=".8"/>` : '';
+  const blush = mood === 'love' ? `<circle cx="-36" cy="10" r="6" fill="#F4A6BE" stroke="none" opacity=".8"/><circle cx="36" cy="10" r="6" fill="#F4A6BE" stroke="none" opacity=".8"/>`
+    : mood === 'happy' ? `<circle cx="-36" cy="10" r="5" fill="#F4A6BE" stroke="none" opacity=".45"/><circle cx="36" cy="10" r="5" fill="#F4A6BE" stroke="none" opacity=".45"/>`
+    : mood === 'yuck' ? `<circle cx="-36" cy="10" r="6" fill="#B8D88A" stroke="none" opacity=".75"/><circle cx="36" cy="10" r="6" fill="#B8D88A" stroke="none" opacity=".75"/>` : '';
+  const heart = '<path d="M46 -44c-4 -8 -14 -2 -8 5l8 8 8 -8c6 -7 -4 -13 -8 -5z" fill="#F4A6BE" stroke="#D77B93" stroke-width="1.5"/>';
+  const extras = mood === 'love' ? heart + '<path d="M-50 -42l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#F7DE6A" stroke="#C9A227" stroke-width="1.2"/>'
+    : mood === 'happy' ? '<path d="M48 -38l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#F7DE6A" stroke="#C9A227" stroke-width="1.2"/>'
+    : mood === 'meh' ? '<path d="M48 -6q6 10 0 14q-6 -4 0 -14z" fill="#CFE8F3" stroke-width="1.3"/>'
+    : mood === 'yuck' ? '<path d="M48 -10q6 10 0 14q-6 -4 0 -14z" fill="#CFE8F3" stroke-width="1.3"/><path d="M-58 -30q-6 -6 0 -12M-66 -26q-6 -6 0 -12" fill="none" stroke="#8FB86A" stroke-width="2.5"/>' : '';
   const whisk = type === 'cat' ? `<path d="M-30 14L-54 10M-30 20L-54 22M30 14L54 10M30 20L54 22" stroke-width="2"/>` : '';
-  return `<g>${ears}${body}${head}${patches}${muzzle}${eyes}${mouth}${blush}${whisk}</g>`;
+  return `<g>${ears}${body}${head}${patches}${muzzle}${eyes}${mouth}${blush}${whisk}${extras}</g>`;
 }
 
 /* ---------- matcha tin sketches: every tin has its own shape and emblem ---------- */
@@ -1551,16 +1570,72 @@ function shineArt(mode, mood){
   const iced = mode === 'iced', m = mood || 'happy', ink = '#4A3B2F';
   const eyes = m === 'love' ? `<path d="M373 326Q379 318 385 326M415 326Q421 318 427 326" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/>`
     : m === 'yuck' ? `<path d="M373 321L385 326L373 331M427 321L415 326L427 331" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+    : m === 'meh' ? `<path d="M373 328H385M415 328H427" stroke="${ink}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M372 321L386 318M414 318L428 321" stroke="${ink}" stroke-width="2" fill="none" stroke-linecap="round"/>`
     : `<ellipse cx="379" cy="326" rx="3.6" ry="4.6" fill="${ink}"/><ellipse cx="421" cy="326" rx="3.6" ry="4.6" fill="${ink}"/><circle cx="380.4" cy="324.2" r="1.3" fill="#fff"/><circle cx="422.4" cy="324.2" r="1.3" fill="#fff"/>`;
   const mouth = m === 'love' ? `<path d="M391 335Q400 347 409 335Z" fill="#E98FA8" stroke="${ink}" stroke-width="2.4" stroke-linejoin="round"/>`
     : m === 'yuck' ? `<path d="M390 341Q395 335 400 341Q405 347 410 341" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+    : m === 'meh' ? `<path d="M392 342Q400 335 408 342" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
+    : m === 'ok' ? `<path d="M393 338H407" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`
     : `<path d="M392 335Q400 343 408 335" stroke="${ink}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
   const face = `<g opacity=".92"><ellipse cx="364" cy="336" rx="8" ry="5" fill="#F4A6BE" opacity=".6"/><ellipse cx="436" cy="336" rx="8" ry="5" fill="#F4A6BE" opacity=".6"/>${eyes}${mouth}</g>`;
   const drops = iced ? `<g fill="rgba(255,255,255,.55)" stroke="rgba(138,111,90,.28)" stroke-width="1"><ellipse cx="350" cy="262" rx="2.6" ry="4"/><ellipse cx="452" cy="300" rx="2.2" ry="3.4"/><ellipse cx="357" cy="356" rx="2.4" ry="3.6"/><ellipse cx="446" cy="236" rx="2" ry="3"/></g>` : '';
   const glint = iced ? `<path d="M346 212Q366 206 388 208" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/><path d="M360 392H440" stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round"/>`
     : `<path d="M356 247Q374 243 392 245" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/><path d="M362 398H438" stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round"/>`;
+  const sweat = (m === 'meh' || m === 'yuck') ? `<path d="M474 246q7 12 0 17q-7 -5 0 -17z" fill="#CFE8F3" stroke="${ink}" stroke-width="1.6"/>` : '';
+  const star1 = m === 'happy' ? `<path d="M480 236L482 242L488 244L482 246L480 252L478 246L472 244L478 242Z" fill="#F7DE6A" stroke="${ink}" stroke-width="1.3" stroke-linejoin="round"/>` : '';
   const spark = m === 'love' ? `<g fill="#F7DE6A" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round"><path d="M480 232L483 240L491 243L483 246L480 254L477 246L469 243L477 240Z"/><path d="M322 262L324 268L330 270L324 272L322 278L320 272L314 270L320 268Z"/></g>` : '';
-  return shineArt0(mode) + glint + drops + face + spark;
+  return shineArt0(mode) + glint + drops + face + spark + sweat + star1;
+}
+/* ---------- cups: the vessel changes with the drink ---------- */
+const CUPS = {
+  glass:{g:{top:215,bot:395,xlT:335,xrT:465,xlB:352,xrB:448,inTop:225,cap:400}},
+  slim:{g:{top:205,bot:395,xlT:347,xrT:453,xlB:360,xrB:440,inTop:215,cap:400}},
+  jar:{g:{top:224,bot:395,xlT:338,xrT:462,xlB:340,xrB:460,inTop:234,cap:400}},
+  dome:{g:{top:215,bot:395,xlT:337,xrT:463,xlB:356,xrB:444,inTop:225,cap:400}},
+  mug:{g:{top:250,bot:395,xlT:345,xrT:455,xlB:345,xrB:455,inTop:258,cap:300}},
+  bowl:{g:{top:262,bot:395,xlT:316,xrT:484,xlB:350,xrB:450,inTop:270,cap:300}},
+  latte:{g:{top:255,bot:395,xlT:332,xrT:468,xlB:354,xrB:446,inTop:263,cap:300}}
+};
+const CUP_HANDLE = {mug:'M455 278Q496 278 496 322Q496 364 452 364', latte:'M464 282Q502 280 500 320Q498 356 460 354'};
+const isWhip = id => /whip/.test(id || '');
+const domFoam = gl => Object.entries((gl && gl.foamParts) || {}).sort((a, b) => b[1]-a[1]).map(x => x[0])[0] || '';
+function cupOf(mode, recipeId, name, whip){
+  const n = String(name || '').toLowerCase();
+  if(mode === 'hot'){
+    if(['usucha','koicha','shot'].includes(recipeId) || /usucha|koicha|ceremon|shot|thin tea|thick tea/.test(n)) return 'bowl';
+    if(['hotlatte','sweetlatte','earlgrey','honeycin'].includes(recipeId) || /latte|earl grey|honey/.test(n)) return 'latte';
+    return 'mug';
+  }
+  if(whip) return 'dome';
+  if(['strawberry','ube','tonic','dubai','dirty'].includes(recipeId) || /strawberry|ube|tonic|dubai|dirty|layer/.test(n)) return 'slim';
+  if(['cloud','coconut'].includes(recipeId) || /cloud|coconut|jar/.test(n)) return 'jar';
+  return 'glass';
+}
+const cupD = name => {
+  const g = CUPS[name].g;
+  if(name === 'mug') return 'M345 250V382Q345 402 365 402H435Q455 402 455 382V250';
+  if(name === 'bowl') return 'M316 262Q320 336 352 396Q356 402 366 402H434Q444 402 448 396Q480 336 484 262';
+  return `M${g.xlT} ${g.top}L${g.xlB} 395Q${g.xlB} 402 ${g.xlB+8} 402H${g.xrB-8}Q${g.xrB} 402 ${g.xrB} 395L${g.xrT} ${g.top}`;
+};
+const cupBack = name => name === 'latte' ? '<ellipse cx="400" cy="408" rx="94" ry="9" fill="#FBF6EA" stroke="#8A6F5A" stroke-width="2.5"/><ellipse cx="400" cy="406" rx="54" ry="5" fill="#EFE4D0" stroke="none"/>'
+  : name === 'bowl' ? '<path d="M372 402H428L424 410Q400 414 376 410Z" fill="#E6D8BE" stroke="#8A6F5A" stroke-width="2.5"/>' : '';
+function cupFront(name, whip){
+  const g = CUPS[name].g;
+  if(name === 'jar') return `<rect x="${g.xlT-4}" y="${g.top-9}" width="${g.xrT-g.xlT+8}" height="14" rx="4" fill="#E2CB9C" stroke="#8A6F5A" stroke-width="2.5"/><path d="M${g.xlT+10} ${g.top-5}V${g.top+1}M${g.xlT+24} ${g.top-5}V${g.top+1}M${g.xrT-10} ${g.top-5}V${g.top+1}M${g.xrT-24} ${g.top-5}V${g.top+1}" stroke="#B8A076" stroke-width="2" fill="none"/><path d="M342 300H458M341 372H459" stroke="rgba(255,255,255,.5)" stroke-width="3" fill="none"/>`;
+  if(name === 'dome'){ const h = whip ? 100 : 54; return `<path d="M${g.xlT-3} ${g.top}Q400 ${g.top-h} ${g.xrT+3} ${g.top}Z" fill="rgba(255,255,255,.26)" stroke="#8A6F5A" stroke-width="2.5"/><rect x="${g.xlT-5}" y="${g.top-3}" width="${g.xrT-g.xlT+10}" height="8" rx="3" fill="#F4F0E8" stroke="#8A6F5A" stroke-width="2.5"/><path d="M360 ${g.top-h*.32}Q374 ${g.top-h*.5} 392 ${g.top-h*.48}" stroke="#fff" stroke-width="3" fill="none" opacity=".85" stroke-linecap="round"/>`; }
+  if(name === 'slim') return '<path d="M356 388H444" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round"/><path d="M349 232L360 372" stroke="rgba(255,255,255,.4)" stroke-width="3" stroke-linecap="round" fill="none"/>';
+  return '';
+}
+function whipArt(ft, xl, xr, depth, color){
+  const w = xr-xl, cx = (xl+xr)/2, h = 14 + clamp(depth, 0, 1)*46, lt = mixHex(color, '#FFFFFF', .6), dk = mixHex(color, '#8A6F5A', .25);
+  const tiers = h > 40 ? 3 : h > 26 ? 2 : 1; let out = '';
+  for(let i = 0; i < tiers; i++){
+    const rw = Math.max(8, w*.5*(1 - .27*i) - 2), th = Math.max(6, h/tiers*.78), y = ft - 2 - (h/tiers)*i*.92;
+    out += `<ellipse cx="${cx.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rw.toFixed(1)}" ry="${th.toFixed(1)}" fill="${color}" stroke="${dk}" stroke-width="1.6"/><path d="M${(cx-rw*.7).toFixed(1)} ${(y-th*.15).toFixed(1)}Q${cx.toFixed(1)} ${(y+th*.6).toFixed(1)} ${(cx+rw*.7).toFixed(1)} ${(y-th*.15).toFixed(1)}" fill="none" stroke="${dk}" stroke-width="1.2" opacity=".5"/>`;
+  }
+  const tipY = ft - h*.96 - 6;
+  out += `<path d="M${(cx-7).toFixed(1)} ${(tipY+9).toFixed(1)}Q${(cx-2).toFixed(1)} ${(tipY-12).toFixed(1)} ${(cx+4).toFixed(1)} ${(tipY-4).toFixed(1)}Q${(cx+10).toFixed(1)} ${(tipY+4).toFixed(1)} ${(cx+6).toFixed(1)} ${(tipY+10).toFixed(1)}Z" fill="${color}" stroke="${dk}" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="${(cx-w*.18).toFixed(1)}" cy="${(ft-h*.32).toFixed(1)}" rx="${(w*.1).toFixed(1)}" ry="2.6" fill="${lt}" opacity=".85"/>`;
+  return out;
 }
 /* ---------- language: data lists follow G.lang, so every .name/.tag/.line shows the right words ---------- */
 const EN_LINES = {};
@@ -1762,7 +1837,7 @@ const SCOOP = (() => {
     return `<svg width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0">
       <rect width="800" height="232" fill="#F3EBDD" stroke="none"/><rect y="232" width="800" height="268" fill="#E3C9A8" stroke="none"/>
       <g stroke="#C9A98A" stroke-width="1.5" opacity=".6">${grain}</g><path d="M0 232H800"/><path d="M30 206H400" stroke-width="4"/>
-      <g id="box" class="boxBtn ${locked() ? '' : 'bob'}"><title>Open the matcha box</title><rect x="262" y="146" width="118" height="60" rx="8" fill="#D9B99B"/><rect x="256" y="136" width="130" height="18" rx="6" fill="#C9A98A"/>
+      <g id="box" class="boxBtn ${locked() ? '' : 'bob'}"><title>${t('Open the matcha box')}</title><rect x="262" y="146" width="118" height="60" rx="8" fill="#D9B99B"/><rect x="256" y="136" width="130" height="18" rx="6" fill="#C9A98A"/>
         <path d="M270 170H372M270 188H372" stroke="#B89878" stroke-width="1.5"/><rect x="283" y="160" width="76" height="30" rx="6" fill="#FBF6EA"/><text x="321" y="181" text-anchor="middle" font-size="17" fill="#8A6F5A" stroke="none" font-family="Itim">Matcha</text></g>
       <text x="321" y="224" text-anchor="middle" font-size="13" fill="#8A6F5A" stroke="none" font-family="Mali">tap the box to pick a tin</text>
       <path d="M260 405L560 405L520 340L300 340Z" fill="#FBF6EA"/><path d="M260 405V428H560V405" fill="#EFE4D0"/>
@@ -1788,7 +1863,7 @@ const SCOOP = (() => {
     $('tinPrompt').style.display = b.docked && !locked() ? 'block' : 'none';
     $('fillbar').style.display = (b.docked || b.loaded) && !locked() ? 'block' : 'none'; $('fillin').style.width = Math.min(100, b.loaded/CAP*100) + '%';
     if(b.ticket.n !== 'regular') b.ticket = TICKETS[0];
-    $('ticket').innerHTML = `<div style="display:flex;gap:8px;align-items:center;height:100%"><div style="flex:0 0 38px;width:38px">${tinSketch(t, 36)}</div><div class="tfit" style="flex:1;min-width:0;max-height:72px;overflow:hidden;overflow-wrap:anywhere;line-height:1.2"><b style="font-family:var(--head);font-size:16px;font-weight:400">${esc(t.name)}</b><br><span style="font-size:12px">${esc(t.grade)}</span><br><b>${_t('Regular')}</b> · ${b.ticket.g.toFixed(1)} g</div></div>`;
+    $('ticket').innerHTML = `<div style="display:flex;gap:8px;align-items:center;height:100%"><div style="flex:0 0 38px;width:38px">${tinSketch(t, 36)}</div><div class="tfit" style="flex:1;min-width:0;max-height:68px;overflow:hidden;overflow-wrap:anywhere;line-height:1.15;font-size:13px"><b style="font-family:var(--head);font-size:1.2em;font-weight:400">${esc(t.name)}</b><br><span style="font-size:.92em">${esc(t.grade)}</span><br><b>${_t('Regular')}</b> · ${b.ticket.g.toFixed(1)} g</div></div>`;
     setBar({main:{enabled:b.grams >= .5 || locked()}, over:{enabled:usedAny() || pendingAll() > 0}});
   }
 
@@ -1906,7 +1981,7 @@ const SCOOP = (() => {
       r.innerHTML = sceneSVG() + `<div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(138,111,90,.2));pointer-events:none"></div>
         <div class="card" id="ticket" style="left:540px;top:54px;width:236px;height:84px;padding:5px 10px;font-size:13px;line-height:1.2;overflow:hidden"></div>
         <div id="tinHit" style="left:86px;top:346px;width:168px;height:90px" aria-label="Hold to scoop matcha"></div>
-        <div id="tinPrompt" style="left:28px;top:300px">Hold the tin to scoop &darr;</div>
+        <div id="tinPrompt" style="left:28px;top:300px">${t('Hold the tin to scoop')} &darr;</div>
         <div id="fillbar" style="left:90px;top:438px;width:160px"><div id="fillin"></div></div>
         <div id="iSifter" class="tool" style="width:170px;height:80px" role="img" aria-label="Furui, the sifter. Drag it onto the bowl.">${sifterSVG(0)}</div>
         <div id="iSpoon" class="tool" style="width:150px;height:50px" role="img" aria-label="Press spoon. Rub it over the sifter.">${spoonSVG()}</div>
@@ -2131,7 +2206,7 @@ const WHISK = (() => {
       hit.addEventListener('pointerup', stopPour); hit.addEventListener('pointercancel', stopPour);
       /* physics + steam */
       ticker = setInterval(() => {
-        if(hot()) temp = onBase ? Math.min(100, temp + .9) : 22 + (temp-22)*Math.exp(-.1/35);
+        if(hot()) temp = onBase ? Math.min(100, temp + .9) : 22 + (temp-22)*Math.exp(-.1/100);
         if(dirty) render(); else chip();
       }, 100);
       steamT = setInterval(() => {
@@ -2162,21 +2237,23 @@ SCREENS[2] = WHISK;
 /* ===== screen_build.js : page 4, build the drink ===== */
 const BUILD = (() => {
   const FLOOR = 392, ICE_ML = 22, A = 'fill="none" stroke="#8A6F5A" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"';
-  const ATTR = A, BASEC = '#8DBA5A';
+  const ATTR = A, BASEC = '#74AE3E';
   let GL, W, tinR, ticker = 0, steamT = 0, active = null, sprinkleT = 0, lastSnd = 0;
   const locked = () => G.stage > 3;
   const hx2 = c => [1,3,5].map(i => parseInt(c.slice(i, i+2), 16)), mixc = (a, b, t) => '#' + hx2(a).map((v, i) => Math.round(v + (hx2(b)[i]-v)*t).toString(16).padStart(2, '0')).join('');
   const baseMilk = () => W.liquid && !['hot', 'water'].includes(W.liquid) ? milkById(W.liquid) : null;
   const matchaBase = () => {   /* the tin's own green, a little deeper when the cup is strong and paler when it is weak */
-    const tin = tinR ? mixc(tinR.pow, '#79B03F', .5) : BASEC, d = clamp(((W.grams || 2)/Math.max(30, W.ml || 70)*100)/3, .4, 1.5);
-    return mixc(tin, '#E4EDCB', clamp(.46 - d*.3, 0, .42));
+    const tin = tinR ? mixc(tinR.pow, '#5FA42A', .6) : BASEC, d = clamp(((W.grams || 2)/Math.max(30, W.ml || 70)*100)/3, .4, 1.5);
+    return mixc(tin, '#D9EBB5', clamp(.4 - d*.28, 0, .36));
   };
-  const matchaColor = () => baseMilk() ? mixc(baseMilk().color, matchaBase(), .74) : matchaBase();
+  const matchaColor = () => baseMilk() ? mixc(baseMilk().color, matchaBase(), .82) : matchaBase();
   const addCost = c => { if(!G.staff) G.cost.glass = +(G.cost.glass + c).toFixed(4); };
   const pendingAll = () => G.staff ? 0 : G.cost.bowl + G.cost.whisk + G.cost.glass;
   const share = () => GL.base ? GL.poured/GL.base : 0;
   const glassCost = () => G.staff ? 0 : G.cost.glass + (G.cost.bowl + G.cost.whisk)*share();
-  const geo = () => GL.mode === 'iced' ? {top:215, bot:395, xlT:335, xrT:465, xlB:352, xrB:448, inTop:225, cap:400} : {top:250, bot:395, xlT:345, xrT:455, xlB:345, xrB:455, inTop:258, cap:300};
+  let curEv = null;
+  const cupStyle = () => cupOf(GL.mode, curEv && curEv.recipe && curEv.recipe.id, curEv && curEv.name, isWhip(domFoam(GL)));
+  const geo = () => CUPS[cupStyle()].g;
   const innerX = (g, y) => { const t = (y-g.top)/(g.bot-g.top); return [g.xlT + (g.xlB-g.xlT)*t + 4, g.xrT + (g.xrB-g.xrT)*t - 4]; };
   const liquidMl = () => GL.layers.reduce((a, l) => a + l.ml, 0), usedMl = () => liquidMl() + GL.ice*ICE_ML, room = () => geo().cap - usedMl();
   const hasStuff = () => GL.layers.length > 0 || GL.ice > 0 || GL.foamDepth > 0;
@@ -2209,10 +2286,10 @@ const BUILD = (() => {
   /* ----- glass drawing ----- */
   const ICEPOS = i => { const r = Math.floor(i/3), c = i%3; return [400 + (c-1)*30 + (r%2 ? 12 : -8), FLOOR - 26*(r+1) + (c%2 ? 5 : 0), ((i*37)%17) - 8]; };
   function drawGlass(){
-    const g = geo(), mug = GL.mode === 'hot';
-    $('gfill').setAttribute('d', mug ? 'M345 250V382Q345 402 365 402H435Q455 402 455 382V250Z' : 'M335 215L352 395Q352 402 360 402H440Q448 402 448 395L465 215Z');
-    $('gout').setAttribute('d', mug ? 'M345 250V382Q345 402 365 402H435Q455 402 455 382V250' : 'M335 215L352 395Q352 402 360 402H440Q448 402 448 395L465 215');
-    $('rim').setAttribute('cy', g.top); $('rim').setAttribute('rx', (g.xrT-g.xlT)/2); $('handle').setAttribute('d', 'M455 278Q496 278 496 322Q496 364 452 364'); $('handle').setAttribute('opacity', mug ? 1 : 0);
+    const style = cupStyle(), g = geo(), mug = GL.mode === 'hot', whip = isWhip(domFoam(GL));
+    $('gfill').setAttribute('d', cupD(style) + 'Z'); $('gout').setAttribute('d', cupD(style));
+    $('rim').setAttribute('cy', g.top); $('rim').setAttribute('rx', (g.xrT-g.xlT)/2); $('handle').setAttribute('d', CUP_HANDLE[style] || ''); $('handle').setAttribute('opacity', CUP_HANDLE[style] ? 1 : 0);
+    $('cupBack').innerHTML = cupBack(style); $('cupFront').innerHTML = cupFront(style, whip);
     const y1 = g.inTop-48, a = innerX(g, y1), b = innerX(g, FLOOR); $('gpoly').setAttribute('points', `${a[0]},${y1} ${a[1]},${y1} ${b[1]},${FLOOR} ${b[0]},${FLOOR}`);
     $('arect').setAttribute('height', Math.max(1, g.top - 100));
     const vol = usedMl(), H = FLOOR-g.inTop, ml = liquidMl(), k = ml > 0 ? vol/ml : 1; let y = FLOOR, out = '', seams = '';
@@ -2223,11 +2300,17 @@ const BUILD = (() => {
     let ice = '';
     for(let i = 0; i < GL.ice; i++){ const [x, yy, r] = ICEPOS(i), cy = Math.max(yy, top-8); ice += iceCubeArt(x, cy, r); }
     $('iceG').innerHTML = ice;
-    const px = GL.foamDepth*34, ft = top - px, [xl, xr] = innerX(g, clamp(ft, g.top, FLOOR));
-    $('foamG').innerHTML = foamArt(ft, xl, xr, px, GL.foamColor);
+    const px = GL.foamDepth*34;
+    if(whip && px > .5){   /* whipped cream: a thin cream layer inside, then a swirl that rises above the surface */
+      const fpx = Math.min(px, 9), fft = top - fpx, [wl, wr] = innerX(g, clamp(fft, g.top, FLOOR));
+      $('foamG').innerHTML = foamArt(fft, wl, wr, fpx, GL.foamColor); $('whipG').innerHTML = whipArt(fft, wl, wr, GL.foamDepth, GL.foamColor);
+    } else {
+      const ft = top - px, [xl, xr] = innerX(g, clamp(ft, g.top, FLOOR));
+      $('foamG').innerHTML = foamArt(ft, xl, xr, px, GL.foamColor); $('whipG').innerHTML = '';
+    }
     $('specks').innerHTML = GL.specks.map(s => `<circle cx="${(400+s.dx).toFixed(1)}" cy="${Math.min(s.y, FLOOR).toFixed(1)}" r="${s.r}" fill="${s.c}"/>`).join('');
     const straw = mug || ml < 1 ? '' : strawArt(); $('strawIn').innerHTML = straw; $('strawOut').innerHTML = straw;
-    $('shineG').innerHTML = shineArt(GL.mode); $('steamG').innerHTML = ml > 0 ? steamArt(GL.mode) : '';
+    $('shineG').innerHTML = shineArt(GL.mode, 'happy'); $('steamG').innerHTML = ml > 0 ? steamArt(GL.mode) : '';
     return top;
   }
   const liquidTop = () => { const g = geo(); return FLOOR - usedMl()/g.cap*(FLOOR-g.inTop); };
@@ -2253,6 +2336,7 @@ const BUILD = (() => {
 
   /* ----- render ----- */
   function render(){
+    const D = GL.poured > 1 ? describe(GL, W, tinR) : null, ev = D ? evaluate(D) : null; curEv = ev;
     const top = drawGlass();
     const [mArt, msx, msy] = milkArt(mk()); $('iMilk').innerHTML = mArt; ITEMS.milk.sx = msx; ITEMS.milk.sy = msy;
     $('iSyr').innerHTML = pumpArt(sy().color); $('iFoam').innerHTML = cupArt(fm().color); $('iTop').innerHTML = jarArt(tp().color); $('iIce').innerHTML = iceArt; $('iBowl').innerHTML = bowlArt();
@@ -2260,7 +2344,6 @@ const BUILD = (() => {
     const cap = (id, label, dot, extra = '') => { $(id).innerHTML = `${dot ? `<i style="background:${dot}"></i>` : ''}${label}${extra}`; };
     cap('cMilk', _t('Milk') + ' \u25BE', mk().color); cap('cSyr', _t('Syrup') + ' \u25BE' + (GL.pumps[sy().id] ? ' \u00B7' + GL.pumps[sy().id] : ''), sy().color); cap('cEx', _t('Extras#build') + ' \u25BE', ext().color); cap('cFoam', _t('Foam') + ' \u25BE', fm().color); cap('cTop', _t('Topping') + ' \u25BE', tp().color);
     $('cIce').textContent = GL.mode === 'iced' ? `${_t('Ice')} \u00B7 ${GL.ice}` : _t('Hot: no ice'); $('cBowl').textContent = `${_t('Matcha')} \u00B7 ${Math.round(GL.left)} ml`;
-    const D = GL.poured > 1 ? describe(GL, W, tinR) : null, ev = D ? evaluate(D) : null;
     $('stats').innerHTML = (ev ? barsHTML(ev.e) + `<div style="font-size:12px;margin-top:2px">${ev.D.grams.toFixed(1)} g · ${ev.D.conc.toFixed(1)} g/100 ml · ${_t(ev.strength)}</div>` : '<div style="font-size:13px">Pour the matcha to begin.</div>')
       + (ev ? meterHTML(ev) : '')
       + `<div id="real" class="${ev && ev.recipe ? 'on' : ''}">${ev ? _t('Drink name: {name}', {name:esc(ev.name)}) + (!ev.recipe && ev.hint ? '<br>' + _t('Almost: {hint}', {hint:esc(ev.hint)}) : '') : ''}</div>`;
@@ -2342,7 +2425,7 @@ const BUILD = (() => {
   function serveIt(ev){
     const D = ev.D;
     G.drink = {name:ev.name, names:ev.names, stars:ev.stars, real:ev.recipe ? ev.recipe.id : null, realName:ev.recipe ? ev.recipe.name : null, tin:D.tin.name, tinId:D.tin.id, mode:GL.mode, grams:D.grams, conc:D.conc, strength:ev.strength, caffeine:ev.caffeine, e:ev.e, checks:ev.checks,
-      rx:{lumps:D.lumps, fine:D.fine, conc:D.conc, temp:D.avgTemp, hot:D.hot, bitter:ev.e.bitter, sweet:ev.e.sweet, trad:!!ev.trad, pair:ev.pair.kind}, layers:GL.layers.map(l => ({ml:l.ml, color:l.color})), ice:GL.ice, foam:{d:GL.foamDepth, c:GL.foamColor}, specks:GL.specks.slice(0, 40).map(s => ({dx:s.dx, r:s.r, c:s.c})), ts:Date.now()};
+      rx:{lumps:D.lumps, fine:D.fine, conc:D.conc, temp:D.avgTemp, hot:D.hot, bitter:ev.e.bitter, sweet:ev.e.sweet, trad:!!ev.trad, pair:ev.pair.kind}, layers:GL.layers.map(l => ({ml:l.ml, color:l.color})), ice:GL.ice, foam:{d:GL.foamDepth, c:GL.foamColor, w:isWhip(domFoam(GL)) ? 1 : 0}, cup:cupStyle(), specks:GL.specks.slice(0, 40).map(s => ({dx:s.dx, r:s.r, c:s.c})), ts:Date.now()};
     G.served = false; G.stage = Math.max(G.stage, 4); persist(); snd.ding(); go(4);
   }
 
@@ -2355,10 +2438,10 @@ const BUILD = (() => {
       r.innerHTML = `<svg width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0"><defs>${DRINK_DEFS}<clipPath id="gclip"><polygon id="gpoly" points="0,0"/></clipPath><clipPath id="aboveRim"><rect id="arect" x="300" y="100" width="200" height="115"/></clipPath></defs>
         <rect width="800" height="232" fill="#F3EBDD" stroke="none"/><rect y="232" width="800" height="268" fill="#E3C9A8" stroke="none"/>
         <g stroke="#C9A98A" stroke-width="1.5" opacity=".6">${[-200,0,200,330,470,600,800,1000].map(x => `<path d="M400 232L${x} 500"/>`).join('')}</g><path d="M0 232H800"/><path d="M24 228H300M500 228H776" stroke-width="3" opacity=".5"/>
-        <ellipse cx="400" cy="404" rx="64" ry="7" fill="rgba(74,59,47,.16)" stroke="none"/><path id="gfill" d="" fill="url(#glassGrad)" stroke="none"/><g clip-path="url(#gclip)" stroke="none"><g id="layers"></g><g id="iceG"></g><g id="foamG"></g><g id="strawIn" opacity=".55"></g><g id="specks"></g></g><g id="strawOut" clip-path="url(#aboveRim)"></g>
-        <path id="gout" d="" fill="none"/><ellipse id="rim" cx="400" cy="215" rx="65" ry="6" fill="none" stroke-width="2"/><path id="handle" d="" stroke="#8A6F5A" stroke-width="8" opacity="0"/><g id="shineG" stroke="none"></g><g id="steamG"></g><path id="stream" d="" stroke="#BFD8A5" stroke-width="6" opacity="0"/></svg>
+        <ellipse cx="400" cy="404" rx="64" ry="7" fill="rgba(74,59,47,.16)" stroke="none"/><g id="cupBack"></g><path id="gfill" d="" fill="url(#glassGrad)" stroke="none"/><g clip-path="url(#gclip)" stroke="none"><g id="layers"></g><g id="iceG"></g><g id="foamG"></g><g id="strawIn" opacity=".55"></g><g id="specks"></g></g><g id="strawOut" clip-path="url(#aboveRim)"></g>
+        <path id="gout" d="" fill="none"/><ellipse id="rim" cx="400" cy="215" rx="65" ry="6" fill="none" stroke-width="2"/><path id="handle" d="" stroke="#8A6F5A" stroke-width="8" opacity="0"/><g id="whipG"></g><g id="cupFront"></g><g id="shineG" stroke="none"></g><g id="steamG"></g><path id="stream" d="" stroke="#BFD8A5" stroke-width="6" opacity="0"/></svg>
         <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 62%,rgba(138,111,90,.2));pointer-events:none"></div>
-        <div class="card" id="stats" style="left:560px;top:48px;width:218px;height:206px;padding:6px 12px;overflow:hidden"></div>
+        <div class="card" id="stats" style="left:560px;top:48px;width:218px;height:auto;max-height:214px;padding:6px 12px;overflow-x:hidden;overflow-y:auto"></div>
         <div id="iIce" class="item" style="left:24px;top:226px;width:76px;height:66px"></div><div id="iSyr" class="item" style="left:128px;top:222px;width:44px;height:84px"></div><div id="iExtra" class="item" style="left:222px;top:230px;width:64px;height:70px"></div>
         <div id="iBowl" class="item" style="left:56px;top:364px;width:120px;height:84px"></div>
         <div id="iMilk" class="item" style="left:524px;top:246px;width:64px;height:84px"></div><div id="iFoam" class="item" style="left:620px;top:254px;width:64px;height:70px"></div><div id="iTop" class="item" style="left:714px;top:256px;width:56px;height:66px"></div>
@@ -2408,7 +2491,7 @@ const SERVE = (() => {
 
   function drinkSVG(sipped){
     const d = D(), mug = d.mode === 'hot', FLOOR = 392, f = sipped ? .65 : 1;
-    const g = mug ? {top:250, bot:395, xlT:345, xrT:455, xlB:345, xrB:455, inTop:258, cap:300} : {top:215, bot:395, xlT:335, xrT:465, xlB:352, xrB:448, inTop:225, cap:400};
+    const style = d.cup || cupOf(d.mode, d.real, (d.names && d.names.en) || d.name, d.foam && d.foam.w), g = CUPS[style].g, whip = !!(d.foam && d.foam.w);
     const innerX = y => { const t = (y-g.top)/(g.bot-g.top); return [g.xlT + (g.xlB-g.xlT)*t + 4, g.xrT + (g.xrB-g.xrT)*t - 4]; };
     const ml = d.layers.reduce((a, l) => a + l.ml, 0), vol = (ml + d.ice*22)*f, H = FLOOR - g.inTop, k = ml > 0 ? vol/ml : 1; let y = FLOOR, lay = '', seams = '';
     d.layers.forEach(l => { const h = l.ml*k/g.cap*H; y -= h; lay += `<rect x="300" y="${y.toFixed(1)}" width="200" height="${h.toFixed(1)}" fill="${l.color}"/>`; seams += `<path d="M300 ${y.toFixed(1)}H500" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/><path d="M300 ${(y+1.8).toFixed(1)}H500" stroke="rgba(74,59,47,.14)" stroke-width="1"/>`; });
@@ -2416,13 +2499,15 @@ const SERVE = (() => {
     for(let i = 0; i < d.ice; i++){ const r = Math.floor(i/3), c = i%3, x = 400 + (c-1)*30 + (r%2 ? 12 : -8), cy = Math.max(FLOOR - 26*(r+1) + (c%2 ? 5 : 0), top-8); ice += iceCubeArt(x, cy, ((i*37)%17)-8); }
     const px = d.foam.d*34*(sipped ? .7 : 1), ft = top - px, [xl, xr] = innerX(clamp(ft, g.top, FLOOR));
     const sp = d.specks.map(s => `<circle cx="${(400+s.dx).toFixed(1)}" cy="${(ft + (s.r%3) - 1).toFixed(1)}" r="${s.r}" fill="${s.c}"/>`).join('');
-    const outline = mug ? 'M345 250V382Q345 402 365 402H435Q455 402 455 382V250' : 'M335 215L352 395Q352 402 360 402H440Q448 402 448 395L465 215', fill = outline + 'Z';
+    const outline = cupD(style), fill = outline + 'Z';
+    const fpx = whip ? Math.min(px, 9) : px, fft = top - fpx, [fl, fr] = innerX(clamp(fft, g.top, FLOOR));
+    const foamSvg = foamArt(fft, fl, fr, fpx, d.foam.c), whipSvg = whip && px > .5 ? whipArt(fft, fl, fr, d.foam.d*(sipped ? .7 : 1), d.foam.c) : '';
     const straw = mug ? '' : strawArt();
     return `<svg width="200" height="260" viewBox="300 150 200 260" ${A} stroke-width="2.5" style="margin-top:-30px"><defs>${DRINK_DEFS}<clipPath id="dclip"><polygon points="${a[0]},${y1} ${a[1]},${y1} ${b[1]},${FLOOR} ${b[0]},${FLOOR}"/></clipPath><clipPath id="aboveRim"><rect x="300" y="100" width="200" height="${g.top-100}"/></clipPath></defs>
-      <ellipse cx="400" cy="404" rx="64" ry="7" fill="rgba(74,59,47,.16)" stroke="none"/><path d="${fill}" fill="url(#glassGrad)" stroke="none"/>
-      <g clip-path="url(#dclip)" stroke="none">${lay}${ml > 0 ? `<rect x="300" y="${top.toFixed(1)}" width="200" height="${(FLOOR-top).toFixed(1)}" fill="url(#depthGrad)"/>${seams}<ellipse cx="400" cy="${top.toFixed(1)}" rx="${((b[1]-b[0])/2 + 8).toFixed(1)}" ry="5.5" fill="rgba(255,255,255,.3)"/><ellipse cx="392" cy="${(top+.5).toFixed(1)}" rx="${((b[1]-b[0])/5).toFixed(1)}" ry="2" fill="rgba(255,255,255,.4)"/>` : ''}${ice}${foamArt(ft, xl, xr, px, d.foam.c)}<g opacity=".55">${straw}</g>${sp}</g>
+      <ellipse cx="400" cy="404" rx="64" ry="7" fill="rgba(74,59,47,.16)" stroke="none"/>${cupBack(style)}<path d="${fill}" fill="url(#glassGrad)" stroke="none"/>
+      <g clip-path="url(#dclip)" stroke="none">${lay}${ml > 0 ? `<rect x="300" y="${top.toFixed(1)}" width="200" height="${(FLOOR-top).toFixed(1)}" fill="url(#depthGrad)"/>${seams}<ellipse cx="400" cy="${top.toFixed(1)}" rx="${((b[1]-b[0])/2 + 8).toFixed(1)}" ry="5.5" fill="rgba(255,255,255,.3)"/><ellipse cx="392" cy="${(top+.5).toFixed(1)}" rx="${((b[1]-b[0])/5).toFixed(1)}" ry="2" fill="rgba(255,255,255,.4)"/>` : ''}${ice}${foamSvg}<g opacity=".55">${straw}</g>${sp}</g>
       <g clip-path="url(#aboveRim)">${straw}</g>
-      <path d="${outline}"/><ellipse cx="400" cy="${g.top}" rx="${(g.xrT-g.xlT)/2}" ry="6" stroke-width="2"/>${mug ? '<path d="M455 278Q496 278 496 322Q496 364 452 364" stroke-width="8"/>' : ''}<g stroke="none">${shineArt(d.mode, sipped ? mood : 'happy')}</g>${steamArt(d.mode)}</svg>`;
+      <path d="${outline}"/><ellipse cx="400" cy="${g.top}" rx="${(g.xrT-g.xlT)/2}" ry="6" stroke-width="2"/>${CUP_HANDLE[style] ? `<path d="${CUP_HANDLE[style]}" stroke-width="8"/>` : ''}${whipSvg}${cupFront(style, whip)}<g stroke="none">${shineArt(d.mode, sipped ? mood : 'happy')}</g>${steamArt(d.mode)}</svg>`;
   }
   function sceneSVG(){
     const c = cust(); let ch;
@@ -2432,7 +2517,7 @@ const SERVE = (() => {
     return `<svg id="sc" width="800" height="500" viewBox="0 0 800 500" ${A} style="position:absolute;left:0;top:0"><defs><filter id="wob" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter></defs>
       <rect width="800" height="300" fill="#F3EBDD" stroke="none"/><rect x="600" y="70" width="130" height="86" rx="8" fill="#FBF6EA"/><path d="M616 96H714M616 116H690M616 136H706" stroke-width="2" opacity=".5"/>
       <rect x="560" y="170" width="170" height="10" rx="4" fill="#C9A98A"/><path d="M740 300Q724 258 746 228Q758 258 740 300ZM752 300Q772 264 764 236Q744 264 752 300Z" fill="#B9D69A"/>
-      <g transform="translate(230 176) scale(1.15)"><g class="bobc"><g filter="url(#wob)">${ch}</g></g></g>
+      <g transform="translate(230 176) scale(1.15)"><g class="bobc mood-${mood}"><g filter="url(#wob)">${ch}</g></g></g>
       <g transform="translate(230 284)"><rect x="-46" y="-13" width="92" height="24" rx="12" fill="#FFFDF2"/><text x="0" y="4" text-anchor="middle" font-family="Itim" font-size="15" fill="#4A3B2F" stroke="none">${esc(c.name)}</text></g>
       <rect y="300" width="800" height="200" fill="#E3C9A8" stroke="none"/><g stroke="#C9A98A" stroke-width="1.5" opacity=".6">${grain}</g><path d="M0 300H800" stroke-width="3"/>
       <ellipse id="zone" cx="${ZONE.x}" cy="${ZONE.y}" rx="${ZONE.rx}" ry="${ZONE.ry}" class="zone"/></svg>`;
@@ -2467,10 +2552,24 @@ const SERVE = (() => {
     G.budget = Math.max(0, +(G.budget + net).toFixed(2)); G.cost = {bowl:0, whisk:0, glass:0}; G.staff = false; G.served = true;
     d.result = {mood:r.mood, main:r.main, extra:r.extra, stars:r.stars, cause:r.cause, mi:r.mi, ci:r.ci, bonus:net, pay:bonus, spent, firstDrink, firstReal, sets}; persist(); return d.result;
   }
+  function reactFx(m){
+    const fx = $('fx'); if(!fx) return;
+    const HEART = '<svg width="26" height="26" viewBox="-12 -12 24 24"><path d="M0 8c-9-6-10-12-5-14 3-1 5 1 5 3 0-2 2-4 5-3 5 2 4 8-5 14z" fill="#F4A6BE" stroke="#D77B93" stroke-width="1.5"/></svg>',
+      STAR = '<svg width="24" height="24" viewBox="-12 -12 24 24"><path d="M0 -10l2.8 6.6 7 .6-5.3 4.6 1.6 7-6.1-3.7-6.1 3.7 1.6-7-5.3-4.6 7-.6z" fill="#F7DE6A" stroke="#C9A227" stroke-width="1.3"/></svg>',
+      DROP = '<svg width="20" height="24" viewBox="-10 -12 20 24"><path d="M0 -9q8 10 0 17q-8 -7 0 -17z" fill="#CFE8F3" stroke="#8A6F5A" stroke-width="1.5"/></svg>',
+      DOTS = '<svg width="34" height="14" viewBox="0 0 34 14"><g fill="#8A6F5A"><circle cx="6" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><circle cx="28" cy="7" r="3"/></g></svg>',
+      SQUIG = '<svg width="24" height="30" viewBox="-12 -15 24 30"><path d="M-4 12q-6 -6 0 -12t0 -12M5 12q-6 -6 0 -12t0 -12" fill="none" stroke="#8FB86A" stroke-width="3" stroke-linecap="round"/></svg>';
+    const spec = {love:[HEART, 8], happy:[STAR, 6], ok:[DOTS, 1], meh:[DROP, 2], yuck:[SQUIG, 4]}[m] || [STAR, 4];
+    for(let i = 0; i < spec[1]; i++){
+      const el = document.createElement('div'); el.className = 'rfx'; el.innerHTML = spec[0];
+      el.style.left = (150 + Math.random()*200) + 'px'; el.style.top = (120 + Math.random()*70) + 'px'; el.style.animationDelay = (i*130) + 'ms';
+      fx.appendChild(el); setTimeout(() => el.remove(), 2600 + i*130);
+    }
+  }
   function finishUi(res, animate){
     mood = res.mood; setScene(); $('drink').innerHTML = drinkSVG(true); $('drink').style.left = '330px'; $('drink').style.top = '250px'; $('drink').style.transform = 'scale(.62)';
-    bubble(res); updateBudget(); setBar({main:{label:'Make another', enabled:true}, over:{enabled:false}, back:{enabled:false}}); shopBtn(); say(res.mood === 'yuck' ? _t('{name} made a face.', {name:name()}) : _t('{name} loved it!', {name:name()}));
-    if(animate){ snd.jingle(D().stars || 3); if(res.bonus > 0) later(() => snd.coin(), 550); shakeBudget(); if(res.mood === 'love' || res.firstDrink){ snd.sparkle(); for(let i = 0; i < 4; i++) later(() => dust(120 + Math.random()*220, 110 + Math.random()*60, 6, {sx:60, sy:30, dy:-50, dx:90, color:pick(['#F4A6BE', '#F2C94C', '#B8A1E3', '#9ED08A']), light:'rgba(255,255,255,.9)'}), i*160); }
+    bubble(res); updateBudget(); setBar({main:{label:'Make another', enabled:true}, over:{enabled:false}, back:{enabled:false}}); shopBtn(); say(_t({love:'{name} loved it!', happy:'{name} enjoyed it!', ok:'{name} thinks it is okay.', meh:'{name} is not impressed.', yuck:'{name} made a face.'}[res.mood] || '{name} loved it!', {name:name()}));
+    if(animate){ reactFx(res.mood); snd.jingle(D().stars || 3); if(res.bonus > 0) later(() => snd.coin(), 550); shakeBudget(); if(res.mood === 'love' || res.firstDrink){ snd.sparkle(); for(let i = 0; i < 4; i++) later(() => dust(120 + Math.random()*220, 110 + Math.random()*60, 6, {sx:60, sy:30, dy:-50, dx:90, color:pick(['#F4A6BE', '#F2C94C', '#B8A1E3', '#9ED08A']), light:'rgba(255,255,255,.9)'}), i*160); }
       (res.sets || []).forEach((s, i) => later(() => toast(_t('{set} set complete! Bonus', {set:_t(s[0].toUpperCase() + s.slice(1))})), 1200 + i*1400)); if(res.firstDrink) later(() => toast('New recipe in your journal!'), 800); }
   }
   return {
