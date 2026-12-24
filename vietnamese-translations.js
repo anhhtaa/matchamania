@@ -386,3 +386,74 @@ Object.assign(VI.foams, {
   chocwhip:{name:'Kem tươi sô-cô-la', short:'Kem sô-cô-la', tag:'thơm cacao'},
   honeywhip:{name:'Kem tươi mật ong', short:'Kem mật ong', tag:'vàng óng, thơm ngọt'}
 });
+
+/* ===== menu-inspired drinks, finished menu card, zoom labels ===== */
+Object.assign(VI.ui, {
+  'Zoom in':'Phóng to', 'Zoom out':'Thu nhỏ', 'Real drink!':'Món thật!', 'New real drink!':'Món thật mới!', 'Made with':'Làm từ', 'Menu price':'Giá trong thực đơn',
+  'Traditional':'Truyền thống', 'Classic':'Cổ điển', 'Trending':'Đang hot', 'Cafe menu':'Thực đơn quán', 'Cafe':'Thực đơn quán',
+  'Whisked thin tea: just matcha and hot water, silky and bright.':'Trà matcha loãng đánh bằng chổi tre: chỉ có matcha và nước nóng, mịn và tươi.',
+  'Thick, glossy ceremonial tea. Rich, sweet and deep green.':'Trà đặc theo nghi lễ, óng ánh. Đậm đà, ngọt hậu, xanh thẫm.',
+  'A small, strong concentrate of whisked matcha.':'Một ly nhỏ matcha đậm đặc, đánh thật mịn.',
+  'Steamed milk and whisked matcha. Warm and cozy.':'Sữa nóng và matcha đánh mịn. Ấm áp, dễ chịu.',
+  'Cold milk over ice with whisked matcha poured on top.':'Sữa lạnh với đá, rót matcha đánh mịn lên trên.',
+  'A matcha latte with one sweet syrup.':'Latte matcha với một loại siro ngọt.',
+  'Matcha latte with a shot of espresso floating on top.':'Latte matcha với một shot espresso nổi bên trên.',
+  'Whisked matcha over bubbly tonic and ice. Bright and zingy.':'Matcha đánh mịn rót lên tonic sủi bọt và đá. Tươi mát, sảng khoái.',
+  'In-house strawberry puree, cold milk and matcha, finished with strawberry cream.':'Dâu xay tự làm, sữa lạnh và matcha, phủ thêm kem dâu.',
+  'Purple yam syrup, milk and matcha under ube cold foam.':'Siro khoai môn tím, sữa và matcha, phủ lớp bọt lạnh khoai môn.',
+  'Bergamot Earl Grey with matcha and a soft Earl Grey cream.':'Earl Grey thơm cam bergamot với matcha và lớp kem Earl Grey mềm.',
+  'Golden honey, milk and matcha with a cinnamon stick.':'Mật ong vàng, sữa và matcha, thêm một thanh quế.',
+  'A floating cloud of cream on top of iced matcha.':'Một đám mây kem bồng bềnh trên ly matcha đá.',
+  'Coconut milk or water with matcha and toasted coconut.':'Sữa hoặc nước dừa với matcha và dừa nướng.',
+  'Pistachio sauce, matcha and chocolate cream, finished with crushed pistachio.':'Sốt hạt dẻ cười, matcha và kem sô-cô-la, rắc hạt dẻ cười nghiền.',
+  'Fresh watermelon juice and sparkling water, topped with matcha.':'Nước dưa hấu tươi và nước có ga, phủ matcha bên trên.',
+  'Mango, tonic and matcha. Tropical and fizzy.':'Xoài, tonic và matcha. Nhiệt đới và sủi bọt.',
+  'Tart lemonade over ice with matcha swirling on top.':'Nước chanh chua thanh với đá, matcha xoáy nhẹ bên trên.',
+  'Fresh orange juice and ice with a matcha float.':'Nước cam tươi và đá, matcha nổi nhẹ bên trên.',
+  'A hot tea with yuzu, ginger honey and matcha. Bright and warming.':'Trà nóng với yuzu, mật ong gừng và matcha. Tươi sáng, ấm bụng.',
+  'A scoop of soft-serve floating on iced matcha.':'Một viên kem mềm nổi trên ly matcha đá.',
+  'Matcha latte with whipped cream and chocolate cookie crumbs.':'Latte matcha với kem tươi và vụn bánh quy sô-cô-la.',
+  'Icy blended matcha with a tall swirl of whipped cream.':'Matcha đá xay mát lạnh với một vòng kem tươi cao xoáy.',
+  'Brown sugar syrup, boba pearls, milk and matcha.':'Siro đường nâu, trân châu, sữa và matcha.',
+  'Brown sugar streaks, cold milk and cold-whisked matcha.':'Những vệt đường nâu, sữa lạnh và matcha đánh lạnh.',
+  'Cold-whisked matcha with in-house mango puree.':'Matcha đánh lạnh với xoài xay tự làm.',
+  'Homemade blueberry puree, milk and matcha.':'Việt quất xay tự làm, sữa và matcha.',
+  'Roasted black sesame, milk and matcha.':'Mè đen rang, sữa và matcha.',
+  'Roasty hojicha with milk and matcha.':'Hojicha rang thơm với sữa và matcha.',
+  'Soft floral lavender, milk and matcha.':'Oải hương dịu nhẹ, sữa và matcha.',
+  'Creamy banana, milk and matcha with a crunchy banana chip.':'Chuối béo ngậy, sữa và matcha, thêm lát chuối chiên giòn.',
+  'Plain matcha with creamy oat milk.':'Matcha nguyên bản với sữa yến mạch béo nhẹ.',
+  'Nutty pistachio, milk and matcha with crushed pistachio.':'Hạt dẻ cười bùi béo, sữa và matcha, rắc hạt dẻ cười nghiền.',
+  'watermelon juice':'nước dưa hấu', 'sparkling water':'nước có ga', 'lemonade':'nước chanh', 'orange juice':'nước cam', 'yuzu':'yuzu', 'ginger honey':'mật ong gừng',
+  'soft-serve on top':'kem mềm ở trên', 'whipped cream':'kem tươi', 'whipped cream on top':'kem tươi ở trên', 'lots of ice':'nhiều đá', 'chocolate cookie crumbs':'vụn bánh quy sô-cô-la',
+  'boba':'trân châu', 'brown sugar':'đường nâu', 'mango':'xoài', 'blueberry':'việt quất', 'black sesame':'mè đen', 'hojicha':'hojicha', 'lavender':'oải hương', 'banana':'chuối', 'pistachio':'hạt dẻ cười', 'oat milk':'sữa yến mạch'
+});
+Object.assign(VI.recipes, {
+  watermelon:{name:'Matcha dưa hấu có ga', hint:'dưa hấu + nước có ga + matcha'},
+  mangotonic:{name:'Matcha tonic xoài', hint:'tonic + xoài + matcha, không sữa'},
+  lemonade:{name:'Matcha chanh', hint:'matcha rót lên nước chanh và đá'},
+  orange:{name:'Matcha cam', hint:'matcha rót lên nước cam và đá'},
+  yuzuginger:{name:'Trà matcha yuzu gừng', hint:'trà nóng với yuzu và mật ong gừng'},
+  float:{name:'Matcha float kem lạnh', hint:'kem mềm nổi trên matcha đá'},
+  oreo:{name:'Matcha bánh quy kem', hint:'kem tươi + vụn bánh quy sô-cô-la'},
+  frappe:{name:'Matcha đá xay (frappé)', hint:'đá xay mát lạnh, phủ kem tươi'},
+  bobalatte:{name:'Latte matcha đường nâu trân châu', hint:'đường nâu + trân châu + sữa'},
+  brownsugar:{name:'Latte matcha đường nâu', hint:'siro đường nâu + sữa + matcha'},
+  mango:{name:'Latte matcha xoài', hint:'xoài xay + sữa + matcha'},
+  blueberry:{name:'Latte matcha việt quất', hint:'việt quất xay + sữa + matcha'},
+  sesame:{name:'Latte matcha mè đen', hint:'mè đen + sữa + matcha'},
+  hojicha:{name:'Latte matcha hojicha', hint:'hojicha rang + sữa + matcha'},
+  lavender:{name:'Latte matcha oải hương', hint:'oải hương + sữa + matcha'},
+  banana:{name:'Latte matcha chuối', hint:'chuối + sữa + matcha'},
+  oatlatte:{name:'Latte matcha sữa yến mạch', hint:'matcha nguyên bản với sữa yến mạch'},
+  pistachio:{name:'Latte matcha hạt dẻ cười', hint:'hạt dẻ cười + sữa + matcha'}
+});
+Object.assign(VI.extras, {
+  lemonade:{name:'Nước chanh', short:'Nước chanh', tag:'chua thanh, tươi mát'}, orangejuice:{name:'Nước cam', short:'Nước cam', tag:'cam ngọt thanh'},
+  watermelon:{name:'Nước dưa hấu', short:'Dưa hấu', tag:'tươi mát, mọng nước'}, sparkling:{name:'Nước có ga', short:'Nước có ga', tag:'sủi bọt, trong trẻo'}
+});
+Object.assign(VI.foams, {
+  softserve:{name:'Kem mềm vani', short:'Kem mềm vani', tag:'lạnh, béo mịn, xoáy cao'}, matchaserve:{name:'Kem mềm matcha', short:'Kem mềm matcha', tag:'xanh mát, béo mịn'}
+});
+
+Object.assign(VI.recipeChecks, {'watermelon juice':'nước dưa hấu','sparkling water':'nước có ga','lemonade':'nước chanh','orange juice':'nước cam','yuzu':'yuzu','ginger honey':'mật ong gừng','soft-serve on top':'kem mềm ở trên','whipped cream':'kem tươi','whipped cream on top':'kem tươi ở trên','lots of ice':'nhiều đá','chocolate cookie crumbs':'vụn bánh quy sô-cô-la','boba':'trân châu','brown sugar':'đường nâu','mango':'xoài','blueberry':'việt quất','black sesame':'mè đen','hojicha':'hojicha','lavender':'oải hương','banana':'chuối','pistachio':'hạt dẻ cười','oat milk':'sữa yến mạch'});

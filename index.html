@@ -100,7 +100,7 @@ footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
   </section>
 
   <section id="savebox"><h2 id="saveH"></h2><p id="saveP"></p><button class="b" id="getapp" disabled></button></section>
-  <footer><a href="privacy.html" id="priv"></a> · <span id="ver">v10</span></footer>
+  <footer><a href="privacy.html" id="priv"></a> · <span id="ver">v11</span></footer>
 </main>
 <script src="js/vietnamese-translations.js"></script>
 <script src="js/ads-config.js"></script>
@@ -154,7 +154,7 @@ footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
   }
   var FSI = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>', FSO = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg>';
   var root = document.documentElement, isFull = function(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }, canFull = function(){ return !!(root.requestFullscreen || root.webkitRequestFullscreen); };
-  function syncFs(){ var b = $('fs'), f = isFull(); b.innerHTML = f ? FSO : FSI; b.setAttribute('aria-label', T(f ? 'Exit full screen' : 'Full screen')); b.title = T(f ? 'Exit full screen' : 'Full screen'); }
+  function syncFs(){ var b = $('fs'), f = isFull(); b.innerHTML = f ? FSO : FSI; b.setAttribute('aria-label', T(f ? 'Zoom out' : 'Zoom in')); b.title = T(f ? 'Zoom out' : 'Zoom in'); b.hidden = native; }
   $('fs').onclick = function(){
     var note = $('fsnote'); if(note) note.remove();
     if(isFull()){ try{ sessionStorage.setItem('mmFull', '0'); }catch(e){} (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }

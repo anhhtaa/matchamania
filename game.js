@@ -53,6 +53,7 @@ const FOAM_ROWS = [
  ['strawfoam','Strawberry foam','Strawberry','#F8C9D2',1.4,2.5,'fruity cream'],['cookiefoam','Cookie butter foam','Cookie Butter','#E3C097',1.5,3,'spiced biscuit'],
  ['cocofoam','Coconut cream (vegan)','Coconut Cream','#F7F7F2',.9,3.5,'tropical, rich'],['whitecfoam','White chocolate foam','White Choc','#F3E8D6',1.6,3,'dessert sweet'],
  ['chocfoam','Chocolate cream foam','Chocolate Cream','#9A6B4F',1.4,3,'cocoa cream'],
+ ['softserve','Vanilla soft-serve','Vanilla Soft-serve','#FFF4D6',1.4,3.2,'cold, creamy swirl'],['matchaserve','Matcha soft-serve','Matcha Soft-serve','#B5D98A',1.2,3.2,'green, creamy swirl'],
  ['whipcream','Whipped cream','Whipped Cream','#FFFDF6',1.2,3.2,'light, airy swirl'],['matchawhip','Matcha whipped cream','Matcha Whip','#B5D98A',1.1,3.2,'green, soft swirl'],
  ['strawwhip','Strawberry whipped cream','Strawberry Whip','#F8C9D2',1.4,3,'pink, fruity swirl'],['chocwhip','Chocolate whipped cream','Choc Whip','#B48565',1.4,3,'cocoa swirl'],['honeywhip','Honey whipped cream','Honey Whip','#F6E3A8',1.3,3,'golden swirl']];
 const FOAMS = FOAM_ROWS.map(([id,name,short,color,sweet,creamy,tag]) => ({id,name,short,color,sweet,creamy,tag}));
@@ -74,7 +75,9 @@ const EXTRA_ROWS = [
  ['coconutwater','Coconut water','Coconut Water','#F0F0E6','pour',50,.004,'light, sweet, tropical'],
  ['strawpuree','Strawberry puree','Strawberry Puree','#F0657A','pump',15,.013,'real fruit, jammy'],['mangopuree','Mango puree','Mango Puree','#F6B64A','pump',15,.013,'ripe, tropical'],
  ['blueberrypuree','Blueberry puree','Blueberry Puree','#6C6FD0','pump',15,.013,'tart berry'],['bananapuree','Banana puree','Banana Puree','#F4E08A','pump',15,.013,'creamy, candy-like'],
- ['pistachiosauce','Pistachio sauce','Pistachio Sauce','#A9C97B','pump',10,.02,'nutty, sweet'],['chocsauce','Chocolate sauce','Chocolate Sauce','#5A3A2A','pump',10,.015,'rich cocoa']];
+ ['pistachiosauce','Pistachio sauce','Pistachio Sauce','#A9C97B','pump',10,.02,'nutty, sweet'],['chocsauce','Chocolate sauce','Chocolate Sauce','#5A3A2A','pump',10,.015,'rich cocoa'],
+ ['lemonade','Lemonade','Lemonade','#F6E58A','pour',50,.004,'tart, sunny'],['orangejuice','Orange juice','Orange Juice','#F5A53B','pour',50,.005,'sweet citrus'],
+ ['watermelon','Watermelon juice','Watermelon','#F0657A','pour',30,.006,'fresh, juicy'],['sparkling','Sparkling water','Sparkling Water','#EAF4F6','pour',30,.002,'fizzy, clean']];
 const EXTRAS = EXTRA_ROWS.map(([id,name,short,color,kind,amt,price,tag]) => ({id,name,short,color,kind,amt,price,tag}));
 const extraById = id => EXTRAS.find(e => e.id === id);
 
@@ -138,7 +141,25 @@ const pc = (D,id) => D.pumps[id]||0, ex = (D,id) => D.ex[id]||0, hasFoam = (D,id
 const SWEET_SYR = ['honey','vanilla','brownsugar','maple','caramel','kuromitsu','hothoney'];
 
 /* ---------- real drinks: first check is the signature, the rest are tolerances ---------- */
+const IC = D => D.mode === 'iced', NOMILK = D => D.milk < 1, ICE2 = D => D.ice >= 2, ANYWHIP = D => D.foamD >= .5 && D.foamIds.some(f => /whip|serve/.test(f));
 const RECIPES = [
+ {id:'watermelon', name:'Watermelon Sparkling Matcha', era:'cafe', hint:'watermelon + sparkling water + matcha', checks:[['watermelon juice',D => ex(D,'watermelon') >= 60],['sparkling water',D => ex(D,'sparkling') >= 60],['no milk',NOMILK],['ice',ICE2]]},
+ {id:'mangotonic', name:'Mango Matcha Tonic', era:'cafe', hint:'tonic + mango + matcha, no milk', checks:[['tonic water',D => ex(D,'tonic') >= 100],['mango',D => ex(D,'mangopuree') >= 15 || pc(D,'mango') >= 2],['no milk',NOMILK],['ice',ICE2]]},
+ {id:'lemonade', name:'Matcha Lemonade', era:'cafe', hint:'matcha over lemonade and ice', checks:[['lemonade',D => ex(D,'lemonade') >= 100],['no milk',NOMILK],['ice',ICE2]]},
+ {id:'orange', name:'Matcha Orange', era:'cafe', hint:'matcha over orange juice and ice', checks:[['orange juice',D => ex(D,'orangejuice') >= 80],['no milk',NOMILK],['ice',ICE2]]},
+ {id:'yuzuginger', name:'Matcha Yuzu Ginger Tea', era:'cafe', hint:'hot tea with yuzu and ginger honey', checks:[['yuzu',D => pc(D,'yuzu') >= 1],['ginger honey',D => pc(D,'gingerhoney') >= 1],['no milk',NOMILK],['hot',D => D.mode === 'hot']]},
+ {id:'float', name:'Matcha Float', era:'cafe', hint:'soft-serve floating on iced matcha', checks:[['soft-serve on top',D => D.foamD >= .5 && (hasFoam(D,'softserve') || hasFoam(D,'matchaserve'))],['iced',IC]]},
+ {id:'oreo', name:"Cookies & Cream Matcha", era:'cafe', hint:'whipped cream + chocolate cookie crumbs', checks:[['whipped cream',ANYWHIP],['chocolate cookie crumbs',D => (D.tops.choccookie||0) > 0],['milk',D => D.milk >= 100]]},
+ {id:'frappe', name:'Matcha Frapp\u00E9', era:'cafe', hint:'icy, creamy, topped with whipped cream', checks:[['whipped cream on top',ANYWHIP],['lots of ice',D => D.ice >= 4],['milk',D => D.milk >= 100]]},
+ {id:'bobalatte', name:'Brown Sugar Boba Matcha Latte', era:'cafe', styled:true, hint:'brown sugar + boba + milk', checks:[['boba',D => (D.tops.boba||0) > 0],['brown sugar',D => pc(D,'brownsugar') >= 1 || pc(D,'kuromitsu') >= 1],['milk',D => D.milk >= 100]]},
+ {id:'brownsugar', name:'Brown Sugar Matcha Latte', era:'cafe', styled:true, hint:'brown sugar syrup + milk + matcha', checks:[['brown sugar',D => pc(D,'brownsugar') >= 2 || pc(D,'kuromitsu') >= 2],['milk',D => D.milk >= 100],['matcha',D => D.grams > .5]]},
+ {id:'mango', name:'Mango Matcha Latte', era:'cafe', styled:true, hint:'mango puree + milk + matcha', checks:[['mango',D => ex(D,'mangopuree') >= 15 || pc(D,'mango') >= 2],['milk',D => D.milk >= 100]]},
+ {id:'blueberry', name:'Blueberry Matcha Latte', era:'cafe', styled:true, hint:'blueberry puree + milk + matcha', checks:[['blueberry',D => ex(D,'blueberrypuree') >= 15 || pc(D,'blueberry') >= 2],['milk',D => D.milk >= 100]]},
+ {id:'sesame', name:'Black Sesame Matcha Latte', era:'cafe', styled:true, hint:'black sesame + milk + matcha', checks:[['black sesame',D => pc(D,'sesame') >= 2 || (D.tops.sesame||0) > 0],['milk',D => D.milk >= 100]]},
+ {id:'hojicha', name:'Hojicha Matcha Latte', era:'cafe', styled:true, hint:'roasty hojicha + milk + matcha', checks:[['hojicha',D => pc(D,'hojicha') >= 2],['milk',D => D.milk >= 100]]},
+ {id:'lavender', name:'Lavender Matcha Latte', era:'cafe', styled:true, hint:'lavender + milk + matcha', checks:[['lavender',D => pc(D,'lavender') >= 2],['milk',D => D.milk >= 100]]},
+ {id:'banana', name:'Banana Matcha Latte', era:'cafe', styled:true, hint:'banana + milk + matcha', checks:[['banana',D => pc(D,'banana') >= 2 || ex(D,'bananapuree') >= 15],['milk',D => D.milk >= 100]]},
+ {id:'oatlatte', name:'Matcha Oat Latte', era:'cafe', styled:true, hint:'plain matcha with oat milk', checks:[['oat milk',D => (D.milkMl.oat||0) >= 100],['plain',D => !D.pumpsTotal && !Object.keys(D.ex).length && D.foamD < .3]]},
  {id:'dubai', name:'Dubai-Style Matcha', era:'trend', styled:true, hint:'pistachio + chocolate cream', checks:[['pistachio sauce (2 pumps)',D => ex(D,'pistachiosauce') >= 20],['chocolate cream foam',D => hasFoam(D,'chocfoam')],['milk',D => D.milk >= 100],['iced',D => D.mode === 'iced']]},
  {id:'dirty', name:'Dirty Matcha', era:'trend', styled:true, hint:'matcha latte + espresso on top', checks:[['espresso',D => ex(D,'espresso') >= 30],['milk',D => D.milk >= 100],['matcha',D => D.grams > .5]]},
  {id:'tonic', name:'Matcha Tonic', era:'trend', hint:'matcha over tonic and ice, no milk', checks:[['tonic water',D => ex(D,'tonic') >= 100],['no milk',D => D.milk < 1],['ice',D => D.ice >= 2],['matcha on top',D => D.order[D.order.length-1] === 'matcha' || D.order.includes('matcha')]]},
@@ -148,6 +169,7 @@ const RECIPES = [
  {id:'honeycin', name:'Honey Cinnamon Matcha', era:'trend', styled:true, hint:'honey + cinnamon on top', checks:[['honey',D => pc(D,'honey') >= 1],['cinnamon',D => (D.tops.cinnamonpow||0) > 0 || pc(D,'cinnamon') >= 1],['milk',D => D.milk >= 100]]},
  {id:'cloud', name:'Cloud Matcha', era:'trend', styled:true, hint:'a floating cream on top', checks:[['cream on top',D => D.foamD >= .5 && D.foamIds.some(f => ['cocofoam','ubefoam','vanillacream','honeycream','whitecfoam','earlgreycream','matchafoam','seasalt','whipcream','matchawhip','honeywhip'].includes(f))],['base',D => D.milk >= 100 || ex(D,'coconutwater') >= 100]]},
  {id:'coconut', name:'Coconut Matcha', era:'trend', styled:true, hint:'coconut milk or water', checks:[['coconut',D => (D.milkMl.coconut||0) >= 100 || ex(D,'coconutwater') >= 100 || pc(D,'coconutsyr') >= 2],['matcha',D => D.grams > .5]]},
+ {id:'pistachio', name:'Pistachio Matcha Latte', era:'cafe', styled:true, hint:'pistachio + milk + matcha', checks:[['pistachio',D => ex(D,'pistachiosauce') >= 10 || (D.tops.pistachio||0) > 0],['milk',D => D.milk >= 100]]},
  {id:'sweetlatte', name:'Sweet Matcha Latte', era:'classic', styled:true, hint:'a latte with one sweet syrup', checks:[['sweet syrup',D => SWEET_SYR.some(s => pc(D,s) >= 1)],['milk',D => D.milk >= 100],['no extras',D => !Object.keys(D.ex).length]]},
  {id:'icedlatte', name:'Iced Matcha Latte', era:'classic', hint:'matcha, cold milk and ice', checks:[['iced',D => D.mode === 'iced' && D.ice >= 2],['milk',D => D.milk >= 120],['plain',D => !D.pumpsTotal && !Object.keys(D.ex).length && D.foamD < .3]]},
  {id:'hotlatte', name:'Hot Matcha Latte', era:'classic', hint:'matcha and steamed milk', checks:[['hot',D => D.mode === 'hot'],['milk',D => D.milk >= 150],['plain',D => !D.pumpsTotal && !Object.keys(D.ex).length && D.foamD < .3]]},
@@ -162,8 +184,9 @@ function matchRecipe(D){
   for(const r of RECIPES){ const fails = r.checks.filter(([,f]) => !f(D)); if(r.checks[0][1](D) && fails.length === 1 && !best) best = `${r.name} ${(typeof G !== 'undefined' && G && G.lang === 'vi') ? 'cần' : 'needs'} ${fails[0][0]}`; }
   return {recipe:null, hint:best};
 }
-const REAL_SETS = {traditional:['usucha','koicha'], classic:['hotlatte','icedlatte','sweetlatte','shot'], trend:['dirty','tonic','strawberry','ube','earlgrey','honeycin','cloud','coconut','dubai']};
-const SET_BONUS = {traditional:2, classic:3, trend:6};
+const REAL_SETS = {traditional:['usucha','koicha'], classic:['hotlatte','icedlatte','sweetlatte','shot'], trend:['dirty','tonic','strawberry','ube','earlgrey','honeycin','cloud','coconut','dubai'],
+  cafe:['watermelon','mangotonic','lemonade','orange','yuzuginger','float','oreo','frappe','bobalatte','brownsugar','mango','blueberry','sesame','hojicha','lavender','banana','oatlatte','pistachio']};
+const SET_BONUS = {traditional:2, classic:3, trend:6, cafe:12};
 
 /* ---------- naming ---------- */
 function drinkName(D, rec, lang){
@@ -199,7 +222,7 @@ function flavor(D){
   const syrSweet = Object.entries(D.pumps).reduce((a,[id,n]) => a+n*syrById(id).sweet, 0);
   const pt = Object.values(D.foamParts).reduce((a,b) => a+b, 0) || 1;
   const fSw = Object.entries(D.foamParts).reduce((a,[id,v]) => a+foamById(id).sweet*v/pt, 0), fCr = Object.entries(D.foamParts).reduce((a,[id,v]) => a+foamById(id).creamy*v/pt, 0);
-  const esp = ex(D,'espresso')/30, tonic = ex(D,'tonic')/100, purees = Object.entries(D.ex).filter(([id]) => /puree/.test(id)).reduce((a,[,v]) => a+v, 0)/15, sauces = (ex(D,'pistachiosauce')+ex(D,'chocsauce'))/10;
+  const esp = ex(D,'espresso')/30, tonic = ex(D,'tonic')/100 + (ex(D,'lemonade') + ex(D,'orangejuice') + ex(D,'watermelon'))/110, purees = Object.entries(D.ex).filter(([id]) => /puree/.test(id)).reduce((a,[,v]) => a+v, 0)/15, sauces = (ex(D,'pistachiosauce')+ex(D,'chocsauce'))/10;
   const traditional = D.onlyBase;
   const sweet = clamp(t.sweet*0.5*cN*(traditional ? .5 : 1) + share*aSw*1.6 + syrSweet*0.9 + f*fSw*2 + purees*0.8 + sauces*0.9 + tonic*0.8, 0, 10);
   const bitter = clamp(t.bitter*1.3*cN*(traditional ? .6 : 1) + D.bitterHot*3 + esp*2.2 + tonic*0.6 + (D.milkMl.nonfat ? .8*D.milkMl.nonfat/total : 0) - share*aCr*0.8 - Math.min(2.5, (syrSweet+purees)*0.35) + (D.lumps > 1 ? .5 : 0), 0, 10);
@@ -226,7 +249,7 @@ const FLAVOR_FAM = {
   'foam:cookiefoam':['caramel'], 'foam:cocofoam':['coconut'], 'foam:whitecfoam':['choc'], 'foam:chocfoam':['choc'],
   'top:cinnamonpow':['spice'], 'top:cocoa':['choc'], 'top:dust':['matcha'], 'top:coconut':['coconut'], 'top:sesame':['nutty','asian'], 'top:salt':['salty'], 'top:cookie':['caramel'], 'top:choccookie':['choc'],
   'top:strawdry':['berry'], 'top:pistachio':['nutty'], 'top:rosepetal':['floral'], 'top:bananachip':['tropical'], 'top:boba':['boba'],
-  'ex:espresso':['coffee'], 'ex:tonic':['tonic'], 'ex:coconutwater':['coconut'], 'ex:strawpuree':['berry'], 'ex:mangopuree':['tropical'], 'ex:blueberrypuree':['berry'], 'ex:bananapuree':['tropical'],
+  'ex:espresso':['coffee'], 'ex:tonic':['tonic'], 'ex:lemonade':['citrus'], 'ex:orangejuice':['citrus'], 'ex:watermelon':['tropical'], 'ex:sparkling':['tonic'], 'ex:coconutwater':['coconut'], 'ex:strawpuree':['berry'], 'ex:mangopuree':['tropical'], 'ex:blueberrypuree':['berry'], 'ex:bananapuree':['tropical'],
   'ex:pistachiosauce':['nutty'], 'ex:chocsauce':['choc'], 'milk:almond':['nutty'], 'milk:coconut':['coconut']
 };
 const FAM_BASE = {matcha:2, vanilla:2, honey:2, caramel:1.6, berry:2, floral:2, coconut:2, citrus:1.6, nutty:1.6, choc:1.1, spice:1.1, tea:1.6, asian:1.5, tropical:1.2, salty:1, boba:1.2, coffee:.5, tonic:.6};
@@ -988,7 +1011,7 @@ function openMenu(){
   const m = openModal(`${mhead('Menu')}<div style="display:flex;flex-direction:column;gap:8px">
     <button class="btn b-main" data-close>${t('Resume')}</button>
     <div class="row" style="flex-wrap:nowrap">${half('journal', t('Journal'))}${half('how', t('How to play'))}</div>
-    <div class="row" style="flex-wrap:nowrap">${half('full', t(isFull() ? 'Exit full screen' : 'Full screen'))}${half('lang', t('Language') + ': ' + (G.lang === 'vi' ? 'VI' : 'EN'))}</div>
+    <div class="row" style="flex-wrap:nowrap">${half('full', t(isFull() ? 'Zoom out' : 'Zoom in'))}${half('lang', t('Language') + ': ' + (G.lang === 'vi' ? 'VI' : 'EN'))}</div>
     <div class="row" style="flex-wrap:nowrap">${half('sound', `${t('Sound')}: ${t(G.sound ? 'On' : 'Off')}`)}${half('music', `${t('Music')}: ${t(G.music !== false ? 'On' : 'Off')}`)}</div>
     <div style="font-size:12px;opacity:.75;line-height:1.3">${IS_NATIVE ? t('Your progress saves automatically on this phone.') : t('Your progress saves automatically in this browser. Keep playing in the same browser and do not clear site data.')}</div>
     <button class="btn b-danger" data-a="new">${t('New game')}</button>
@@ -1186,7 +1209,7 @@ function openJournal(which = 'recipes'){
             ${ids.map(i => {
               const r = RECIPES.find(x => x.id === i);
               const ok = G.collection.includes(i);
-              return `<span class="chip ${ok ? 'on' : ''}" title="${esc(r.hint)}">${ok ? '\u2713 ' : '\u25CB '}${esc(r.name)}</span>`;
+              return `<span class="chip ${ok ? 'on' : ''}" data-rid="${ok ? i : ''}" style="${ok ? 'cursor:pointer' : ''}" title="${esc(r.hint)}">${ok ? '\u2713 ' : '\u25CB '}${esc(r.name)}</span>`;
             }).join('')}
           </div>
         `;
@@ -1229,6 +1252,7 @@ function openJournal(which = 'recipes'){
       }
     );
 
+    m.card.querySelectorAll('[data-rid]').forEach(c => { if(c.dataset.rid) c.onclick = () => { snd.click(); openRealCard(c.dataset.rid); }; });
     m.card.querySelectorAll('[data-a]').forEach(b =>
       b.onclick = () => {
         snd.click();
@@ -1416,6 +1440,7 @@ function firstTime(i){
 /* ---------- full screen and exit full screen, any time ---------- */
 const FS_IN = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';
 const FS_OUT = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg>';
+const IN_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const fsRoot = document.documentElement;
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const canFull = () => !!(fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen);
@@ -1430,7 +1455,7 @@ function toggleFull(){
 }
 function syncFull(){
   const b = $('bFull'); if(!b) return; const f = isFull();
-  b.innerHTML = f ? FS_OUT : FS_IN; b.setAttribute('aria-label', t(f ? 'Exit full screen' : 'Full screen')); b.title = t(f ? 'Exit full screen' : 'Full screen');
+  b.innerHTML = f ? FS_OUT : FS_IN; b.setAttribute('aria-label', t(f ? 'Zoom out' : 'Zoom in')); b.title = t(f ? 'Zoom out' : 'Zoom in'); b.dataset.tip = t(f ? 'Zoom out' : 'Zoom in'); b.hidden = IN_APP;
 }
 function onFull(){
   syncFull(); fit(); setTimeout(fit, 250);
@@ -1597,18 +1622,18 @@ const CUPS = {
   latte:{g:{top:255,bot:395,xlT:332,xrT:468,xlB:354,xrB:446,inTop:263,cap:300}}
 };
 const CUP_HANDLE = {mug:'M455 278Q496 278 496 322Q496 364 452 364', latte:'M464 282Q502 280 500 320Q498 356 460 354'};
-const isWhip = id => /whip/.test(id || '');
+const isWhip = id => /whip|serve/.test(id || '');
 const domFoam = gl => Object.entries((gl && gl.foamParts) || {}).sort((a, b) => b[1]-a[1]).map(x => x[0])[0] || '';
 function cupOf(mode, recipeId, name, whip){
   const n = String(name || '').toLowerCase();
   if(mode === 'hot'){
-    if(['usucha','koicha','shot'].includes(recipeId) || /usucha|koicha|ceremon|shot|thin tea|thick tea/.test(n)) return 'bowl';
-    if(['hotlatte','sweetlatte','earlgrey','honeycin'].includes(recipeId) || /latte|earl grey|honey/.test(n)) return 'latte';
+    if(['usucha','koicha','shot','yuzuginger'].includes(recipeId) || /usucha|koicha|ceremon|shot|thin tea|thick tea|yuzu/.test(n)) return 'bowl';
+    if(['hotlatte','sweetlatte','earlgrey','honeycin','hojicha','oatlatte','brownsugar','mango','blueberry','sesame','lavender','banana','pistachio'].includes(recipeId) || /latte|earl grey|honey/.test(n)) return 'latte';
     return 'mug';
   }
-  if(whip) return 'dome';
-  if(['strawberry','ube','tonic','dubai','dirty'].includes(recipeId) || /strawberry|ube|tonic|dubai|dirty|layer/.test(n)) return 'slim';
-  if(['cloud','coconut'].includes(recipeId) || /cloud|coconut|jar/.test(n)) return 'jar';
+  if(whip || ['frappe','float','oreo'].includes(recipeId)) return 'dome';
+  if(['strawberry','ube','tonic','dubai','dirty','mangotonic','watermelon','mango','blueberry','sesame','bobalatte','brownsugar','lavender','banana','hojicha'].includes(recipeId) || /strawberry|ube|tonic|dubai|dirty|layer|watermelon|mango|blueberry|boba/.test(n)) return 'slim';
+  if(['cloud','coconut','lemonade','orange'].includes(recipeId) || /cloud|coconut|jar|lemonade|orange/.test(n)) return 'jar';
   return 'glass';
 }
 const cupD = name => {
@@ -1636,6 +1661,110 @@ function whipArt(ft, xl, xr, depth, color){
   const tipY = ft - h*.96 - 6;
   out += `<path d="M${(cx-7).toFixed(1)} ${(tipY+9).toFixed(1)}Q${(cx-2).toFixed(1)} ${(tipY-12).toFixed(1)} ${(cx+4).toFixed(1)} ${(tipY-4).toFixed(1)}Q${(cx+10).toFixed(1)} ${(tipY+4).toFixed(1)} ${(cx+6).toFixed(1)} ${(tipY+10).toFixed(1)}Z" fill="${color}" stroke="${dk}" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="${(cx-w*.18).toFixed(1)}" cy="${(ft-h*.32).toFixed(1)}" rx="${(w*.1).toFixed(1)}" ry="2.6" fill="${lt}" opacity=".85"/>`;
   return out;
+}
+/* ---------- real drinks: the finished menu version ---------- */
+const MG = '#78B143', ML = '#FBF6EA';
+const SHOW = {   /* layers bottom to top [color, share]; foam [color, whipped?, depth]; garnish list; menu price */
+  usucha:{L:[[MG,1]], price:3.5, desc:'Whisked thin tea: just matcha and hot water, silky and bright.'},
+  koicha:{L:[['#5E9A31',1]], price:5, desc:'Thick, glossy ceremonial tea. Rich, sweet and deep green.'},
+  shot:{L:[['#5E9A31',1]], price:3, desc:'A small, strong concentrate of whisked matcha.'},
+  hotlatte:{L:[[ML,.7],[MG,.3]], garn:['dust'], price:5, desc:'Steamed milk and whisked matcha. Warm and cozy.'},
+  icedlatte:{L:[[ML,.62],[MG,.38]], ice:4, price:5, desc:'Cold milk over ice with whisked matcha poured on top.'},
+  sweetlatte:{L:[['#EBC252',.12],[ML,.5],[MG,.38]], ice:2, price:5.5, desc:'A matcha latte with one sweet syrup.'},
+  dirty:{L:[[ML,.5],[MG,.28],['#4A3226',.22]], ice:3, price:6, desc:'Matcha latte with a shot of espresso floating on top.'},
+  tonic:{L:[['#E9F2F4',.62],[MG,.38]], ice:5, garn:['lemon'], price:6, desc:'Whisked matcha over bubbly tonic and ice. Bright and zingy.'},
+  strawberry:{L:[['#F0657A',.2],[ML,.5],[MG,.3]], ice:3, foam:['#F8C9D2',1,.55], garn:['strawberry'], price:7.5, desc:'In-house strawberry puree, cold milk and matcha, finished with strawberry cream.'},
+  ube:{L:[['#B9A0D8',.2],[ML,.48],[MG,.32]], ice:3, foam:['#D9C3EE',0,.5], price:7.5, desc:'Purple yam syrup, milk and matcha under ube cold foam.'},
+  earlgrey:{L:[['#B9A98E',.18],[ML,.5],[MG,.32]], ice:3, foam:['#E2D8C4',0,.5], garn:['petal'], price:7, desc:'Bergamot Earl Grey with matcha and a soft Earl Grey cream.'},
+  honeycin:{L:[['#EBC252',.14],[ML,.52],[MG,.34]], ice:3, garn:['cinnamon','dust'], price:6.5, desc:'Golden honey, milk and matcha with a cinnamon stick.'},
+  cloud:{L:[[ML,.5],[MG,.5]], ice:3, foam:['#FFFDF6',1,.9], garn:['dust'], price:7, desc:'A floating cloud of cream on top of iced matcha.'},
+  coconut:{L:[['#F4F1E8',.55],[MG,.45]], ice:3, garn:['coconut'], price:7, desc:'Coconut milk or water with matcha and toasted coconut.'},
+  dubai:{L:[['#5A3A2A',.1],['#A9C97B',.14],[ML,.42],[MG,.34]], ice:3, foam:['#9A6B4F',1,.6], garn:['pistachio','drizzle'], price:9.5, desc:'Pistachio sauce, matcha and chocolate cream, finished with crushed pistachio.'},
+  watermelon:{L:[['#F0657A',.36],['#EAF4F6',.26],[MG,.38]], ice:4, garn:['wmelon'], price:7.5, desc:'Fresh watermelon juice and sparkling water, topped with matcha.'},
+  mangotonic:{L:[['#F6B64A',.24],['#E9F2F4',.4],[MG,.36]], ice:5, garn:['orange'], price:7.5, desc:'Mango, tonic and matcha. Tropical and fizzy.'},
+  lemonade:{L:[['#F6E58A',.62],[MG,.38]], ice:5, garn:['lemon'], price:6, desc:'Tart lemonade over ice with matcha swirling on top.'},
+  orange:{L:[['#F5A53B',.62],[MG,.38]], ice:5, garn:['orange'], price:6, desc:'Fresh orange juice and ice with a matcha float.'},
+  yuzuginger:{L:[['#F2DE7A',1]], garn:['dust'], price:6, desc:'A hot tea with yuzu, ginger honey and matcha. Bright and warming.'},
+  float:{L:[[ML,.5],[MG,.5]], ice:3, foam:['#FFF4D6',1,.95], garn:['wafer','dust'], price:8.5, desc:'A scoop of soft-serve floating on iced matcha.'},
+  oreo:{L:[['#5A3A2A',.1],[ML,.52],[MG,.38]], ice:3, foam:['#FFFDF6',1,.8], garn:['cookie'], price:8, desc:'Matcha latte with whipped cream and chocolate cookie crumbs.'},
+  frappe:{L:[['#B5D98A',1]], ice:0, foam:['#FFFDF6',1,.9], garn:['dust'], price:7.5, desc:'Icy blended matcha with a tall swirl of whipped cream.'},
+  bobalatte:{L:[['#6E4E3A',.2],[ML,.46],[MG,.34]], ice:2, garn:['boba'], price:7.5, desc:'Brown sugar syrup, boba pearls, milk and matcha.'},
+  brownsugar:{L:[['#8A5A3A',.18],[ML,.5],[MG,.32]], ice:3, price:7, desc:'Brown sugar streaks, cold milk and cold-whisked matcha.'},
+  mango:{L:[['#F6B64A',.24],[ML,.44],[MG,.32]], ice:3, garn:['mango'], price:7.5, desc:'Cold-whisked matcha with in-house mango puree.'},
+  blueberry:{L:[['#6C6FD0',.22],[ML,.46],[MG,.32]], ice:3, garn:['blueberry'], price:7.5, desc:'Homemade blueberry puree, milk and matcha.'},
+  sesame:{L:[['#6E6A66',.24],[ML,.44],[MG,.32]], ice:3, garn:['sesameseed'], price:7.5, desc:'Roasted black sesame, milk and matcha.'},
+  hojicha:{L:[['#A67B5B',.24],[ML,.44],[MG,.32]], ice:3, price:7, desc:'Roasty hojicha with milk and matcha.'},
+  lavender:{L:[['#CDB8E6',.22],[ML,.46],[MG,.32]], ice:3, garn:['petal'], price:7, desc:'Soft floral lavender, milk and matcha.'},
+  banana:{L:[['#F4E08A',.24],[ML,.44],[MG,.32]], ice:3, foam:['#FFFDF6',1,.5], garn:['bananachip'], price:7.5, desc:'Creamy banana, milk and matcha with a crunchy banana chip.'},
+  oatlatte:{L:[['#EADFC8',.6],[MG,.4]], ice:3, price:5.75, desc:'Plain matcha with creamy oat milk.'},
+  pistachio:{L:[['#A9C97B',.2],[ML,.46],[MG,.34]], ice:3, garn:['pistachio'], price:8, desc:'Nutty pistachio, milk and matcha with crushed pistachio.'}
+};
+const lerpHex = (a, b, t) => mixHex(a, b, t);
+function garnArt(kind, g, cx, y0, h){   /* little decorations: on the rim, on top, or inside the glass */
+  const R = g.xrT - 4;
+  switch(kind){
+    case 'lemon': case 'orange': { const c = kind === 'lemon' ? ['#F9E27D','#F4D24E','#D1A02A'] : ['#F7A844','#F58B2B','#D9822B'];
+      return `<g transform="translate(${R} ${g.top-2}) rotate(-12)"><path d="M-20 0A20 20 0 1 1 20 0A20 20 0 1 1 -20 0Z" fill="${c[1]}" stroke="${c[2]}" stroke-width="2.5"/><circle r="14.5" fill="${c[0]}"/><path d="M0 -14V14M-14 0H14M-10 -10L10 10M10 -10L-10 10" stroke="#fff" stroke-width="1.6" opacity=".85"/><path d="M-20 0H-4" stroke="${c[2]}" stroke-width="2.5" opacity="0"/></g>`; }
+    case 'strawberry': return `<g transform="translate(${cx+22} ${y0-h*.7-8})"><path d="M0 12C-16 0 -13 -13 -4 -11Q0 -10 0 -7Q0 -10 4 -11C13 -13 16 0 0 12Z" fill="#E5465B" stroke="#B3293F" stroke-width="2"/><path d="M-6 -11L0 -17L6 -11Z" fill="#6BA343" stroke="#4E7F2F" stroke-width="1.5" stroke-linejoin="round"/><g fill="#FFE3A8"><circle cx="-5" cy="-2" r="1.2"/><circle cx="4" cy="-3" r="1.2"/><circle cx="0" cy="3" r="1.2"/><circle cx="-3" cy="7" r="1"/></g></g>`;
+    case 'blueberry': return `<g transform="translate(${cx} ${y0-4})" stroke="#3A3F9C" stroke-width="1.6"><circle cx="-16" cy="-2" r="7.5" fill="#5560C8"/><circle cx="-2" cy="-9" r="8" fill="#5A66D4"/><circle cx="13" cy="-3" r="7.5" fill="#4C57BD"/><g fill="#2D3180" stroke="none"><circle cx="-16" cy="-4" r="1.6"/><circle cx="-2" cy="-11" r="1.6"/><circle cx="13" cy="-5" r="1.6"/></g></g>`;
+    case 'mango': return `<g transform="translate(${cx} ${y0-4})" stroke="#D98A1E" stroke-width="1.6"><rect x="-20" y="-12" width="14" height="14" rx="3" fill="#FFC857" transform="rotate(-12 -13 -5)"/><rect x="-2" y="-16" width="14" height="14" rx="3" fill="#FFB938" transform="rotate(8 5 -9)"/><rect x="12" y="-8" width="12" height="12" rx="3" fill="#FFC857" transform="rotate(20 18 -2)"/></g>`;
+    case 'boba': { let o = ''; const pts = [[-22,0],[-9,-3],[6,0],[20,-3],[-15,-12],[0,-11],[14,-12],[-6,-21],[8,-21]]; pts.forEach(([x,y], i) => o += `<circle cx="${cx+x}" cy="${388+y}" r="6.2" fill="#3A2A22" stroke="#241812" stroke-width="1"/><circle cx="${cx+x-2}" cy="${388+y-2}" r="1.6" fill="#8A6A58"/>`); return o; }
+    case 'cookie': { let o = ''; [[-22,-4,'#4A3226'],[-8,-9,'#6B4A38'],[8,-7,'#4A3226'],[22,-3,'#6B4A38'],[-1,-2,'#8A5A3A']].forEach(([x,y,c], i) => o += `<rect x="${cx+x-4}" y="${y0-h*.5+y-3}" width="${7+i%2*2}" height="${5+i%3}" rx="1.8" fill="${c}" transform="rotate(${i*23-30} ${cx+x} ${y0-h*.5+y})"/>`); return o; }
+    case 'dust': { let o = ''; for(let i = 0; i < 16; i++){ const x = cx - 26 + (i*37)%52, y = y0 - h*.55 + ((i*53)%14) - 7; o += `<circle cx="${x}" cy="${y}" r="${1.2 + (i%3)*.5}" fill="#5E9A31" opacity=".85"/>`; } return o; }
+    case 'gold': return `<g fill="#F7DE6A" stroke="#C9A227" stroke-width=".8"><path d="M${cx-10} ${y0-h*.6}l4 -3 3 4z"/><path d="M${cx+8} ${y0-h*.4}l3 -4 4 3z"/></g>`;
+    case 'cinnamon': return `<g transform="translate(${cx+14} ${g.top-28}) rotate(18)"><rect x="-5" y="-30" width="10" height="64" rx="5" fill="#A8673A" stroke="#7B4A27" stroke-width="2"/><path d="M-1 -26V28" stroke="#7B4A27" stroke-width="1.4" opacity=".6"/></g>`;
+    case 'petal': return `<g stroke="#8A6F5A" stroke-width="1.3"><circle cx="${cx-14}" cy="${y0-h*.55}" r="6" fill="#F4B6C8"/><circle cx="${cx+4}" cy="${y0-h*.7}" r="6.5" fill="#CDB8E6"/><circle cx="${cx+18}" cy="${y0-h*.5}" r="5.5" fill="#F4B6C8"/><circle cx="${cx+4}" cy="${y0-h*.7}" r="2" fill="#F7DE6A" stroke="none"/></g>`;
+    case 'wmelon': return `<g transform="translate(${R-2} ${g.top-1}) rotate(-16)"><path d="M-22 0A22 22 0 0 0 22 0Z" fill="#F0657A" stroke="#6BA343" stroke-width="4" stroke-linejoin="round"/><g fill="#3A2A22"><ellipse cx="-9" cy="8" rx="1.6" ry="2.6"/><ellipse cx="2" cy="12" rx="1.6" ry="2.6"/><ellipse cx="11" cy="7" rx="1.6" ry="2.6"/></g></g>`;
+    case 'wafer': return `<g transform="translate(${cx+20} ${y0-h*.9}) rotate(24)"><rect x="-6" y="-30" width="12" height="54" rx="2" fill="#E2B96E" stroke="#B88A3E" stroke-width="2"/><path d="M-6 -20H6M-6 -8H6M-6 4H6M-6 16H6" stroke="#B88A3E" stroke-width="1.2" opacity=".7"/></g>`;
+    case 'pistachio': { let o = ''; for(let i = 0; i < 10; i++){ o += `<rect x="${cx-24+(i*31)%48}" y="${y0-h*.55+((i*19)%12)-6}" width="5" height="4" rx="1.5" fill="${i%2 ? '#9CC66A' : '#7DAE4A'}"/>`; } return o; }
+    case 'drizzle': return `<path d="M${cx-24} ${y0-h*.4}q8 -10 16 0t16 0t16 0" fill="none" stroke="#5A3A2A" stroke-width="3" stroke-linecap="round"/>`;
+    case 'coconut': { let o = ''; for(let i = 0; i < 12; i++){ o += `<rect x="${cx-26+(i*29)%52}" y="${g.top-3+((i*17)%6)}" width="6" height="2.6" rx="1.3" fill="#FFFDF2" stroke="#E2D6BC" stroke-width=".6" transform="rotate(${i*31} ${cx-26+(i*29)%52} ${g.top})"/>`; } return o; }
+    case 'sesameseed': { let o = ''; for(let i = 0; i < 14; i++){ o += `<ellipse cx="${cx-26+(i*37)%52}" cy="${y0-3+((i*23)%7)}" rx="1.8" ry="1.1" fill="#2E2A28"/>`; } return o; }
+    case 'bananachip': return `<g transform="translate(${cx+12} ${y0-h*.8})" stroke="#C9A227" stroke-width="1.6"><circle r="9" fill="#F4D96A"/><circle r="3" fill="#E6C34A" stroke="none"/></g>`;
+  }
+  return '';
+}
+/* rim and top decorations used on the live cup in Build and Serve (inside-the-glass items are only in the menu card) */
+const RIM_GARN = {tonic:['lemon'], lemonade:['lemon'], orange:['orange'], mangotonic:['orange'], watermelon:['wmelon'], honeycin:['cinnamon'], float:['wafer'], earlgrey:['petal'], lavender:['petal'], strawberry:['strawberry'], mango:['mango'], blueberry:['blueberry'], oreo:['cookie'], banana:['bananachip'], dubai:['pistachio','drizzle'], coconut:['coconut']};
+function rimGarn(id, g, ft, depth){ const list = RIM_GARN[id]; if(!list) return ''; const cx = (g.xlT+g.xrT)/2, h = 14 + clamp(depth || 0, 0, 1)*46; return list.map(k => garnArt(k, g, cx, ft, h)).join(''); }
+function showArt(id, mode){
+  const sp = SHOW[id] || SHOW.icedlatte, whip = !!(sp.foam && sp.foam[1]), style = cupOf(mode, id, '', whip), g = CUPS[style].g, FL = 396;
+  const y0 = g.inTop + (sp.foam ? 22 : 12), hh = FL - y0, xl = y => g.xlT + (g.xlB-g.xlT)*(y-g.top)/(FL-g.top), xr = y => g.xrT + (g.xrB-g.xrT)*(y-g.top)/(FL-g.top);
+  let defs = '', rects = '', y = FL;
+  sp.L.forEach(([c, sh], i) => { const hgt = hh*sh; y -= hgt; rects += `<rect x="290" y="${y.toFixed(1)}" width="220" height="${(hgt+1).toFixed(1)}" fill="${c}"/>`; if(i < sp.L.length-1){ const up = sp.L[i+1][0]; defs += `<linearGradient id="sg${i}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${up}"/></linearGradient>`; rects += `<rect x="290" y="${(y-7).toFixed(1)}" width="220" height="14" fill="url(#sg${i})" opacity=".9"/>`; } });
+  let ice = ''; for(let i = 0; i < (sp.ice || 0); i++){ const ix = 372 + ((i*37)%52) - 10, iy = y0 + 12 + ((i*29)%50), r = 8 + (i%3); ice += `<rect x="${ix}" y="${iy}" width="${r*2}" height="${r*2}" rx="4" fill="rgba(235,248,252,.55)" stroke="rgba(255,255,255,.9)" stroke-width="1.6" transform="rotate(${i*17-20} ${ix+r} ${iy+r})"/>`; }
+  const surf = `<ellipse cx="400" cy="${y0}" rx="${(xr(y0)-xl(y0))/2}" ry="5.5" fill="rgba(255,255,255,.3)"/>`;
+  const foam = sp.foam ? (sp.foam[1] ? foamArt(y0-6, xl(y0)+2, xr(y0)-2, 6, sp.foam[0]) : foamArt(y0-sp.foam[2]*20, xl(y0), xr(y0), sp.foam[2]*20, sp.foam[0])) : '';
+  const wh = sp.foam && sp.foam[1] ? whipArt(y0-6, xl(y0)+4, xr(y0)-4, sp.foam[2], sp.foam[0]) : '';
+  const h = 14 + (sp.foam ? sp.foam[2] : 0)*46, gx = (g.xlT+g.xrT)/2;
+  const inside = (sp.garn || []).filter(k => k === 'boba').map(k => garnArt(k, g, gx, y0, h)).join(''), outside = (sp.garn || []).filter(k => k !== 'boba').map(k => garnArt(k, g, gx, y0 - (sp.foam ? 6 : 0), h)).join('');
+  const hot = mode === 'hot', straw = hot || style === 'bowl' ? '' : '<path d="M432 392L452 150" stroke="#F4A6BE" stroke-width="9" stroke-linecap="round" opacity=".95"/><path d="M432 392L452 150" stroke="#fff" stroke-width="3" stroke-dasharray="7 11" stroke-linecap="round" opacity=".7"/>';
+  return `<svg viewBox="290 120 220 300" width="100%" height="100%" fill="none" stroke="#8A6F5A" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+    <defs>${defs}<clipPath id="shc"><path d="${cupD(style)}Z"/></clipPath><linearGradient id="shg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient></defs>
+    <ellipse cx="400" cy="406" rx="70" ry="8" fill="rgba(74,59,47,.18)" stroke="none"/>${cupBack(style)}
+    <path d="${cupD(style)}Z" fill="rgba(255,255,255,.55)" stroke="none"/>
+    <g clip-path="url(#shc)" stroke="none">${rects}${surf}${ice}${inside}${sp.foam && !sp.foam[1] ? foam : (whip ? foamArt(y0-6, xl(y0)+2, xr(y0)-2, 6, sp.foam[0]) : '')}</g>
+    ${CUP_HANDLE[style] ? `<path d="${CUP_HANDLE[style]}" stroke-width="8"/>` : ''}${straw}
+    <path d="${cupD(style)}Z" fill="url(#shg)" stroke="none"/><path d="${cupD(style)}" fill="none"/>${wh}${outside}${cupFront(style, whip)}
+    <g stroke="none">${shineArt(mode, 'love')}</g>${hot ? steamArt('hot') : ''}
+  </svg>`;
+}
+const REAL_TAGS = {traditional:'Traditional', classic:'Classic', trend:'Trending', cafe:'Cafe menu'};
+function openRealCard(id, o = {}){
+  const r = RECIPES.find(x => x.id === id); if(!r) return;
+  const sp = SHOW[id] || SHOW.icedlatte, hot = ['usucha','koicha','shot','hotlatte','yuzuginger','hojicha'].includes(id) || (o.mode === 'hot'), mode = o.mode || (hot ? 'hot' : 'iced');
+  const isNew = !G.collection.includes(id), nm = r.styled ? drinkName({mode, onlyBase:false, pumps:{}, milkMl:{}, foamD:0, foamParts:{}, tops:{}, milk:100}, r) : r.name;
+  const made = o.made ? `<div class="rmade"><b>${t('Made with')}</b> ${esc(o.made)}</div>` : '';
+  const m = openModal(`<div class="rcard"><div class="rban">${isNew ? '\u2605 ' + t('New real drink!') + ' \u2605' : '\u2605 ' + t('Real drink!') + ' \u2605'}</div>
+    <div class="rbody"><div class="rart"><div class="rglow"></div>${showArt(id, mode)}</div>
+    <div class="rinfo"><div class="rtag">${t(REAL_TAGS[r.era] || 'Menu')}</div><div class="rname">${esc(nm)}</div>
+      <p class="rdesc">${esc(t(sp.desc))}</p>${made}
+      <div class="rprice">${t('Menu price')} <b>${money(sp.price)}</b></div>
+      <div class="row" style="gap:8px;margin-top:8px">${o.fromBuild ? `<button class="btn" data-close>${t('Keep building')}</button><button class="btn b-main" id="rServe">${t('Serve it')} &rarr;</button>` : `<button class="btn b-main" data-close>${t('Close')}</button>`}</div>
+    </div></div></div>`, {w:560});
+  m.el.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { snd.click(); m.close(); });
+  const sv = m.el.querySelector('#rServe'); if(sv) sv.onclick = () => { snd.click(); m.close(); const b = $('bMain'); if(b && !b.disabled) b.click(); };
+  snd.ding(); const fx = $('fx'); if(fx) for(let i = 0; i < 10; i++){ const e = document.createElement('div'); e.className = 'rfx'; e.innerHTML = '<svg width="22" height="22" viewBox="-12 -12 24 24"><path d="M0 -10l2.8 6.6 7 .6-5.3 4.6 1.6 7-6.1-3.7-6.1 3.7 1.6-7-5.3-4.6 7-.6z" fill="#F7DE6A" stroke="#C9A227" stroke-width="1.3"/></svg>'; e.style.left = (60 + Math.random()*680) + 'px'; e.style.top = (260 + Math.random()*160) + 'px'; e.style.animationDelay = (i*110) + 'ms'; e.style.zIndex = 50; fx.appendChild(e); setTimeout(() => e.remove(), 2800); }
 }
 /* ---------- language: data lists follow G.lang, so every .name/.tag/.line shows the right words ---------- */
 const EN_LINES = {};
@@ -2251,7 +2380,7 @@ const BUILD = (() => {
   const pendingAll = () => G.staff ? 0 : G.cost.bowl + G.cost.whisk + G.cost.glass;
   const share = () => GL.base ? GL.poured/GL.base : 0;
   const glassCost = () => G.staff ? 0 : G.cost.glass + (G.cost.bowl + G.cost.whisk)*share();
-  let curEv = null;
+  let curEv = null, cardT = null; const shownCards = new Set();
   const cupStyle = () => cupOf(GL.mode, curEv && curEv.recipe && curEv.recipe.id, curEv && curEv.name, isWhip(domFoam(GL)));
   const geo = () => CUPS[cupStyle()].g;
   const innerX = (g, y) => { const t = (y-g.top)/(g.bot-g.top); return [g.xlT + (g.xlB-g.xlT)*t + 4, g.xrT + (g.xrB-g.xrT)*t - 4]; };
@@ -2289,7 +2418,7 @@ const BUILD = (() => {
     const style = cupStyle(), g = geo(), mug = GL.mode === 'hot', whip = isWhip(domFoam(GL));
     $('gfill').setAttribute('d', cupD(style) + 'Z'); $('gout').setAttribute('d', cupD(style));
     $('rim').setAttribute('cy', g.top); $('rim').setAttribute('rx', (g.xrT-g.xlT)/2); $('handle').setAttribute('d', CUP_HANDLE[style] || ''); $('handle').setAttribute('opacity', CUP_HANDLE[style] ? 1 : 0);
-    $('cupBack').innerHTML = cupBack(style); $('cupFront').innerHTML = cupFront(style, whip);
+    $('cupBack').innerHTML = cupBack(style); $('cupFront').innerHTML = cupFront(style, whip) + rimGarn(curEv && curEv.recipe && curEv.recipe.id, g, g.top, GL.foamDepth);
     const y1 = g.inTop-48, a = innerX(g, y1), b = innerX(g, FLOOR); $('gpoly').setAttribute('points', `${a[0]},${y1} ${a[1]},${y1} ${b[1]},${FLOOR} ${b[0]},${FLOOR}`);
     $('arect').setAttribute('height', Math.max(1, g.top - 100));
     const vol = usedMl(), H = FLOOR-g.inTop, ml = liquidMl(), k = ml > 0 ? vol/ml : 1; let y = FLOOR, out = '', seams = '';
@@ -2337,6 +2466,11 @@ const BUILD = (() => {
   /* ----- render ----- */
   function render(){
     const D = GL.poured > 1 ? describe(GL, W, tinR) : null, ev = D ? evaluate(D) : null; curEv = ev;
+    clearTimeout(cardT);
+    if(ev && ev.recipe && !shownCards.has(ev.recipe.id)){
+      const rid = ev.recipe.id, mk = Object.entries(D.milkMl).sort((a,b) => b[1]-a[1])[0], made = [mk ? milkById(mk[0]).short : '', ...Object.entries(D.pumps).map(([i]) => syrById(i).name), ...Object.keys(D.ex).map(i => (EXTRAS.find(x => x.id === i) || {short:i}).short), ...(D.foamD > .1 ? [foamById(Object.entries(D.foamParts).sort((a,b) => b[1]-a[1])[0][0]).short] : []), ...Object.keys(D.tops).map(i => topById(i).short)].filter(Boolean).slice(0, 6).join(', ');
+      cardT = setTimeout(() => { if(!curEv || !curEv.recipe || curEv.recipe.id !== rid || TOUR || shownCards.has(rid) || document.querySelector('.modal')) return; shownCards.add(rid); openRealCard(rid, {fromBuild:true, mode:GL.mode, made}); }, 1300);
+    }
     const top = drawGlass();
     const [mArt, msx, msy] = milkArt(mk()); $('iMilk').innerHTML = mArt; ITEMS.milk.sx = msx; ITEMS.milk.sy = msy;
     $('iSyr').innerHTML = pumpArt(sy().color); $('iFoam').innerHTML = cupArt(fm().color); $('iTop').innerHTML = jarArt(tp().color); $('iIce').innerHTML = iceArt; $('iBowl').innerHTML = bowlArt();
@@ -2507,7 +2641,7 @@ const SERVE = (() => {
       <ellipse cx="400" cy="404" rx="64" ry="7" fill="rgba(74,59,47,.16)" stroke="none"/>${cupBack(style)}<path d="${fill}" fill="url(#glassGrad)" stroke="none"/>
       <g clip-path="url(#dclip)" stroke="none">${lay}${ml > 0 ? `<rect x="300" y="${top.toFixed(1)}" width="200" height="${(FLOOR-top).toFixed(1)}" fill="url(#depthGrad)"/>${seams}<ellipse cx="400" cy="${top.toFixed(1)}" rx="${((b[1]-b[0])/2 + 8).toFixed(1)}" ry="5.5" fill="rgba(255,255,255,.3)"/><ellipse cx="392" cy="${(top+.5).toFixed(1)}" rx="${((b[1]-b[0])/5).toFixed(1)}" ry="2" fill="rgba(255,255,255,.4)"/>` : ''}${ice}${foamSvg}<g opacity=".55">${straw}</g>${sp}</g>
       <g clip-path="url(#aboveRim)">${straw}</g>
-      <path d="${outline}"/><ellipse cx="400" cy="${g.top}" rx="${(g.xrT-g.xlT)/2}" ry="6" stroke-width="2"/>${CUP_HANDLE[style] ? `<path d="${CUP_HANDLE[style]}" stroke-width="8"/>` : ''}${whipSvg}${cupFront(style, whip)}<g stroke="none">${shineArt(d.mode, sipped ? mood : 'happy')}</g>${steamArt(d.mode)}</svg>`;
+      <path d="${outline}"/><ellipse cx="400" cy="${g.top}" rx="${(g.xrT-g.xlT)/2}" ry="6" stroke-width="2"/>${CUP_HANDLE[style] ? `<path d="${CUP_HANDLE[style]}" stroke-width="8"/>` : ''}${whipSvg}${cupFront(style, whip)}${rimGarn(d.real, g, g.top, d.foam && d.foam.d)}<g stroke="none">${shineArt(d.mode, sipped ? mood : 'happy')}</g>${steamArt(d.mode)}</svg>`;
   }
   function sceneSVG(){
     const c = cust(); let ch;
