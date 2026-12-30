@@ -1011,6 +1011,7 @@ function openMenu(){
   const m = openModal(`${mhead('Menu')}<div style="display:flex;flex-direction:column;gap:8px">
     <button class="btn b-main" data-close>${t('Resume')}</button>
     <div class="row" style="flex-wrap:nowrap">${half('journal', t('Journal'))}${half('how', t('How to play'))}</div>
+    <div class="row" style="flex-wrap:nowrap">${half('padm', t('Smaller game'))}${half('padp', t('Bigger game'))}</div>
     <div class="row" style="flex-wrap:nowrap">${half('full', t(isFull() ? 'Zoom out' : 'Zoom in'))}${half('lang', t('Language') + ': ' + (G.lang === 'vi' ? 'VI' : 'EN'))}</div>
     <div class="row" style="flex-wrap:nowrap">${half('sound', `${t('Sound')}: ${t(G.sound ? 'On' : 'Off')}`)}${half('music', `${t('Music')}: ${t(G.music !== false ? 'On' : 'Off')}`)}</div>
     <div style="font-size:12px;opacity:.75;line-height:1.3">${IS_NATIVE ? t('Your progress saves automatically on this phone.') : t('Your progress saves automatically in this browser. Keep playing in the same browser and do not clear site data.')}</div>
@@ -1023,6 +1024,7 @@ function openMenu(){
 
     if(a === 'journal'){ m.close(); openJournal(); }
     else if(a === 'how'){ m.close(); tourStart(PAGE); }
+      else if(a === 'padm' || a === 'padp'){ G.pad = Math.max(0, Math.min(56, (G.pad || 0) + (a === 'padm' ? 8 : -8))); persist(); applyPad(); toast(t('Screen margin') + ': ' + (G.pad / 8)); }
       else if(a === 'full'){ m.close(); toggleFull(); }
       else if(a === 'lang'){ m.close(); setLang(G.lang === 'vi' ? 'en' : 'vi'); }
     else if(a === 'lang'){ m.close(); setLang(G.lang === 'vi' ? 'en' : 'vi'); }
@@ -1440,6 +1442,7 @@ function firstTime(i){
 /* ---------- full screen and exit full screen, any time ---------- */
 const FS_IN = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';
 const FS_OUT = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#8A6F5A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4"/></svg>';
+function applyPad(){ document.documentElement.style.setProperty('--pad', ((G && G.pad) || 0) + 'px'); try{ fit(); }catch(e){} }
 const IN_APP = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
 const fsRoot = document.documentElement;
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -1867,6 +1870,7 @@ async function boot(){
   document.addEventListener('fullscreenchange', onFull); document.addEventListener('webkitfullscreenchange', onFull);
   try{ if(sessionStorage.getItem('mmFull') === '1' && canFull() && !isFull()) document.addEventListener('pointerup', () => { try{ (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen).call(fsRoot); }catch(e){} }, {once:true}); }catch(e){}
   document.body.insertAdjacentHTML('beforeend', '<div id="rotate" role="alert"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#8A6F5A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g class="rphone"><rect x="40" y="14" width="40" height="76" rx="9" fill="#FBF6EA"/><path d="M50 62a10 9 0 0 0 20 0z" fill="#FFFDF2"/><ellipse cx="60" cy="62" rx="10" ry="4" fill="#8FC77F"/><path d="M54 24h12" /></g><path d="M92 100Q108 96 108 80M102 84l6-4 4 7" stroke-width="3.5"/></svg><div class="rt1"></div><div class="rt2"></div></div>');
+  G.pad = G.pad || 0; applyPad();
   /* sizing follows the device: refit now, shortly after (phones report their size late) and on every change */
   const refit = () => { fit(); [60, 250, 700, 1500].forEach(ms => setTimeout(fit, ms)); };
   addEventListener('resize', fit); addEventListener('orientationchange', refit); addEventListener('load', refit); addEventListener('pageshow', refit);
@@ -1999,7 +2003,7 @@ const SCOOP = (() => {
     $('tinPrompt').style.display = b.docked && !locked() ? 'block' : 'none';
     $('fillbar').style.display = (b.docked || b.loaded) && !locked() ? 'block' : 'none'; $('fillin').style.width = Math.min(100, b.loaded/CAP*100) + '%';
     if(b.ticket.n !== 'regular') b.ticket = TICKETS[0];
-    $('ticket').innerHTML = `<div style="display:flex;gap:8px;align-items:center;height:100%"><div style="flex:0 0 38px;width:38px">${tinSketch(t, 36)}</div><div class="tfit" style="flex:1;min-width:0;max-height:68px;overflow:hidden;overflow-wrap:anywhere;line-height:1.15;font-size:13px"><b style="font-family:var(--head);font-size:1.2em;font-weight:400">${esc(t.name)}</b><br><span style="font-size:.92em">${esc(t.grade)}</span><br><b>${_t('Regular')}</b> · ${b.ticket.g.toFixed(1)} g</div></div>`;
+    $('ticket').innerHTML = `<div style="display:flex;gap:8px;align-items:center;height:100%"><div style="flex:0 0 30px;width:30px;height:34px;overflow:hidden;display:flex;align-items:center;justify-content:center">${tinSketch(t, 26)}</div><div class="tfit" style="flex:1;min-width:0;max-height:66px;overflow:hidden;overflow-wrap:anywhere;line-height:1.15;font-size:12.5px"><b style="font-family:var(--head);font-size:1.2em;font-weight:400">${esc(t.name)}</b><br><span style="font-size:.92em">${esc(t.grade)}</span><br><b>${_t('Regular')}</b> · ${b.ticket.g.toFixed(1)} g</div></div>`;
     setBar({main:{enabled:b.grams >= .5 || locked()}, over:{enabled:usedAny() || pendingAll() > 0}});
   }
 

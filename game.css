@@ -183,3 +183,9 @@ html,body{width:100%;height:100%;overscroll-behavior:none}
 body{position:fixed;inset:0;background-color:#E6EFD6;background-image:radial-gradient(rgba(143,199,127,.38) 2px,transparent 2.4px),radial-gradient(rgba(138,111,90,.10) 1.5px,transparent 2px);background-size:28px 28px,28px 28px;background-position:0 0,14px 14px}
 #stage{box-shadow:0 0 0 3px #8A6F5A,0 12px 32px rgba(74,59,47,.28)}
 #bFull{overflow:visible}
+
+/* ----- safe margins: phones keep clear of rounded corners, camera notches and system bars; the player can add more in Menu ----- */
+:root{--m-top:8px;--m-bot:8px;--m-x:8px}
+@media (max-height:520px){:root{--m-top:4px;--m-bot:4px;--m-x:6px}}
+@media (pointer:coarse){:root{--m-top:10px;--m-bot:10px;--m-x:22px}}
+body{padding:calc(var(--pad,0px) + max(var(--m-top),env(safe-area-inset-top))) calc(var(--pad,0px) + max(var(--m-x),env(safe-area-inset-right))) calc(var(--pad,0px) + max(var(--m-bot),env(safe-area-inset-bottom)) + var(--ad,0px)) calc(var(--pad,0px) + max(var(--m-x),env(safe-area-inset-left)))}

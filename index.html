@@ -57,6 +57,7 @@ mark{background:linear-gradient(transparent 58%,#F7DE6A 58%);color:inherit;paddi
 #getapp{height:34px;font-size:14px} #getapp[disabled]{opacity:.55;cursor:not-allowed}
 footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
 @media (max-width:560px){.steps{grid-template-columns:repeat(2,1fr)}.tips{grid-template-columns:1fr}.duo{grid-template-columns:1fr}.arrow{display:none}}
+@media (pointer:coarse){body{padding:max(12px,env(safe-area-inset-top)) max(22px,env(safe-area-inset-right)) calc(max(14px,env(safe-area-inset-bottom)) + var(--ad,0px)) max(22px,env(safe-area-inset-left))}}
 /* small phones, upright */
 @media (max-width:420px){#home{padding:14px 14px 12px;border-radius:16px}h1{font-size:30px}#tag{font-size:16px}#back{font-size:16px}.panel{font-size:14px}.panel svg{height:70px}.step{font-size:15px}.tip{font-size:13.5px}button.main{font-size:19px;padding:0 24px}#savebox{font-size:13.5px}#lang{height:32px;padding:0 8px}}
 /* phones turned sideways: short screens, so keep it compact */
@@ -103,7 +104,7 @@ footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
   </section>
 
   <section id="savebox"><h2 id="saveH"></h2><p id="saveP"></p><button class="b" id="getapp" disabled></button></section>
-  <footer><a href="privacy.html" id="priv"></a> · <span id="ver">v13</span></footer>
+  <footer><a href="privacy.html" id="priv"></a> · <span id="ver">v14</span></footer>
 </main>
 <script src="js/vietnamese-translations.js"></script>
 <script src="js/ads-config.js"></script>
