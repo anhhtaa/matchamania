@@ -12,30 +12,30 @@ ui: {
   'Back':'Quay lại', 'Next':'Tiếp', 'Start over':'Làm lại', 'Journal':'Nhật ký', 'Menu':'Menu', 'Close':'Đóng',
   'Resume':'Tiếp tục', 'How to play':'Cách chơi', 'Sound: On':'Âm thanh: Bật', 'Sound: Off':'Âm thanh: Tắt',
   'Save game to file':'Lưu game ra tệp', 'Load game from file':'Tải game từ tệp', 'New game':'Game mới', 'Language':'Ngôn ngữ',
-  'New game?':'Chơi mới?', 'Your journal, shop items and budget will be erased.':'Nhật ký, đồ trong cửa hàng và ngân sách sẽ bị xóa.',
+  'New game?':'Chơi game mới?', 'Your journal, shop items and budget will be erased.':'Nhật ký, đồ đã mua trong cửa hàng và ngân sách sẽ bị xóa.',
   'Keep playing':'Chơi tiếp', 'Erase':'Xóa',
-  '1 Scoop':'1 Múc bột', 'Scoop, sift':'Múc, rây', '2 Whisk':'2 Đánh trà', 'Zigzag fast':'Zigzag nhanh', '3 Build':'3 Pha chế', 'Pour, layer':'Rót, xếp lớp',
-  '4 Serve':'4 Thưởng thức', 'Sip, earn $':'Nhấp thử, nhận $', 'Waste costs money. Good drinks pay a bonus.':'Lãng phí sẽ mất tiền. Đồ uống ngon được thưởng.',
+  '1 Scoop':'1 Múc bột', 'Scoop, sift':'Múc, rây', '2 Whisk':'2 Đánh matcha', 'Zigzag fast':'Zigzag nhanh', '3 Build':'3 Pha chế', 'Pour, layer':'Rót, trang trí',
+  '4 Serve':'4 Phục vụ món', 'Sip, earn $':'Nhấp thử, nhận $', 'Waste costs money. Good drinks pay a bonus.':'Lãng phí sẽ tốn tiền. Đồ uống ngon sẽ được thưởng.',
   'Save file downloaded':'Đã tải tệp lưu', 'Game loaded':'Đã tải game', 'Fresh start.':'Bắt đầu lại.', 'Staff shift: free practice':'Ca nhân viên: luyện tập miễn phí',
-  'That is not a save file.':'Đây không phải tệp lưu.', 'That is not a Matcha Game save.':'Đây không phải tệp lưu của Matcha Game.', 'Save is from a newer version.':'Tệp lưu thuộc phiên bản mới hơn.',
+  'That is not a save file.':'Đây không phải tệp lưu.', 'That is not a Matcha Game save.':'Đây không phải tệp lưu của game.', 'Save is from a newer version.':'Tệp lưu thuộc phiên bản mới hơn.',
 
   /* journal */
-  'My drinks':'Đồ uống của tôi', 'Real drinks':'Đồ uống thật', 'Save file':'Tệp lưu', '{n} drinks':'{n} đồ uống',
-  'No drinks yet. Serve one and it appears here.':'Chưa có đồ uống nào. Hãy phục vụ một ly để nó hiện ở đây.', 'Real drink':'Đồ uống thật', 'set bonus':'thưởng bộ sưu tập',
+  'My drinks':'Đồ uống của tôi', 'Real drinks':'Đồ uống đặc biệt', 'Save file':'Tệp lưu', '{n} drinks':'{n} đồ uống',
+  'No drinks yet. Serve one and it appears here.':'Chưa có đồ uống nào. Hãy phục vụ một ly và nó sẽ được lưu ở đây.', 'Real drink':'Đồ uống đặc biệt', 'set bonus':'thưởng bộ sưu tập',
   'Traditional':'Truyền thống', 'Classic':'Cổ điển (quán cà phê)', 'Trend':'Đang thịnh hành', 'iced':'có đá', 'hot':'nóng',
   'Your game saves itself in this browser. To keep a copy or move to another device, save a file.':'Game tự lưu trong trình duyệt này. Muốn giữ bản sao hoặc chuyển sang thiết bị khác, hãy lưu ra tệp.',
   'Save to file':'Lưu ra tệp', 'Load from file':'Tải từ tệp', 'File name: matcha-game-save.json. It holds your barista, budget, shop items and journal.':'Tên tệp: matcha-game-save.json. Tệp chứa barista, ngân sách, đồ đã mua và nhật ký của bạn.',
 
   /* shop */
-  'Tool shop':'Cửa hàng dụng cụ', 'Shop':'Cửa hàng', 'Equipped':'Đang dùng', 'Equip':'Dùng', 'Needs 10 recipes':'Cần 10 công thức', 'save {x} more':'còn thiếu {x}',
+  'Tool shop':'Cửa hàng dụng cụ', 'Shop':'Cửa hàng', 'Equipped':'Đang dùng', 'Equip':'Trang bị', 'Needs 10 recipes':'Cần 10 công thức', 'save {x} more':'còn thiếu {x}',
   '{name} equipped':'Đã dùng {name}', 'New {tool}! Equipped.':'{tool} mới! Đã dùng.',
 
   /* waste popup */
   'Keep it':'Giữ lại', 'Dump it':'Đổ đi',
 
   /* barista page */
-  'Any look. Any name.':'Mọi diện mạo. Mọi cái tên.', 'Name your barista':'Đặt tên cho barista', 'Your barista':'Barista của bạn',
-  'Any name, any language. Up to 16 letters.':'Tên nào cũng được, tối đa 16 ký tự.', 'Random':'Ngẫu nhiên', 'Start brewing':'Bắt đầu pha',
+  'Any look. Any name.':'Hãy chọn tên và diện mạo', 'Name your barista':'Đặt tên cho barista', 'Your barista':'Barista của bạn',
+  'Any name, any language. Up to 16 letters.':'Tên gì cũng được, tối đa 16 ký tự.', 'Random':'Ngẫu nhiên', 'Start brewing':'Vào việc',
   'Girl':'Nữ', 'Boy':'Nam', 'happy':'vui', 'loves it':'mê tít', 'yuck':'ghê',
   'Skin':'Da', 'Hair':'Tóc', 'Face':'Mặt', 'Outfit':'Trang phục', 'Extras':'Phụ kiện',
   'Skin tone':'Tông da', 'Undertone':'Tông phụ', '(cooler ← → warmer)':'(lạnh ← → ấm)',
@@ -51,46 +51,46 @@ ui: {
   'Assistive':'Hỗ trợ', 'Hearing aid':'Máy trợ thính',
 
   /* scoop page */
-  'Set the furui on the bowl.':'Đặt rây furui lên bát.', 'Hold the tin to scoop.':'Giữ hộp để múc.', 'Hold the tin to scoop':'Giữ hộp để múc', 'Drop it on the mesh.':'Thả lên lưới rây.',
-  'Rub the spoon.':'Miết bằng thìa.', 'Shake the sifter.':'Lắc rây.', 'Shake it over the bowl.':'Lắc rây trên bát.', 'Too fast! Spilled.':'Nhanh quá! Làm đổ rồi.',
-  'Unsifted! Lumps later.':'Chưa rây! Sẽ vón cục.', 'A few bits stay.':'Còn vài hạt thô.', 'All through!':'Rây hết rồi!', 'Scoop is empty.':'Muỗng đang trống.',
-  'Drop the scoop in the tin.':'Thả muỗng vào hộp.', 'A big, heaped scoop!':'Một muỗng đầy ắp!', 'A shallow scoop.':'Muỗng hơi vơi.', 'Nice scoop. To the mesh.':'Muỗng đẹp. Đưa lên lưới.',
-  'Overflowing! Drop it on the mesh.':'Tràn rồi! Thả lên lưới.', 'Now scoop the matcha.':'Giờ múc matcha nhé.', 'Keep going.':'Tiếp tục nào.', 'Done. Start over to redo.':'Xong rồi. Bấm Làm lại để làm lại.',
+  'Set the furui on the bowl.':'Hãy Đặt đặt furui lên bát.', 'Hold the tin to scoop.':'Nhấn giữ hộp để múc.','Hold the tin to scoop.':'Nhấn giữ hộp để múc.', 'Drop powder on the mesh.':'Thả bột lên lưới rây.',
+  'Rub the spoon.':'Rây bằng thìa.', 'Shake the sifter.':'Lắc rây.', 'Shake it over the bowl.':'Lắc rây trên bát.', 'Too fast! Spilled.':'Nhanh quá! Đổ ra rồi.',
+  'Unsifted! Lumps later.':'Chưa rây! Sẽ vón cục.', 'A few bits stay.':'Còn vài hạt đọng lại.', 'All through!':'Rây hết rồi!', 'Scoop is empty.':'Muỗng đang trống.',
+  'Drop the scoop in the tin.':'Thả muỗng vào hộp.', 'A big, heaped scoop!':'Một muỗng đầy ụ!', 'A shallow scoop.':'Một muỗng vơi.', 'Nice scoop. To the mesh.':'Muỗng này đẹp đó. Hãy bỏ lên lên lưới.',
+  'Overflowing! Drop it on the mesh.':'Tràn rồi nè! Thả lên lưới.', 'Now scoop the matcha.':'Giờ múc matcha nhé.', 'Keep going.':'Tiếp tục nào.', 'Done. Start over to redo.':'Xong rồi. Bấm Làm lại để làm lại.',
   'Ticket: {n} · {g} g':'Phiếu: {n} · {g} g', 'light':'nhẹ', 'regular':'vừa', 'strong':'đậm', 'Perfect!':'Hoàn hảo!', 'A bit light.':'Hơi nhạt.', 'Too strong.':'Quá đậm.',
-  'Scoop some matcha first':'Hãy múc matcha trước', 'Press the rest through':'Rây nốt phần còn lại', 'Chashaku · bamboo scoop':'Chashaku · muỗng tre', 'Press spoon':'Thìa miết', 'Furui · sifter':'Furui · rây',
-  'tap the box to pick a tin':'chạm vào hộp để chọn loại trà', 'Matcha':'Matcha', 'Matcha box':'Hộp matcha', 'Scroll, hover or tap a tin':'Cuộn, rê chuột hoặc chạm vào một hộp',
+  'Scoop some matcha first':'Hãy múc matcha trước', 'Press the rest through':'Rây nốt phần còn lại', 'Chashaku · bamboo scoop':'Chashaku · muỗng tre', 'Press spoon':'Miết thìa', 'Furui · sifter':'Furui · rây',
+  'tap the box to pick a tin':'chạm vào hộp để chọn loại trà', 'Matcha':'Matcha', 'Matcha box':'Hộp matcha', 'Scroll, hover or tap a tin':'Lướt, rê chuột hoặc chạm vào một hộp',
   'Locked':'Khóa', 'Use this matcha':'Dùng loại này', 'In use':'Đang dùng', 'Unlock {x}':'Mở khóa {x}', 'Start over to change':'Làm lại để đổi', '{x} per gram':'{x} mỗi gram',
   'Sweet':'Ngọt', 'Bitter':'Đắng', 'Umami':'Umami', 'Creamy':'Béo ngậy', 'Grassy':'Vị cỏ', '{name} unlocked!':'Đã mở khóa {name}!',
 
   /* whisk page */
-  'Hot whisk':'Đánh nóng', 'Cold whisk':'Đánh lạnh', 'Milk':'Sữa', 'Foam and flavor change':'Bọt và hương vị sẽ thay đổi', 'Wait for 70 to 80 degrees.':'Chờ nước xuống 70 đến 80 độ.',
-  'Pick a milk. Hold to pour.':'Chọn sữa. Giữ để rót.', 'Hold the bowl to pour.':'Giữ bát để rót.', 'Drag the kettle over the bowl.':'Kéo ấm lên trên bát.', 'Drag the milk over the bowl.':'Kéo sữa lên trên bát.',
+  'Hot whisk':'Đánh nóng', 'Cold whisk':'Đánh lạnh', 'Milk':'Sữa', 'Foam and flavor change':'Bọt và hương vị sẽ thay đổi', 'Wait for 70 to 80 degrees.':'Chờ nước tới mức 70 đến 80 độ.',
+  'Pick a milk. Hold to pour.':'Chọn sữa. Giữ hộp sữa để rót.', 'Hold the bowl to pour.':'Giữ bát để rót.', 'Drag the kettle over the bowl.':'Kéo ấm lên trên bát.', 'Drag the milk over the bowl.':'Kéo sữa lên trên bát.',
   'Zigzag fast!':'Đánh zigzag thật nhanh!', 'Stirring, not whisking!':'Đang khuấy, chưa phải đánh!', 'Splash! Gentler.':'Bắn tung tóe! Nhẹ tay thôi.',
   'Bubbly! Zigzag faster.':'Nhiều bọt to! Đánh nhanh hơn.', 'Foamy! Almost silky.':'Bọt xốp rồi! Sắp mịn.', 'Silky! Stop anytime.':'Mịn rồi! Dừng lúc nào cũng được.',
   'Smooth':'Độ mịn', 'Foam':'Bọt', 'no foam':'chưa có bọt', 'bubbly':'bọt to', 'foamy':'bọt xốp', 'silky microfoam':'bọt siêu mịn',
   'Kettle {t}°C · heating':'Ấm {t}°C · đang đun', 'Kettle {t}°C · cooling':'Ấm {t}°C · đang nguội', 'Overflowing!':'Tràn rồi!', 'Pour and whisk first':'Hãy rót và đánh trước',
   'Your matcha':'Matcha của bạn', 'Temperature just right ({t}°C).':'Nhiệt độ vừa đẹp ({t}°C).', 'Too hot ({t}°C): bitter.':'Quá nóng ({t}°C): bị đắng.', 'Too cool ({t}°C): slow to mix.':'Hơi nguội ({t}°C): khó tan.',
   'About {ml} ml: balanced.':'Khoảng {ml} ml: cân bằng.', 'About {ml} ml: very strong.':'Khoảng {ml} ml: rất đậm.', 'About {ml} ml: a bit watery.':'Khoảng {ml} ml: hơi loãng.',
-  'Smooth, no lumps.':'Mịn, không vón cục.', '{n} lumps. Chunky! Sift next time.':'{n} cục vón. Lợn cợn! Lần sau nhớ rây.',
+  'Smooth, no lumps.':'Mịn, không vón cục.', '{n} lumps. Chunky! Sift next time.':'{n} cục vón. Lợn cợn! Lần sau nhớ rây nha.',
   'No foam. Zigzag fast!':'Chưa có bọt. Đánh zigzag nhanh!', 'Still bubbly. Zigzag faster.':'Vẫn còn bọt to. Đánh nhanh hơn.', 'Nicely foamy.':'Bọt xốp đẹp.', 'Silky microfoam!':'Bọt siêu mịn!',
   'Whisk more':'Đánh thêm', 'Continue to Build':'Sang bước Pha chế', 'Chasen · bamboo whisk':'Chasen · chổi tre', 'Electric kettle':'Ấm điện',
 
   /* build page */
-  'Ice':'Đá', 'Syrup':'Siro', 'Topping':'Phủ trên', 'Hot: no ice':'Nóng: không đá', 'Pour the matcha to begin.':'Rót matcha để bắt đầu.', 'Real drink: {name}':'Đồ uống thật: {name}',
+  'Ice':'Đá', 'Syrup':'Siro', 'Topping':'Topping', 'Hot: no ice':'Nóng: không đá', 'Pour the matcha to begin.':'Rót matcha để bắt đầu.', 'Special drink: {name}':'Đồ uống đặc biệt: {name}',
   'Almost: {hint}':'Gần đúng: {hint}', 'Custom drink':'Đồ uống tự chế', 'Iced':'Lạnh (có đá)', 'Hot':'Nóng', 'Stir':'Khuấy', 'Pour the matcha.':'Rót matcha.', 'Glass full!':'Đầy ly rồi!',
-  'The bowl is empty.':'Bát đã hết.', 'Put some drink in first.':'Hãy rót đồ uống vào trước.', 'No ice, it is hot!':'Đồ nóng, không bỏ đá!', 'Plenty of ice.':'Đá đủ nhiều rồi.',
+  'The bowl is empty.':'Bát đã hết matcha.', 'Put some drink in first.':'Hãy rót đồ uống vào trước.', 'No ice, it is hot!':'Đồ nóng, không bỏ đá!', 'Plenty of ice.':'Đá đủ nhiều rồi.',
   'Nothing to stir yet.':'Chưa có gì để khuấy.', 'Stirred!':'Đã khuấy!', 'Iced: tall glass, ice.':'Lạnh: ly cao, có đá.', 'Hot: a cozy mug.':'Nóng: một chiếc cốc ấm áp.', 'A full cap of foam!':'Lớp bọt đầy rồi!',
-  'Pour the matcha first':'Hãy rót matcha trước', 'Hold the carton to pour':'Giữ hộp sữa để rót', 'Tap the bottle to pump':'Chạm chai để bơm', 'Espresso, tonic, purees and sauces':'Espresso, tonic, sốt trái cây và các loại sốt',
-  'Hold the pitcher to top it':'Giữ bình để phủ bọt', 'Hold the jar to sprinkle':'Giữ lọ để rắc', 'Syrup pump':'Chai bơm siro', 'Chawan · tea bowl':'Chawan · bát trà',
-  'Keep building':'Pha tiếp', 'Serve it':'Phục vụ', 'About {n} mg caffeine.':'Khoảng {n} mg caffeine.', 'A custom drink.':'Một đồ uống tự chế.',
+  'Pour the matcha first':'Hãy rót matcha trước', 'Hold the carton to pour':'Giữ hộp sữa để rót', 'Tap the bottle to pump':'Chạm vào bình để lấy', 'Espresso, tonic, purees and sauces':'Espresso, tonic, sốt trái cây và các loại sốt',
+  'Hold the pitcher to top it':'Giữ bình để thêm kem', 'Hold the jar to sprinkle':'Giữ lọ để rắc', 'Syrup pump':'Chai bơm siro', 'Chawan · tea bowl':'Chawan · bát trà',
+  'Keep building':'Tiếp tục pha', 'Serve it':'Lên món', 'About {n} mg caffeine.':'Khoảng {n} mg caffeine.', 'A custom drink.':'Một đồ uống tự chế.',
   'Strength is right.':'Độ đậm vừa đẹp.', 'Use more matcha.':'Cho thêm matcha.', 'Use less matcha.':'Bớt matcha.', 'Add more water.':'Thêm nước.', 'Use less water.':'Bớt nước.',
-  'Sweetness is right.':'Độ ngọt vừa đẹp.', 'Add a pump of syrup.':'Thêm một lần bơm siro.', 'Too sweet, skip a pump.':'Ngọt quá, bớt một lần bơm.', 'Bitterness is gentle.':'Vị đắng nhẹ nhàng.',
-  'Too bitter, add milk.':'Đắng quá, thêm sữa.', 'Smooth and silky.':'Mịn màng.', 'Sift next time.':'Lần sau nhớ rây.', 'Whisk faster for foam.':'Đánh nhanh hơn để có bọt.', 'Looks lovely.':'Trông thật đẹp.',
+  'Sweetness is right.':'Độ ngọt vừa đẹp.', 'Add a pump of syrup.':'Thêm một lần bơm siro.', 'Too sweet, skip a pump.':'Ngọt quá, bớt siro lại.', 'Bitterness is gentle.':'Vị đắng nhẹ nhàng.',
+  'Too bitter, add milk.':'Đắng quá, nhớ thêm sữa.', 'Smooth and silky.':'Mịn màng.', 'Sift next time.':'Lần sau nhớ rây.', 'Whisk faster for foam.':'Đánh nhanh hơn để có bọt.', 'Looks lovely.':'Trông thật ngon.',
   'Try a foam or topping.':'Thử thêm bọt hoặc topping.', 'very weak':'rất nhạt', 'mild':'nhạt', 'balanced':'cân bằng', 'strong ':'đậm', 'very strong':'rất đậm',
   'Matcha Tea':'Trà matcha', 'Iced Matcha':'Matcha đá', 'Latte':'Latte', 'with {x} Foam':'với bọt {x}', 'with {x}':'với {x}',
 
   /* serve page */
-  'Drag it to {name}.':'Kéo ly đến {name}.', '{name} takes a sip...':'{name} nhấp một ngụm...', '{name} made a face.':'{name} nhăn mặt.', '{name} loved it!':'{name} rất thích!',
+  'Drag it to {name}.':'Kéo ly cho khách {name}.', '{name} takes a sip...':'{name} nhấp một ngụm...', '{name} made a face.':'{name} nhăn mặt.', '{name} loved it!':'{name} rất thích!',
   'No drink yet':'Chưa có đồ uống', 'Build a drink first.':'Hãy pha một ly trước.', 'New recipe!':'Công thức mới!', 'new real drink!':'đồ uống thật mới!', 'Make another':'Làm ly khác',
   'New recipe in your journal!':'Công thức mới trong nhật ký!', '{set} set complete! Bonus':'Hoàn thành bộ {set}! Thưởng'
 },
@@ -173,22 +173,22 @@ recipeChecks: {
 
 /* ---------- random lines (6 each, picked at random) ---------- */
 starLines: {
-  5:['Hoàn hảo!','Matcha ngon nhất từng uống!','Đẳng cấp quán cà phê!','Mình sẽ đóng khung ly này.','Mười trên năm điểm!','Tuyệt cú mèo!'],
+  5:['Hoàn hảo!','Matcha ngon nhất mình từng uống!','Đỉnh chóp quán matcha!','Mình sẽ luôn nhớ vị này.','Mười trên năm điểm!','Đẳng cấp!'],
   4:['Ngon quá.','Rất tuyệt!','Ôi, đúng ý rồi.','Đúng thứ mình cần.','Mượt và ngon.','Gần như hoàn hảo!'],
-  3:['Ổn đấy!','Khá ngon.','Một ly chắc tay.','Không tệ chút nào.','Mình sẽ uống lại.','Sắp được rồi!'],
-  2:['Hmm.','Cũng tạm...','Cần cải thiện thêm.','Gần đúng rồi, nhưng chưa tới.','Lạ lạ...','Còn chỗ để tiến bộ.'],
-  1:['Cho mình xin ly nước nhé?','Ơ... trời ơi.','Đừng nhắc đến ly này nữa.','Quay lại luyện tập thôi.','Một nỗ lực dũng cảm.','Vị giác của mình đang rối loạn.']
+  3:['Ổn đấy!','Khá ngon.','Cũng được.','Không tệ chút nào.','Mình sẽ uống lại.','Cũng gần tới rồi!'],
+  2:['Hmm.','Cũng tạm...','Cần cải thiện thêm.','Gần đúng rồi, nhưng chưa tới.','Lạ lạ...','Còn cần tiến bộ.'],
+  1:['Cho mình xin ly nước nhé?','Ơ... trời ơi.','Đừng nhắc đến ly này nữa.','Quay lại luyện tập đi.','Thật là dũng cảm khi làm ra ly này.','Rối loạn vị giác.']
 },
 causeLines: {
   bitter:['Đắng quá!','Trời, đắng thật!','Mặt nhăn vì đắng.','Lần sau thêm sữa nhé.','Đắng gắt!','Ôi, đắng!'],
-  sweet:['Ngọt quá!','Ngập đường rồi!','Ê cả răng!','Thèm ngọt thắng rồi.','Ngọt quá đà!','Đây là món tráng miệng, không phải trà!'],
+  sweet:['Ngọt quá!','Ngập đường rồi!','Ê cả răng!','Thèm ngọt thắng rồi.','Ngọt quá đà!','Đây là nước đường, không phải matcha!'],
   weak:['Như uống sữa vậy.','Matcha đâu rồi?','Cần thêm matcha.','Nhạt quá...','Chỉ thoảng chút xanh.','Nhợt nhạt và e thẹn.'],
   strong:['Trời, đậm quá!','Matcha dồn dập!','Đậm! Rất đậm.','Tỉnh cả người.','Dữ dội!','Đậm như sấm.'],
-  lumps:['Lợn cợn! Nhớ rây nhé.','Có hạt lổn nhổn?!','Trà này có rây không vậy?','Vón cục khắp nơi!','Bột bị vón!','Lần sau dùng furui nhé!'],
+  lumps:['Lợn cợn! Nhớ rây nhé.','Có hạt lổn nhổn?!','Matcha này có rây không vậy?','Vón cục khắp nơi!','Bột bị vón!','Lần sau dùng furui nhé!'],
   silky:['Mịn màng!','Mượt như lụa.','Êm ái quá!','Lớp bọt tuyệt vời!','Mây kem bồng bềnh!','Mịn hoàn hảo.']
 },
 wasteTitles:['KHOAN!','NÀY!','THẬT À?','KHÔNGGG!','ÔI KHÔNG!'],
-wasteLines:['Một bác nông dân trồng trà vừa thở dài.','Chiếc chổi tre đang phán xét bạn.','Bà ngoại ở Uji vừa há hốc miệng.','Hộp trà đang khóc.','Matcha sẽ nhớ chuyện này đấy.','Cái rây đang sốc.','Ở đâu đó, một lá trà vừa rơi lệ.','Muỗng đó đã rất đẹp mà!'],
+wasteLines:['Người trồng lá trà vừa thở dài.','Đồ đánh matcha đang phán xét bạn.','Bà ngoại ở Uji vừa há hốc miệng.','Hộp matcha đang khóc.','Matcha sẽ để bụng chuyện này đấy.','Cái rây đang sốc.','Ở đâu đó, một lá trà vừa rơi lệ.','Muỗng matcha đã rất đẹp mà!'],
 
 /* ---------- shop: tiers, tool names, design names ---------- */
 tiers: {Starter:'Khởi đầu', Common:'Thường', Rare:'Hiếm', Epic:'Sử thi', Legendary:'Huyền thoại'},
@@ -250,7 +250,7 @@ Object.assign(VI.causeLines, {
 
 /* ---------- glass space ---------- */
 Object.assign(VI.ui, {
-  'Enough of that. Leave room for the rest.':'Đủ rồi. Hãy chừa chỗ cho các thứ còn lại.',
+  'Enough of that. Leave room for the rest.':'Đủ rồi. Hãy chừa chỗ cho các nguyên liệy khác.',
   'That is plenty of syrup.':'Siro vậy là nhiều rồi.'
 });
 
@@ -261,11 +261,11 @@ Object.assign(VI.ui, {
   'Sweet and bitter are in balance.':'Vị ngọt và vị đắng cân bằng.', 'Too bitter for this sweetness. Add syrup or milk.':'Đắng quá so với độ ngọt. Thêm siro hoặc sữa.', 'Too sweet for this bitterness. Use less syrup.':'Ngọt quá so với vị đắng. Dùng ít siro hơn.',
   'The flavors go well together.':'Các hương vị rất hợp nhau.', 'Simple and clean.':'Đơn giản và thanh.', 'A tasty flavor choice.':'Một lựa chọn hương vị ngon.',
   'Too many flavors at once. Keep it to one or two.':'Quá nhiều hương vị cùng lúc. Chỉ nên chọn một hoặc hai.', '{a} and {b} do not really go together.':'{a} và {b} không thật sự hợp nhau.',
-  '{a} and {b} clash.':'{a} và {b} xung khắc nhau.', 'Those flavors clash: {a} and {b}.':'Hai hương vị này xung khắc: {a} và {b}.', 'The water was too hot. Aim for about 80°C.':'Nước quá nóng. Hãy dùng nước khoảng 80°C.'
+  '{a} and {b} clash.':'{a} và {b} xung khắc nhau.', 'Those flavors clash: {a} and {b}.':'Hai vị này khắc nhau: {a} và {b}.', 'The water was too hot. Aim for about 80°C.':'Nước quá nóng. Hãy dùng nước khoảng 80°C.'
 });
 Object.assign(VI.causeLines, {
-  clash:['Các hương vị đang chọi nhau.', 'Hmm, sự kết hợp này làm tôi bối rối.', 'Các hương vị này không hợp nhau.'],
-  busy:['Nhiều hương vị quá! Lần sau đơn giản hơn nhé.', 'Ly này có quá nhiều thứ.', 'Chọn một hai hương vị để chúng tỏa sáng.'],
+  clash:['Các hương vị đang chọi nhau.', 'Hmm, sự kết hợp này làm tôi bối rối.', 'Các vị này không hợp nhau.'],
+  busy:['Nhiều hương vị quá! Lần sau đơn giản hơn nhé.', 'Ly này có quá nhiều thứ.', 'Chọn một hai hương vị thôi để chúng tỏa sáng.'],
   pairs:['Các hương vị hợp nhau quá!', 'Sự kết hợp thật đáng yêu.', 'Matcha và hương vị này là một cặp hoàn hảo.'],
   needsweet:['Hơi đắng. Thêm chút ngọt sẽ ngon hơn.', 'Đậm và đắng. Lần sau thêm siro nhé.', 'Vị đắng cần chút ngọt để cân bằng.'],
   toosweet:['Ngọt quá so với matcha này.', 'Vị ngọt lấn át matcha.', 'Ít siro thôi nhé. Ngọt quá.']
@@ -323,7 +323,7 @@ Object.assign(VI.ui, {
   /* scoop page hints */
   'Set the furui on the bowl.':'Đặt cái rây furui lên bát nhé.', 'Hold the tin to scoop.':'Nhấn giữ hộp trà để múc nhé.', 'Hold the tin to scoop':'Nhấn giữ hộp trà để múc',
   'Drop it on the mesh.':'Thả bột lên lưới rây nha.', 'Rub the spoon.':'Miết nhẹ thìa trên rây nhé.', 'Shake the sifter.':'Lắc nhẹ cái rây nhé.', 'Shake it over the bowl.':'Lắc rây trên bát nhé.',
-  'Too fast! Spilled.':'Nhanh quá, bột đổ mất rồi!', 'Unsifted! Lumps later.':'Chưa rây là bột sẽ vón cục đó nha!', 'A few bits stay.':'Còn sót vài hạt thô thôi.', 'All through!':'Rây xong hết rồi!',
+  'Too fast! Spilled.':'Nhanh quá, bột đổ mất rồi!', 'Unsifted! Lumps later.':'Chưa rây là bột sẽ vón cục đó nha!', 'A few bits stay.':'Còn sót ít bột thôi.', 'All through!':'Rây xong hết rồi!',
   'Scoop is empty.':'Muỗng đang trống nè.', 'Drop the scoop in the tin.':'Thả muỗng vào hộp trà trước nhé.', 'A big, heaped scoop!':'Một muỗng đầy ắp luôn!', 'A shallow scoop.':'Muỗng hơi vơi một chút.',
   'Nice scoop. To the mesh.':'Muỗng đẹp quá. Mang lên lưới rây nhé.', 'Overflowing! Drop it on the mesh.':'Đầy tràn rồi! Thả lên lưới rây nhé.', 'Now scoop the matcha.':'Giờ múc matcha thôi nào.',
   'Keep going.':'Cứ từ từ làm tiếp nhé.', 'Done. Start over to redo.':'Xong rồi nè. Muốn làm lại thì bấm Làm lại nhé.', 'tap the box to pick a tin':'chạm vào hộp để chọn loại trà', 'Scroll, hover or tap a tin':'Cuộn hoặc chạm vào một hộp trà nhé',

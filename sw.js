@@ -1,7 +1,7 @@
 /* Matcha Game service worker: the game opens offline after the first visit.
    Change VERSION when you upload new files so players get the update. */
-const VERSION = 'matcha-v12';
-const FILES = ['./','index.html','barista.html','privacy.html','scoop.html','whisk.html','build.html','serve.html','css/game.css','js/game.js','js/vietnamese-translations.js','js/ads-config.js','js/ads.js','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png'];
+const VERSION = 'matcha-v13';
+const FILES = ['./','index.html','barista.html','privacy.html','scoop.html','whisk.html','build.html','serve.html','css/game.css','css/fonts.css','fonts/itim-latin-400-normal.woff2','fonts/itim-latin-ext-400-normal.woff2','fonts/itim-vietnamese-400-normal.woff2','fonts/mali-latin-400-normal.woff2','fonts/mali-latin-600-normal.woff2','fonts/mali-latin-700-normal.woff2','fonts/mali-latin-ext-400-normal.woff2','fonts/mali-latin-ext-600-normal.woff2','fonts/mali-latin-ext-700-normal.woff2','fonts/mali-vietnamese-400-normal.woff2','fonts/mali-vietnamese-600-normal.woff2','fonts/mali-vietnamese-700-normal.woff2','js/game.js','js/vietnamese-translations.js','js/ads-config.js','js/ads.js','manifest.webmanifest','assets/icon.svg','assets/icon-192.png','assets/icon-512.png'];
 /* Hosts like Cloudflare Pages redirect /page.html to /page. A saved redirected response makes the browser
    refuse the page (ERR_FAILED), so we always save a clean copy without the redirect flag. */
 const clean = r => r.redirected ? r.blob().then(b => new Response(b, {status:r.status, statusText:r.statusText, headers:r.headers})) : Promise.resolve(r);

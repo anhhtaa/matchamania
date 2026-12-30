@@ -1818,7 +1818,8 @@ function fit(){
   const ad = (window.MatchaAds && MatchaAds.reserved && MatchaAds.reserved()) || 0;
   document.documentElement.style.setProperty('--ad', ad + 'px');
   const cs = getComputedStyle(document.body), px = k => parseFloat(cs[k]) || 0;
-  const aw = window.innerWidth - px('paddingLeft') - px('paddingRight'), ah = window.innerHeight - px('paddingTop') - px('paddingBottom');
+  const de = document.documentElement, vw = Math.min(window.innerWidth || 9999, de.clientWidth || 9999), vh = Math.min(window.innerHeight || 9999, de.clientHeight || 9999);   /* the real visible size, even while a phone's bars are still moving */
+  const aw = vw - px('paddingLeft') - px('paddingRight'), ah = vh - px('paddingTop') - px('paddingBottom');
   scale = Math.max(.3, Math.min(aw/800, ah/500, 2.6));
   $('stage').style.transform = `scale(${scale})`; $('wrap').style.width = 800*scale + 'px'; $('wrap').style.height = 500*scale + 'px';
   /* small screens: text a little bigger so it stays readable after the whole game is scaled down */
@@ -1866,7 +1867,13 @@ async function boot(){
   document.addEventListener('fullscreenchange', onFull); document.addEventListener('webkitfullscreenchange', onFull);
   try{ if(sessionStorage.getItem('mmFull') === '1' && canFull() && !isFull()) document.addEventListener('pointerup', () => { try{ (fsRoot.requestFullscreen || fsRoot.webkitRequestFullscreen).call(fsRoot); }catch(e){} }, {once:true}); }catch(e){}
   document.body.insertAdjacentHTML('beforeend', '<div id="rotate" role="alert"><svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="#8A6F5A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><g class="rphone"><rect x="40" y="14" width="40" height="76" rx="9" fill="#FBF6EA"/><path d="M50 62a10 9 0 0 0 20 0z" fill="#FFFDF2"/><ellipse cx="60" cy="62" rx="10" ry="4" fill="#8FC77F"/><path d="M54 24h12" /></g><path d="M92 100Q108 96 108 80M102 84l6-4 4 7" stroke-width="3.5"/></svg><div class="rt1"></div><div class="rt2"></div></div>');
-  addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 300)); addEventListener('pagehide', persist);
+  /* sizing follows the device: refit now, shortly after (phones report their size late) and on every change */
+  const refit = () => { fit(); [60, 250, 700, 1500].forEach(ms => setTimeout(fit, ms)); };
+  addEventListener('resize', fit); addEventListener('orientationchange', refit); addEventListener('load', refit); addEventListener('pageshow', refit);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) refit(); });
+  if(window.visualViewport) visualViewport.addEventListener('resize', fit);
+  if(window.ResizeObserver) try{ new ResizeObserver(() => fit()).observe(document.documentElement); }catch(e){}
+  refit(); addEventListener('pagehide', persist);
   document.addEventListener('visibilitychange', () => { if(document.hidden) persist(); });
   fit(); labelShell(); syncFull(); drawChip(); updateBudget(); startLangWatch(); enterPage(PAGE);
   if(window.MatchaAds) MatchaAds.start('game', fit);

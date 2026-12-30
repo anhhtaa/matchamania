@@ -48,11 +48,35 @@
     var id = cfg.banner && cfg.banner[plat]; if(!id) return;
     P.addListener('bannerAdSizeChanged', function(sz){ setH(sz && sz.height ? sz.height : 0); });
     P.addListener('bannerAdFailedToLoad', function(){ setH(0); });
-    Promise.resolve(P.initialize({initializeForTesting: !!cfg.testMode}))
-      .then(function(){ return P.requestConsentInfo ? P.requestConsentInfo().then(function(info){ if(info && info.isConsentFormAvailable && info.status === 'REQUIRED') return P.showConsentForm(); }) : null; })
-      .catch(function(){})
-      .then(function(){ return P.showBanner({adId:id, adSize:'BANNER', position:'BOTTOM_CENTER', margin:0, isTesting: !!cfg.testMode}); })
-      .catch(function(){ setH(0); });
+    
+Promise.resolve()
+      .then(function(){
+        return P.initialize({initializeForTesting: !!cfg.testMode});
+      })
+      .then(function(){
+        if (!P.requestConsentInfo) return null;
+        return P.requestConsentInfo().then(function(info){
+          if (info && info.isConsentFormAvailable && info.status === 'REQUIRED') {
+            return P.showConsentForm();
+          }
+        }).catch(function(){
+          return null;
+        });
+      })
+      .then(function(){
+        return P.showBanner({
+          adId: id,
+          adSize: 'BANNER',
+          position: 'BOTTOM_CENTER',
+          margin: 0,
+          isTesting: !!cfg.testMode
+        });
+      })
+      .catch(function(err){
+        console.warn('AdMob unavailable. Continuing without ads.', err);
+        setH(0);
+      });
+
   }
 
   function start(page, onChange){

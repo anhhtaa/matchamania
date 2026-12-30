@@ -11,7 +11,9 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&family=Itim&display=swap">
+<link rel="preload" href="fonts/itim-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/mali-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <style>
 :root{--ink:#4A3B2F;--line:#8A6F5A;--head:'Itim','Mali',cursive;--body:'Mali','Comic Sans MS',cursive}
 *{box-sizing:border-box}
@@ -101,7 +103,7 @@ footer{margin-top:6px;font-size:12px;text-align:center} footer a{color:inherit}
   </section>
 
   <section id="savebox"><h2 id="saveH"></h2><p id="saveP"></p><button class="b" id="getapp" disabled></button></section>
-  <footer><a href="privacy.html" id="priv"></a> · <span id="ver">v12</span></footer>
+  <footer><a href="privacy.html" id="priv"></a> · <span id="ver">v13</span></footer>
 </main>
 <script src="js/vietnamese-translations.js"></script>
 <script src="js/ads-config.js"></script>
